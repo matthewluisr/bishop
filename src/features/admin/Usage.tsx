@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Download } from 'lucide-react'
+import { Download } from '../../ui/icons'
 import { Link } from 'react-router'
 import { api, type Tally, type Usage } from '../../api'
 import { serviceById, type ServiceId } from '../../data/services'
@@ -26,8 +26,8 @@ function Columns({ data, title }: { data: Bar[]; title: string }) {
       <div className="mt-8 pr-2 pl-12" onPointerLeave={() => setOver(null)}>
         <div aria-hidden="true" className="relative h-[clamp(9rem,22vh,16rem)]" onPointerMove={e => { const r = e.currentTarget.getBoundingClientRect(); setOver(Math.max(0, Math.min(data.length - 1, Math.floor(((e.clientX - r.left) / r.width) * data.length)))) }}>
           {[1, 0.5, 0].map(y => <div key={y} className={`absolute inset-x-0 border-t ${y ? 'border-line' : 'border-quiet'}`} style={{ bottom: `${y * 100}%` }}><span className="absolute right-full -translate-y-1/2 pr-3 text-sm text-quiet tabular-nums">{num(y * top)}</span></div>)}
-          <div className="absolute inset-0 flex">{data.map((b, i) => <div key={b.from} className={`flex min-w-0 flex-1 flex-col items-center justify-end px-px ${over === i ? 'bg-strong/8' : ''}`}><i className="up block w-full max-w-9 rounded-t bg-strong" style={{ height: `${(b.n / top) * 100}%`, animationDelay: `${i * 12}ms` }} /></div>)}</div>
-          {at && <div className="pointer-events-none absolute bottom-full z-10 mb-1 rounded-2xl bg-paper px-4 py-2.5 text-sm whitespace-nowrap shadow-[0_.6rem_2rem_-.6rem_#0008,0_0_0_1px_var(--line)]" style={{ left: `${((over! + 0.5) / data.length) * 100}%`, transform: `translateX(-${Math.round(((over! + 0.5) / data.length) * 100)}%)` }}><b className="block text-lg tabular-nums">{t('checksCount', { n: num(at.n) })}</b>{when(at)}</div>}
+          <div className="absolute inset-0 flex">{data.map((b, i) => <div key={b.from} className={`flex min-w-0 flex-1 flex-col items-center justify-end px-px ${over === i ? 'bg-strong/8' : ''}`}><i className="up block w-full max-w-9 bg-strong" style={{ height: `${(b.n / top) * 100}%`, animationDelay: `${i * 12}ms`, ...(top <= 20 && b.n > 0 && { mask: `linear-gradient(#000 calc(100% - 2px), transparent 0) 0 0 / 100% ${100 / b.n}%` }) }} /></div>)}</div>
+          {at && <div className="pointer-events-none absolute bottom-full z-10 mb-1 raised lifted px-4 py-2.5 text-sm whitespace-nowrap" style={{ left: `${((over! + 0.5) / data.length) * 100}%`, transform: `translateX(-${Math.round(((over! + 0.5) / data.length) * 100)}%)` }}><b className="block text-lg tabular-nums">{t('checksCount', { n: num(at.n) })}</b>{when(at)}</div>}
         </div>
         <div aria-hidden="true" className="flex h-7 text-sm text-quiet">{data.map((b, i) => <span key={b.from} className="relative min-w-0 flex-1">{(data.length - 1 - i) % step === 0 && <span className="absolute top-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap">{short(b.from)}</span>}</span>)}</div>
       </div>
@@ -40,7 +40,7 @@ function Columns({ data, title }: { data: Bar[]; title: string }) {
 function RightNow() {
   const { t, tx } = useI18n(), found = Object.entries(useStatus()) as [ServiceId, NonNullable<ReturnType<typeof useStatus>[ServiceId]>][], text = useStatusText()
   if (!found.length) return <p role="status" className="mb-7 flex items-center gap-2.5 text-lg"><Sign tone="good" />{t('us_fine')}</p>
-  return <ul role="status" className={`mb-7 grid gap-3 rounded-3xl p-6 ${found.some(([, s]) => s.state === 'down') ? 'bg-alarm' : 'bg-tint'}`}>{found.map(([id, s]) => <li key={id} className="flex items-center gap-4"><Sign tone={s.state === 'down' ? 'bad' : 'info'} className="size-8" /><p><Link to={`/s/${id}`} className="font-semibold underline underline-offset-4">{tx(serviceById(id)!.name)}</Link>: {t(s.state === 'down' ? 'isDown' : 'isSlow').toLowerCase()}. {text(s)}</p></li>)}</ul>
+  return <ul role="status" className={`mb-7 grid gap-3 p-6 ${found.some(([, s]) => s.state === 'down') ? 'bg-alarm' : 'bg-tint'}`}>{found.map(([id, s]) => <li key={id} className="flex items-center gap-4"><Sign tone={s.state === 'down' ? 'bad' : 'info'} /><p><Link to={`/s/${id}`} className="font-semibold underline underline-offset-4">{tx(serviceById(id)!.name)}</Link>: {t(s.state === 'down' ? 'isDown' : 'isSlow').toLowerCase()}. {text(s)}</p></li>)}</ul>
 }
 
 const blank = { days: 28, service: '', department: EVERYONE }
@@ -55,13 +55,13 @@ export function UsagePage() {
   const comparable = u?.recordsSince && dayOf(u.recordsSince) <= new Date(Date.parse(u.first) - q.days * 86_400_000).toISOString().slice(0, 10) && u.before > 0, change = comparable ? u.n / u.before - 1 : 0
   const versus = !u || !comparable ? '' : Math.round(change * 100) === 0 ? t('us_same') : t(change > 0 ? 'us_more' : 'us_less', { p: `${num(Math.abs(change) * 100)}%` })
   const stat = (label: Key, n: number, note: string) => <div className="border-t-[1.5px] border-strong pt-4"><dt className="font-semibold">{t(label)}</dt><dd><span className="say mid block tabular-nums">{num(n)}</span><span className="block text-quiet">{note}</span></dd></div>
-  const amount = (n: number, most: number) => <span className="flex items-center gap-3"><span aria-hidden="true" className="w-[clamp(6rem,12vw,18rem)] shrink-0 max-lg:hidden"><i className="wipe block h-2.5 min-w-0.5 rounded-r bg-strong" style={{ width: `${(n / most) * 100}%` }} /></span><b className="tabular-nums">{num(n)}</b></span>
+  const amount = (n: number, most: number) => <span className="flex items-center gap-3"><span aria-hidden="true" className="w-[clamp(6rem,12vw,18rem)] shrink-0 max-lg:hidden"><i className="wipe block h-2.5 min-w-0.5 bg-strong" style={{ width: `${(n / most) * 100}%` }} /></span><b className="tabular-nums">{num(n)}</b></span>
   const failures = (x: Tally): ReactNode => { const text = x.failed ? `${num(x.failed)} (${percent(x.failed, x.n)})` : '0'; return x.failed >= 3 && x.failed / x.n >= 0.05 ? <Badge tone="bad">{text}</Badge> : text }
   const took = (s: number | null) => (s === null ? '–' : s < 1 ? t('underSecond') : t('secondsShort', { n: num(s) })), few = 'tabular-nums'
   const csv = () => { const cells = (x: Tally) => [x.n, x.people, x.failed, x.rejected]; saveCsv('bishop-usage.csv', [[t('service'), t('department'), t('us_n'), t('us_people'), t('us_failed'), t('us_rejected'), t('us_seconds')], ...services.map(s => [name(s.serviceId), q.department === EVERYONE ? t('all') : where(q.department), ...cells(s), s.seconds ?? '']), ...departments.map(d => [q.service ? name(q.service as ServiceId) : t('all'), where(d.department), ...cells(d), ''])]) }
   return (
     <>
-      <PageHead title={t('usage')} lead={t('usageLead')} tabs={[['/activity', 'activity'], ['/activity/usage', 'usage']]} action={<Button big data-ask="export" disabled={!u?.n} onClick={csv}><Download size={20} aria-hidden="true" />{t('exportCsv')}</Button>} />
+      <PageHead title={t('usage')} lead={t('usageLead')} tabs={[['/activity', 'activity'], ['/activity/usage', 'usage']]} action={<Button big data-ask="export" disabled={!u?.n} onClick={csv}><Download />{t('exportCsv')}</Button>} />
       <Page>
         <RightNow />
         <div data-ask="usage-filters" className="mb-9 grid gap-3 sm:grid-cols-3">

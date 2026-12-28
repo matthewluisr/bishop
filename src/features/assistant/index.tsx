@@ -1,5 +1,4 @@
 import { createContext, Fragment, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react'
-import { ArrowUp, MousePointer2, Square, SquarePen, X } from 'lucide-react'
 import { useLocation } from 'react-router'
 import { api } from '../../api'
 import { config } from '../../config'
@@ -10,7 +9,7 @@ import { useMode } from '../../lib/mode'
 import { useStill } from '../../lib/still'
 import { pieces, type Piece } from '../../lib/written'
 import { useMe, useSession } from '../../session'
-import { ChessBishop } from '../../ui'
+import { ArrowUp, Bishop, Pencil, Pointer as Hand, Stop, X } from '../../ui/icons'
 import { AtWork } from '../../ui/Reading'
 import { useHands } from './hands'
 import { places, type PlaceId } from './places'
@@ -43,14 +42,15 @@ export const useCanAsk = () => useContext(AssistantCtx)
 /** In the top bar. */
 export function AskButton({ open, onClick }: { open: boolean; onClick: () => void }) {
   const { t, lang } = useI18n(), name = t('as_ask', { name: config.productName }), me = useMe(), ref = useRef<HTMLButtonElement>(null)
-  // Where the bar is full, the sign alone is enough. The words go before anything else in the bar is cut short.
+  // Where the bar is full, the sign alone is enough, and after that the links move closer together. Only then is a name cut short.
   useLayoutEffect(() => {
-    const b = ref.current!, row = b.closest<HTMLElement>('.topbar > div')!, who = row.querySelector<HTMLElement>('[data-ask="account"] > span')!
-    const look = () => { delete b.dataset.short; if (row.scrollWidth > row.clientWidth || who.clientWidth + 1 < Math.min(parseFloat(getComputedStyle(who).maxWidth), Math.max(...[...who.children].map(c => c.scrollWidth)))) b.dataset.short = '' }, seen = new ResizeObserver(look)
+    const b = ref.current!, row = b.closest<HTMLElement>('.topbar > div')!, who = row.querySelector<HTMLElement>('[data-ask="account"] > span:not([aria-hidden])')!
+    const cut = () => row.scrollWidth > row.clientWidth || (who.clientWidth + 1 < parseFloat(getComputedStyle(who).maxWidth) && [...who.querySelectorAll('.truncate')].some(c => c.scrollWidth > c.clientWidth))
+    const look = () => { delete b.dataset.short; delete row.dataset.tight; if (cut()) { b.dataset.short = ''; if (cut()) row.dataset.tight = '' } }, seen = new ResizeObserver(look)
     look(); seen.observe(row); document.fonts?.ready.then(look)
     return () => seen.disconnect()
   }, [lang, me])
-  return <button ref={ref} type="button" aria-expanded={open} aria-keyshortcuts="Control+K" aria-label={name} title={`${name} (Ctrl+K)`} onClick={onClick} className={`ask-button flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 font-semibold whitespace-nowrap hover:bg-tint data-short:px-0 ${open ? 'bg-tint' : ''}`}><ChessBishop className="h-[1.3rem]" /><span className="in-data-short:hidden">{name}</span></button>
+  return <button ref={ref} type="button" aria-expanded={open} aria-keyshortcuts="Control+K" aria-label={name} title={`${name} (Ctrl+K)`} onClick={onClick} className={`ask-button flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 px-3 font-semibold whitespace-nowrap hover:bg-tint data-short:px-0 ${open ? 'bg-tint' : ''}`}><Bishop /><span className="in-data-short:hidden">{name}</span></button>
 }
 
 const words = (p: Piece): string => (typeof p === 'string' ? p : 'bold' in p ? p.bold.map(words).join('') : p.text)
@@ -86,35 +86,35 @@ export function Assistant({ open, ready, onOpen, onAsk }: { open: boolean; /** W
   }, [open])
   const typed = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(q) } }
   const spoken = useMemo(() => (last && !last.busy ? last.parts.map(p => (p.kind === 'text' ? pieces(p.text).map(words).join('') : p.kind === 'act' ? p.text : p.kind === 'point' ? p.steps.map(s => s.note).join(' ') : p.kind === 'failed' ? t('as_failed') : '')).join(' ') : ''), [last, t])
-  const act = 'ml-2 textlink text-ink', small = 'flex size-10 items-center justify-center rounded-full hover:bg-tint'
+  const act = 'ml-2 textlink text-ink', small = 'key h-auto! min-h-12 w-12!'
   const again = (place: PlaceId) => pointer.again([{ place, note: tx(places[place][1]) }])
   const said = (e: Entry) => e.parts.map((p, i) => {
     if (p.kind === 'text') return p.text.trim() ? <Say key={i} text={p.text} onPage={id => { talk.stop(); hands.open(id) }} onPlace={again} /> : null
-    if (p.kind === 'failed') return <div key={i} className="rounded-2xl bg-alarm px-4 py-3"><p className="font-semibold">{t('as_failed')}</p><p>{t('as_failed_body')} <button type="button" onClick={talk.retry} className="textlink">{t('retry')}</button></p></div>
+    if (p.kind === 'failed') return <div key={i} className="bg-alarm px-4 py-3"><p className="font-semibold">{t('as_failed')}</p><p>{t('as_failed_body')} <button type="button" onClick={talk.retry} className="textlink">{t('retry')}</button></p></div>
     if (p.kind === 'held') return <p key={i} className="text-quiet">{t('as_held')}<button type="button" onClick={() => talk.goOn(e.id)} className={act}>{t('as_goOn')}</button></p>
     if (p.kind === 'gone' || p.kind === 'stopped') return <p key={i} className="text-quiet">{t(p.kind === 'gone' ? 'as_gone' : 'as_stopped')}</p>
-    if (p.kind === 'point') return <p key={i} className="flex gap-2 text-wrap text-quiet"><MousePointer2 size={16} strokeWidth={2.2} aria-hidden="true" className="mt-[.24em] shrink-0" /><span>{t('as_showed')} {p.steps.map((s, n) => <Fragment key={s.place}>{n > 0 && ' '}<span className="whitespace-nowrap"><button type="button" onClick={() => pointer.again(p.steps, n)} className="textlink text-ink">{tx(places[s.place][0])}</button>{n < p.steps.length - 1 && ','}</span></Fragment>)}</span></p>
-    return <p key={i} className="flex gap-2 text-quiet"><MousePointer2 size={16} strokeWidth={2.2} aria-hidden="true" className="mt-[.24em] shrink-0" /><span>{p.undone ? t('as_undone') : p.text}{p.undo && <button type="button" onClick={() => talk.undo(e.id, p.id)} className={act}>{t('undo')}</button>}{p.from !== undefined && p.at === pathname && e === last && !busy && <button type="button" onClick={() => { pointer.clear(); hands.open(p.from!) }} className={act}>{t('as_goBack')}</button>}</span></p>
+    if (p.kind === 'point') return <p key={i} className="flex gap-2 text-wrap text-quiet"><Hand className="mt-[.15em] shrink-0" /><span>{t('as_showed')} {p.steps.map((s, n) => <Fragment key={s.place}>{n > 0 && ' '}<span className="whitespace-nowrap"><button type="button" onClick={() => pointer.again(p.steps, n)} className="textlink text-ink">{tx(places[s.place][0])}</button>{n < p.steps.length - 1 && ','}</span></Fragment>)}</span></p>
+    return <p key={i} className="flex gap-2 text-quiet"><Hand className="mt-[.15em] shrink-0" /><span>{p.undone ? t('as_undone') : p.text}{p.undo && <button type="button" onClick={() => talk.undo(e.id, p.id)} className={act}>{t('undo')}</button>}{p.from !== undefined && p.at === pathname && e === last && !busy && <button type="button" onClick={() => { pointer.clear(); hands.open(p.from!) }} className={act}>{t('as_goBack')}</button>}</span></p>
   })
   return (
     <>
       <PointerView pointer={pointer} onDone={() => { const el = pointer.step && document.querySelector<HTMLElement>(`[data-ask="${pointer.step.place}"]`); pointer.clear(); (el?.matches('button, select, input, textarea, a[href]') ? el : el?.querySelector<HTMLElement>('input:not([type="file"]), button, select, textarea, a[href], input'))?.focus({ preventScroll: true }) }} />
       <section ref={box} role="dialog" aria-label={t('as_ask', { name: config.productName })} data-open={open || undefined} data-side={pointer.side} inert={!open} className="talk raised lifted">
-        <div className="flex items-center gap-1 pt-3 pr-3 pl-5"><span data-hand="" className="mr-auto flex items-center gap-2.5 text-lg font-semibold"><ChessBishop className="h-6" />{config.productName}</span>
-          {entries.length > 0 && <button type="button" onClick={() => { talk.clear(); field.current?.focus() }} aria-label={t('as_new')} title={t('as_new')} className={small}><SquarePen size={18} aria-hidden="true" /></button>}
-          <button type="button" onClick={close} aria-label={t('close')} title={t('close')} className={small}><X size={20} aria-hidden="true" /></button></div>
+        <div className="on-wall flex shrink-0 items-stretch bg-wall pl-4"><span data-hand="" className="mr-auto flex items-center gap-2.5 py-2.5 text-xl font-semibold"><Bishop />{config.productName}</span>
+          {entries.length > 0 && <button type="button" onClick={() => { talk.clear(); field.current?.focus() }} aria-label={t('as_new')} title={t('as_new')} className={small}><Pencil /></button>}
+          <button type="button" onClick={close} aria-label={t('close')} title={t('close')} className={small}><X /></button></div>
         <div ref={log} role="log" aria-live="off" aria-label={t('as_talk')} tabIndex={entries.length ? 0 : -1} onScroll={e => { const el = e.currentTarget; down.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40 }} className="talk-log">
           {!entries.length ? <div className="pt-2 pb-1"><h2 className="say text-2xl leading-tight">{t('as_hello')}</h2><p className="mt-2 text-quiet">{t('as_lead')}</p>
-            <ul className="mt-5 grid gap-2">{ideas.map(i => <li key={i.en}><button type="button" onClick={() => ask(tx(i))} className="min-h-11 rounded-3xl px-4 py-2 text-left leading-snug ring-1 ring-edge ring-inset hover:bg-tint hover:ring-strong">{tx(i)}</button></li>)}</ul></div>
-            : entries.map(e => <div key={e.id} className="grid gap-3"><div className="ml-auto max-w-[88%]"><p className="rounded-2xl rounded-br-md bg-strong/8 px-4 py-2.5 wrap-anywhere whitespace-pre-wrap">{e.ask}</p>{e.cut && <p className="mt-1 text-right text-sm text-quiet">{t('as_cut')}</p>}</div>
+            <ul className="mt-5 grid gap-2">{ideas.map(i => <li key={i.en}><button type="button" onClick={() => ask(tx(i))} className="btn btn-outline justify-start! text-left! font-normal!">{tx(i)}</button></li>)}</ul></div>
+            : entries.map(e => <div key={e.id} className="grid gap-3"><div className="ml-auto max-w-[88%]"><p className="bg-strong/8 px-4 py-2.5 wrap-anywhere whitespace-pre-wrap">{e.ask}</p>{e.cut && <p className="mt-1 text-right text-sm text-quiet">{t('as_cut')}</p>}</div>
               {said(e)}{e.busy && (e.parts.at(-1)?.kind !== 'text') && <span className="flex h-7 items-center"><AtWork className="size-5" /><span className="sr-only">{t('as_busy')}</span></span>}</div>)}
         </div>
         <p role="status" className="sr-only">{spoken}</p>
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(q) }} className="px-4 pb-3.5">
-          <div className="flex items-end gap-1.5 rounded-3xl p-1.5 pl-4 ring-1 ring-edge ring-inset has-focus-visible:ring-2 has-focus-visible:ring-(--focus)">
-            <textarea ref={field} rows={1} maxLength={1500} value={q} onChange={e => setQ(e.target.value)} onKeyDown={typed} placeholder={t('as_placeholder')} aria-label={t('as_field')} className="talk-field min-w-0 flex-1 resize-none bg-transparent py-1.5 leading-normal outline-none placeholder:text-quiet" />
-            {busy ? <button type="button" onClick={talk.stop} aria-label={t('as_stop')} title={t('as_stop')} className="grid size-9.5 shrink-0 place-items-center rounded-full bg-strong text-ground hover:bg-strong-soft"><Square size={13} fill="currentColor" aria-hidden="true" /></button>
-              : <button type="submit" disabled={!q.trim()} aria-label={t('as_send')} title={t('as_send')} className="grid size-9.5 shrink-0 place-items-center rounded-full bg-strong text-ground enabled:hover:bg-strong-soft disabled:opacity-30"><ArrowUp size={19} strokeWidth={2.4} aria-hidden="true" /></button>}
+          <div className="flex items-stretch pl-4 ring-[1.5px] ring-edge ring-inset has-focus-visible:ring-3 has-focus-visible:ring-(--focus)">
+            <textarea ref={field} rows={1} maxLength={1500} value={q} onChange={e => setQ(e.target.value)} onKeyDown={typed} placeholder={t('as_placeholder')} aria-label={t('as_field')} className="talk-field min-w-0 flex-1 resize-none bg-transparent py-2.5 leading-normal outline-none placeholder:text-quiet" />
+            {busy ? <button type="button" onClick={talk.stop} aria-label={t('as_stop')} title={t('as_stop')} className="btn btn-primary w-12 shrink-0 p-0!"><Stop /></button>
+              : <button type="submit" disabled={!q.trim()} aria-label={t('as_send')} title={t('as_send')} className="btn btn-primary w-12 shrink-0 p-0!"><ArrowUp /></button>}
           </div>
           <p className="mt-2 px-1 text-center text-sm text-balance text-quiet">{t(config.demo ? 'as_demo' : 'as_careful')}</p>
         </form>

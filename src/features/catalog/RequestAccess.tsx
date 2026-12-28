@@ -23,10 +23,10 @@ export function RequestAccess({ service, onClose }: { service: Service; onClose:
     <Dialog changed={!!reason.trim() && !busy} title={t('requestTitle', { service: tx(service.name) })} onClose={onClose}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <p className="text-lg">{tx(purposes[service.id].why)}</p>
-        {last?.status === 'declined' && <div className="rounded-3xl bg-alarm p-5"><p className="font-semibold">{t('lastDeclined')}</p>{last.note && <p>{last.note}</p>}</div>}
+        {last?.status === 'declined' && <div className="bg-alarm p-5"><p className="font-semibold">{t('lastDeclined')}</p>{last.note && <p>{last.note}</p>}</div>}
         <TextArea label={t('reason')} hint={t('reasonHint')} rows={4} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} error={tried && !reason.trim() ? t('reasonMissing') : ''} />
-        {others.length > 0 && <details className="rounded-3xl bg-tint px-5 py-3"><summary className="min-h-9 pt-1 font-semibold">{t('alsoAsk')}</summary><div className="mt-1 grid gap-x-6 sm:grid-cols-2">{others.map(s => <Check key={s.id} checked={more.includes(s.id)} onChange={() => setMore(m => (m.includes(s.id) ? m.filter(x => x !== s.id) : [...m, s.id]))}>{tx(s.name)}</Check>)}</div></details>}
-        {failed && <p role="alert" className="rounded-3xl bg-alarm p-4 font-semibold">{t('saveFailed')}</p>}
+        {others.length > 0 && <details className="bg-tint px-5 py-3"><summary className="min-h-9 pt-1 font-semibold">{t('alsoAsk')}</summary><div className="mt-1 grid gap-x-6 sm:grid-cols-2">{others.map(s => <Check key={s.id} checked={more.includes(s.id)} onChange={() => setMore(m => (m.includes(s.id) ? m.filter(x => x !== s.id) : [...m, s.id]))}>{tx(s.name)}</Check>)}</div></details>}
+        {failed && <p role="alert" className="bg-alarm p-4 font-semibold">{t('saveFailed')}</p>}
         <Bar><Button type="submit" disabled={busy}>{t('sendRequest', { n: more.length + 1 })}</Button><Cancel /></Bar>
       </form>
     </Dialog>

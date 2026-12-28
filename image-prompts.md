@@ -26,7 +26,7 @@ text, letters, watermark, logo, border, frame, uniform, badge, ID card, extra fi
 
 ## 1. `face-1`: a face
 
-Used for: the Face group on the start page, drawn in digits, with the photo behind them.
+Used for: the Face group on the start page, seen through an opening in the wall.
 Shape: portrait, 4:5, at least 1024 × 1280.
 
 ```

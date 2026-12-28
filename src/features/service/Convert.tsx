@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Download } from 'lucide-react'
+import { Copy, Download } from '../../ui/icons'
 import { config } from '../../config'
 import type { Service } from '../../data/services'
 import { useI18n } from '../../i18n'
@@ -19,14 +19,14 @@ export function ConvertPage({ service }: { service: Service }) {
   const take = ([f]: File[]) => { const r = check(f, 'media'); if (typeof r === 'string') setError(r); else { setError(''); setFile('a', r) } }
   const over = useAnywhere(take, mode === 'text' && !job.running)
   const kindOf = (type = '') => (type.startsWith('audio') ? 'audio' : type.startsWith('video') ? 'video' : 'image')
-  const visual = mode === 'text' ? <div>{a ? <><MediaView url={a.url} media={kindOf(a.type)} name={a.name} /><div className="mt-3 flex flex-wrap items-center gap-3"><b className="min-w-0 break-all">{a.name}</b>{!job.running && <FileLabel kind="media" onFiles={take} label={t('replace')} className={buttonClass('light')}>{t('replace')}</FileLabel>}</div></> : <DropArea kind="media" onFiles={take} label={t('chooseFile')} className="slot" />}{error && <p role="alert" className="mt-3 font-semibold text-danger">{error}</p>}</div>
+  const visual = mode === 'text' ? <div>{a ? <><MediaView url={a.url} media={kindOf(a.type)} name={a.name} /><div className="mt-3 flex flex-wrap items-center gap-3"><b className="min-w-0 bg-paper px-3 py-2.5 break-all">{a.name}</b>{!job.running && <FileLabel kind="media" onFiles={take} label={t('replace')} className={buttonClass('light')}>{t('replace')}</FileLabel>}</div></> : <DropArea kind="media" onFiles={take} label={t('chooseFile')} className="slot" />}{error && <p role="alert" className="mt-3 font-semibold text-danger">{error}</p>}</div>
     : file ? <MediaView url={file.url} media={file.media} name={t('decoded')} />
     : <TextArea data-ask="file" label={t('pasteHere')} rows={12} value={text} spellCheck={false} readOnly={job.running} onChange={e => { setText(e.target.value); job.reset() }} error={job.failed === 'invalidText' ? t('e_invalidText') : ''} className="font-num text-base break-all" />
   return (<>
     <Bench service={service} job={job} visual={visual} actions={
       job.running ? null : <>
-        {encoded !== null ? <Button big onClick={copy}><Copy size={20} aria-hidden="true" />{t('copy')}</Button> : file ? <Button big onClick={() => saveFile(`decoded.${file.extension}`, file.url)}><Download size={20} aria-hidden="true" />{t('download')}</Button>
-          : <Button big data-ask="start-button" data-place="start" disabled={mode === 'text' ? !a : !text.trim()} onClick={() => job.run(mode === 'text' ? { a } : { text })}>{job.failed ? t('retry') : t('runConvert')}</Button>}
+        {encoded !== null ? <Button big onClick={copy}><Copy />{t('copy')}</Button> : file ? <Button big onClick={() => saveFile(`decoded.${file.extension}`, file.url)}><Download />{t('download')}</Button>
+          : <Button data-ask="start-button" data-place="start" big disabled={mode === 'text' ? !a : !text.trim()} onClick={() => job.run(mode === 'text' ? { a } : { text })}>{job.failed ? t('retry') : t('runConvert')}</Button>}
         {file?.media === 'image' && <SendOn from={service.id} url={file.url} change="decoded" />}
         {mode === 'text' && !a && config.examples && <Button data-place="example" big variant="light" onClick={load}>{t('useSample')}</Button>}
         {job.done && <Button data-place="again" variant="quiet" onClick={() => { clear(); setText('') }}>{t('startOver')}</Button>}

@@ -36,7 +36,7 @@ export function FaceSetup({ onClose }: { onClose: () => void }) {
         : step === 'about' ? <>
           {isOn && <p className="mb-6 flex items-center gap-3 text-xl font-semibold"><Sign tone={state.here ? 'good' : 'info'} />{t(!state.here ? 'faceOnElsewhere' : state.computers > 1 ? 'faceOnHereToo' : 'faceOnHere', { n: state.here ? state.computers - 1 : state.computers })}</p>}
           <ul className="grid gap-4 text-lg">{(['faceFact1', 'faceFact2', 'faceFact3', 'faceFact4'] as const).map(k => <li key={k} className="border-t border-line pt-4 first:border-0 first:pt-0">{t(k, { days: state.days })}</li>)}</ul>
-          {!state.here && <Check className="mt-6 rounded-2xl bg-tint px-5 py-4! text-lg" checked={agreed} onChange={e => setAgreed(e.target.checked)}>{t('faceAgree')}</Check>}
+          {!state.here && <Check className="mt-6 bg-tint px-5 py-4! text-lg" checked={agreed} onChange={e => setAgreed(e.target.checked)}>{t('faceAgree')}</Check>}
           {failure && <div className="mt-5">{failure}</div>}
           <div className="mt-6 flex flex-wrap items-center gap-3"><Button variant={state.here ? 'outline' : 'primary'} disabled={!state.here && !agreed} onClick={() => inWindow(() => setStep('photo'))}>{t(state.here ? 'faceNewPhoto' : 'continue')}</Button>{isOn && <Button variant="outline" disabled={busy} onClick={off}>{t(state.computers > 1 || !state.here ? 'faceTurnOffAll' : 'faceTurnOff')}</Button>}</div>
         </> : <form onSubmit={turnOn} noValidate>

@@ -1,27 +1,15 @@
 import { useState } from 'react'
-import { Copy, Download } from 'lucide-react'
-import { api, type Answered, type Candidate, type QualityCheck, type RunEvent, type RunResult, type Sample } from '../../api'
+import { Copy, Download } from '../../ui/icons'
+import { api, type Candidate, type RunEvent, type RunResult, type Sample } from '../../api'
 import type { ServiceId } from '../../data/services'
 import { config } from '../../config'
 import { useI18n, type Key } from '../../i18n'
 import { copyText } from '../../lib/copy'
-import { smallest, standardOne } from '../../lib/quality'
 import { Button, saveCsv, saveFile, ScoreBar, Scored, Sign, useToast, type Tone } from '../../ui'
 import { CompareDialog } from './inputs'
 import { SendOn } from './SendOn'
 
 const subject: Partial<Record<ServiceId, string>> = { 'face-matching': 'person', 'voice-biometrics': 'speaker', 'signature-biometrics': 'signer' }
-/** What the model answered, in the page's language. */
-export const answerName = (t: (k: Key) => string, q: Answered, n: string) => (q.kind === 'yesNo' && (n === 'yes' || n === 'no') ? t(`a_${n}`) : n)
-/** The lines of a quality check: what was looked at, what was found and, if it isn't good enough, what to do about it. A photo of a face gets other advice than a scan. */
-export function useQuality() {
-  const { t, tx, num } = useI18n()
-  return (checks: QualityCheck[], face: boolean) => checks.map(({ key, pass, detail, asked: q }) => {
-    if (!q) return { name: t(`q_${key as 'resolution'}`), short: t(`q_${key as 'resolution'}`), detail, pass, asked: false, fix: pass ? '' : face ? t(`full_fix_${key as 'resolution'}`, { n: smallest('face') }) : t(`q_${key as 'resolution'}_fix`) }
-    const top = q.chances.reduce((a, b) => (b.value > a.value ? b : a), q.chances[0]), known = standardOne(q.question)
-    return { name: known ? tx(known) : q.question, short: known ? tx(known.name) : q.question, detail: top ? `${answerName(t, q, top.name)} (${num(top.value, 2)})` : t('cannotAnswer'), pass, asked: true, fix: !pass && top && known ? tx(known.fix) : '' }
-  })
-}
 export function useSummary() {
   const { t, num } = useI18n()
   return (id: ServiceId, e: RunEvent): { title: string; body: string; sign?: Tone } => {
@@ -37,12 +25,7 @@ export function useSummary() {
       case 'score': return { title: t('voiceScore'), body: t(`voiceScore_${config.voiceLiveEnd ?? 'unproven'}`), sign: 'warn' }
       case 'attributes': return { title: t('attributes_title'), body: t('attributes_body') }
       case 'candidates': return r.items.length ? { title: r.items.length === 1 ? t('candidates_one') : t('candidates_many', { n: r.items.length }), body: t(id === 'voice-identification' ? 'speakers_body' : 'candidates_body'), sign: 'good' } : { title: t('zero'), body: t('zero_body') }
-      case 'quality': {
-        const ok = r.checks.every(c => c.pass), note = r.note ? ` ${t(`quality_${r.note}`)}` : ''
-        // A sharp, bright photo without a face is fine for some things, but not for a face check.
-        if (ok && r.note === 'noFace') return { title: t('quality_faceless'), body: t('quality_faceless_body'), sign: 'warn' }
-        return { title: t(ok ? 'quality_pass' : 'quality_fail'), body: t(ok ? 'quality_pass_body' : r.face ? 'quality_fail_face' : 'quality_fail_body') + note, sign: ok ? 'good' : 'warn' }
-      }
+      case 'quality': { const ok = r.checks.every(c => c.pass); return { title: t(ok ? 'quality_pass' : 'quality_fail'), body: t(ok ? 'quality_pass_body' : 'quality_fail_body'), sign: ok ? 'good' : 'warn' } }
       case 'image': {
         const size = t('cropped_body', { w: num(r.width), h: num(r.height) })
         if (id === 'image-enhancer') return { title: t('enhanced'), body: t('enhanced_body'), sign: 'good' }
@@ -74,13 +57,13 @@ function Candidates({ id, items, sample }: { id: ServiceId; items: Candidate[]; 
     <div>
       <ol className="cascade grid gap-2">{items.map((c, i) => (
         <li key={c.ref} className="flex items-center gap-4 card p-3.5 pr-6">
-          {c.photo && sample ? <button type="button" onClick={() => setOpen(c)} aria-label={t('compareWith', { name: title(c) })} className="shrink-0"><img src={c.photo} alt="" className={`h-22 w-18 object-cover hover:brightness-90 photo`} /></button> : <span className="flex size-11 shrink-0 items-center justify-center rounded-full font-semibold ring-1 ring-edge ring-inset">{i + 1}</span>}
+          {c.photo && sample ? <button type="button" onClick={() => setOpen(c)} aria-label={t('compareWith', { name: title(c) })} className="shrink-0"><img src={c.photo} alt="" className="photo h-22 w-18 object-cover hover:brightness-90" /></button> : <span className="flex size-11 shrink-0 items-center justify-center font-semibold ring-1 ring-edge ring-inset">{i + 1}</span>}
           <div className="min-w-0 flex-1"><p className="text-lg leading-tight font-semibold break-words">{title(c)}</p>{title(c) !== c.ref && <p className="text-sm text-quiet">{c.ref}</p>}
             {c.nationalId && <NationalId id={id} c={c} />}{!!c.tags?.length && <p className="text-sm">{c.tags.join(', ')}</p>}<ScoreBar score={c.score} className="mt-1.5 h-2.5" /></div>
           <span className="num text-xl font-semibold">{num(c.score, 2)}</span>
         </li>
       ))}</ol>
-      <Button variant="outline" className="mt-4" onClick={() => saveCsv('bishop-results.csv', [[t('rank'), t('personRef'), t('description'), t('tags'), t('score')], ...items.map((c, i) => [i + 1, c.ref, c.name ?? c.description ?? '', c.tags?.join('; ') ?? '', c.score])])}><Download size={18} aria-hidden="true" />{t('exportCsv')}</Button>
+      <Button variant="outline" className="mt-4" onClick={() => saveCsv('bishop-results.csv', [[t('rank'), t('personRef'), t('description'), t('tags'), t('score')], ...items.map((c, i) => [i + 1, c.ref, c.name ?? c.description ?? '', c.tags?.join('; ') ?? '', c.score])])}><Download />{t('exportCsv')}</Button>
       {items.some(c => c.nationalId) && <p className="mt-2 text-sm">{t('csvNoIds')}</p>}
       {open?.photo && sample && <CompareDialog title={title(open)} a={sample.url} b={open.photo} labelA={t('photo')} labelB={open.ref} onClose={() => setOpen(null)}><p className="text-lg">{t('score')} <b className="num text-2xl">{num(open.score, 2)}</b></p></CompareDialog>}
     </div>
@@ -93,17 +76,17 @@ function Signed({ r }: { r: Extract<RunResult, { kind: 'signed' }> }) {
   const { t, time } = useI18n(), toast = useToast(), [shown, setShown] = useState(false)
   const copy = async (v: string) => toast(t((await copyText(v)) ? 'copied' : 'copyFailed'))
   const rows: [Key, string | null][] = [['signedValue', r.signature], ['signKey', r.signKey], ['secret', r.secret], ['timestamp', r.timestamp], ['expires', r.expires]]
-  return <div className="card px-6 py-1">{rows.map(([k, v], i) => {
+  return <dl className="card px-6 py-1">{rows.map(([k, v], i) => {
     const when = k === 'timestamp' || k === 'expires' ? moment(v!) : '', hidden = k === 'secret' && v !== null && !shown
-    return <div key={k} className={`flex items-center gap-4 py-3 ${i ? 'border-t border-line' : ''}`}><dl className="min-w-0 flex-1"><dt className="text-sm text-quiet">{t(k)}</dt><dd className={v === null ? 'font-semibold' : 'font-num text-base break-all'}>{v === null ? t('secretKept') : hidden ? '••••••••••••' : v}{when && <span className="block font-sans text-sm">{time(when)}</span>}</dd></dl>
-      {k === 'secret' && v !== null && <button type="button" onClick={() => setShown(!shown)} aria-label={`${t(shown ? 'hideId' : 'showId')}: ${t('secret')}`} className="h-11 textlink">{t(shown ? 'hideId' : 'showId')}</button>}
-      {v !== null && <button type="button" onClick={() => copy(v)} aria-label={t('copyNamed', { name: t(k) })} title={t('copyValue')} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper"><Copy size={18} /></button>}</div>
-  })}</div>
+    return <div key={k} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 ${i ? 'border-t border-line' : ''}`}><dt className="text-sm text-quiet">{t(k)}</dt><dd className={v === null ? 'font-semibold' : 'font-num text-base break-all'}>{v === null ? t('secretKept') : hidden ? '••••••••••••' : v}{when && <span className="block font-sans text-sm">{time(when)}</span>}</dd>
+      {v !== null && <dd className="col-start-2 row-span-2 row-start-1 flex items-center gap-4">{k === 'secret' && <button type="button" onClick={() => setShown(!shown)} aria-label={`${t(shown ? 'hideId' : 'showId')}: ${t('secret')}`} className="h-11 textlink">{t(shown ? 'hideId' : 'showId')}</button>}
+        <button type="button" onClick={() => copy(v)} aria-label={t('copyNamed', { name: t(k) })} title={t('copyValue')} className="key"><Copy /></button></dd>}</div>
+  })}</dl>
 }
 
 /** `pair` leaves out the number, which already stands between the two faces. */
 export function ResultBody({ id, result, input, pair }: { id: ServiceId; result: RunResult; input: { a?: Sample }; pair?: boolean }) {
-  const { t, num } = useI18n(), quality = useQuality()
+  const { t, num } = useI18n()
   switch (result.kind) {
     case 'verdict': {
       const { score, thresholds: k, parts } = result
@@ -117,14 +100,12 @@ export function ResultBody({ id, result, input, pair }: { id: ServiceId; result:
       )
     }
     case 'score': return <div className="card p-6"><div className="mb-3 flex items-baseline justify-between gap-4"><span className="font-semibold">{t('livenessScore')}</span><span className="num text-2xl font-semibold">{num(result.score, 4)}</span></div><ScoreBar score={result.score} />{result.probability !== null && <p className="mt-3 flex justify-between gap-4"><span>{t('probability')}</span><b className="num">{num(result.probability, 4)}</b></p>}</div>
-    case 'face': return <div className="flex flex-wrap items-center gap-x-5 gap-y-4 card p-5"><img src={result.url} alt={t('faceCrop')} className="photo h-44 w-34 object-cover" /><div className="grid justify-items-start gap-3"><Button className="whitespace-nowrap" onClick={() => saveFile('face.png', result.url)}><Download size={18} aria-hidden="true" />{t('downloadFace')}</Button><SendOn from={id} input={input.a} url={result.url} change="face" big={false} /></div></div>
+    case 'face': return <div className="flex flex-wrap items-center gap-x-5 gap-y-4 card p-5"><img src={result.url} alt={t('faceCrop')} className="photo h-44 w-34 object-cover" /><div className="grid justify-items-start gap-3"><Button className="whitespace-nowrap" onClick={() => saveFile('face.png', result.url)}><Download />{t('downloadFace')}</Button><SendOn from={id} input={input.a} url={result.url} change="face" big={false} /></div></div>
     case 'attributes': return <dl className="card px-6 py-2">{result.items.map((x, i) => <div key={x.key} className={`flex flex-wrap items-baseline gap-x-4 py-3 ${i ? 'border-t border-line' : ''}`}><dt className="flex-1">{t(`a_${x.key}` as Key)}</dt><dd className="text-lg font-semibold">{t(`a_${x.value}` as Key)}</dd><dd className="num w-14 text-right text-quiet" aria-label={`${t('confidence')} ${num(x.confidence, 2)}`}>{num(x.confidence, 2)}</dd></div>)}</dl>
     case 'answers': return null // Shown by the page that asked.
     case 'signed': return <Signed r={result} />
     case 'candidates': return <Candidates id={id} items={result.items} sample={input.a?.kind === 'photo' ? input.a : undefined} />
-    case 'quality': return <ul className={`cascade grid gap-2 ${result.checks.some(c => c.asked) ? 'xl:grid-cols-2' : ''}`}>
-      {result.face && <li className="col-span-full flex items-center gap-4 card p-3 pr-5"><img src={result.face} alt={t('faceCrop')} className="photo h-20 w-auto max-w-40 shrink-0" /><p className="text-pretty">{t('quality_onlyFace')}</p></li>}
-      {quality(result.checks, !!result.face).map(c => <li key={c.name} className="flex gap-4 card p-5"><Sign tone={c.pass ? 'good' : 'warn'} className="size-10" /><div className="min-w-0"><p className="text-lg leading-snug font-semibold break-words">{c.asked ? c.name : `${c.name}: ${t(c.pass ? 'pass' : 'fix')}`}</p><p className="text-quiet">{c.detail}{c.fix && <>. <span className="text-ink">{c.fix}</span></>}</p></div></li>)}</ul>
+    case 'quality': return <ul className="cascade grid gap-2">{result.checks.map(c => <li key={c.key} className="flex gap-4 card p-5"><Sign tone={c.pass ? 'good' : 'warn'} className="mt-0.5" /><div className="min-w-0"><p className="text-lg font-semibold">{t(`q_${c.key}`)}: {t(c.pass ? 'pass' : 'fix')}</p><p className="text-quiet">{c.detail}{!c.pass && <>{c.detail && '. '}<span className="text-ink">{t(`q_${c.key}_fix`)}</span></>}</p></div></li>)}</ul>
     default: return null
   }
 }

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { config } from '../../config'
 import { serviceById, type Service } from '../../data/services'
-import { ways, type Way } from '../../data/ways'
 import { useI18n, type Key } from '../../i18n'
 import { useAnswers } from '../../lib/answers'
 import { glide } from '../../lib/motion'
@@ -19,6 +18,7 @@ import { LivenessPage } from './Liveness'
 import { ModelsPage } from './Models'
 import { PairsPanel } from './Pairs'
 import { PeoplePanel } from './People'
+import { ways, type Way } from '../../data/ways'
 import { Workbench } from './Workbench'
 
 const Home = () => { const { t } = useI18n(); return <Link to="/" className={buttonClass('primary', true)}>{t('backHome')}</Link> }
@@ -45,7 +45,7 @@ function OneService({ service }: { service: Service }) {
   // Someone who opens a service knows they may use it, so the start page needn't say so any more.
   useEffect(() => { if (answer) putAway(answer) }, [answer, putAway])
   // Approved while they were looking at the locked page: it opens by itself.
-  useEffect(() => { if (mine === open) return; if (mine) { glide(() => setOpen(true), { whole: 'quick' }); toast(t('nowOpen', { service: tx(service.name) })) } else setOpen(false) }, [mine]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (mine === open) return; if (mine) { glide(() => setOpen(true)); toast(t('nowOpen', { service: tx(service.name) })) } else setOpen(false) }, [mine]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!me.available.includes(id)) return <SwitchedOff service={service} />
   if (!mine || !open) return config.features.accessRequests ? <LockedService service={service} /> : <Forbidden />
   if (id === 'image-cropper') return <CropPage service={service} />

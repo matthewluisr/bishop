@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { X } from 'lucide-react'
 import { Link } from 'react-router'
 import type { AccessRequest } from '../../api'
 import { config } from '../../config'
@@ -10,8 +9,9 @@ import { useAnswers } from '../../lib/answers'
 import { useMe } from '../../session'
 import { Button } from '../../ui'
 import { ServiceIcon } from '../../ui/ServiceIcon'
+import { X } from '../../ui/icons'
 import { useSeen, useTour } from '.'
-import { Tile } from './Stage'
+import { Piece } from './Stage'
 
 const service = (id: ServiceId) => `service:${id}`, item = (id: string) => `news:${id}`, MOST = 3
 export interface Offered { /** For someone who hasn't checked anything yet. */ first: boolean; items: { place: Place; request?: AccessRequest }[]; /** What to remember once they've seen it. */ keys: string[] }
@@ -41,7 +41,7 @@ export function useOffer(checked: boolean | undefined, settled: boolean): Offere
 
 /** A small window on the start page. It never takes the focus or the page: whoever has no use for it just goes on. */
 export function Offer({ offer: { first, items, keys }, onClose }: { offer: Offered; onClose: () => void }) {
-  const { t, tx, date } = useI18n(), tour = useTour(), seen = useSeen(), { putAway } = useAnswers(), tile = useRef<HTMLSpanElement>(null), kept = useRef(seen)
+  const { t, tx, date } = useI18n(), tour = useTour(), seen = useSeen(), { putAway } = useAnswers(), tile = useRef<HTMLElement>(null), kept = useRef(seen)
   kept.current = seen
   // It counts as seen once it has been there for a moment, also when someone simply goes on.
   useEffect(() => { const id = setTimeout(() => kept.current(keys), 1500); return () => clearTimeout(id) }, [keys])
@@ -52,9 +52,9 @@ export function Offer({ offer: { first, items, keys }, onClose }: { offer: Offer
   const shown = items.length > MOST ? items.slice(0, MOST - 1) : items, more = items.length - shown.length
   return (
     <aside aria-label={t(first ? 'offer_first' : 'offer_new')} className="offer pop">
-      <span ref={tile}><Tile /></span>
-      <div className="raised lifted rounded-3xl p-6">
-        <div className="-mt-2 -mr-2.5 flex items-center justify-between gap-4"><h2 className="say text-2xl leading-tight">{t(first ? 'offer_first' : 'offer_new')}</h2><button type="button" onClick={close} aria-label={t('close')} title={t('close')} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-strong/8"><X size={20} aria-hidden="true" /></button></div>
+      <i ref={tile} className="tour-tile"><Piece /></i>
+      <div className="raised lifted p-5">
+        <div className="-mt-2 -mr-2.5 flex items-center justify-between gap-4"><h2 className="say text-2xl leading-tight">{t(first ? 'offer_first' : 'offer_new')}</h2><button type="button" onClick={close} aria-label={t('close')} title={t('close')} className="key"><X /></button></div>
         {first ? <><p className="mt-1.5 leading-relaxed text-pretty">{t('offer_first_body')}</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2"><Button onClick={() => show('welcome')}>{t('tour_show')}</Button><Button variant="quiet" onClick={close}>{t('offer_no')}</Button></div>
           <p className="mt-3 text-sm text-quiet">{t('offer_later')}</p></>

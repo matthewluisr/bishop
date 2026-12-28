@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Plus, ScrollText, UserCheck, Users } from 'lucide-react'
+import { Plus, Script, User, Users } from '../../ui/icons'
 import { ApiError, api, type Permission, type Role, type RoleDraft } from '../../api'
 import { config } from '../../config'
 import { categories, connected, type Service } from '../../data/services'
@@ -10,7 +10,7 @@ import { Ask, Bar, Button, Check, Dialog, Loadable, Switch, Tag, TextField, useL
 import { lookAgain, turnedOff } from '../assistant'
 
 const permissions: Permission[] = config.features.accessRequests ? ['manage-users', 'review-requests', 'view-activity'] : ['manage-users', 'view-activity']
-const signs: Record<Permission, typeof Users> = { 'manage-users': Users, 'review-requests': UserCheck, 'view-activity': ScrollText }
+const signs: Record<Permission, typeof Users> = { 'manage-users': Users, 'review-requests': User, 'view-activity': Script }
 const engines = connected.filter(s => s.runsIn === 'engine')
 const byCategory = categories.map(c => ({ ...c, services: engines.filter(s => s.category === c.id) })).filter(c => c.services.length)
 
@@ -31,8 +31,8 @@ function RoleForm({ role, onClose, onSaved }: { role: (Role & { members: number 
         {byCategory.map(c => <fieldset key={c.id}><legend className="text-lg font-semibold">{tx(c.name)}</legend>{c.services.map(s => <Check key={s.id} checked={d.services.includes(s.id)} onChange={() => set({ services: flip(d.services, s.id) })}>{tx(s.name)}</Check>)}</fieldset>)}
         <p className="text-sm text-quiet">{t('toolsForAll')}</p>
         <fieldset className="card p-5"><legend className="sr-only">{t('permissions')}</legend><p className="text-lg font-semibold" aria-hidden="true">{t('permissions')}</p>{permissions.map(p => <Check key={p} checked={d.permissions.includes(p)} onChange={() => set({ permissions: flip(d.permissions, p) })}>{t(`p_${p}`)}</Check>)}</fieldset>
-        {error && error !== 'roleNameTaken' && <p role="alert" className="rounded-3xl bg-alarm p-4 font-semibold">{t(`e_${error}` as Key)}</p>}
-        {role && (removing ? <div className="rounded-3xl bg-alarm p-5"><p className="font-semibold">{t('deleteRoleAsk', { name: role.name })}</p><p>{role.members === 0 ? t('deleteRoleNobody') : role.members === 1 ? t('deleteRole_one') : t('deleteRole_many', { n: role.members })}</p><div className="mt-4 flex flex-wrap gap-3"><Button variant="danger" disabled={busy} onClick={() => attempt(async () => { await api.deleteRole(role.id); return t('roleDeleted', { name: role.name }) })}>{t('deleteRole')}</Button><Button variant="outline" onClick={() => setRemoving(false)}>{t('keep')}</Button></div></div>
+        {error && error !== 'roleNameTaken' && <p role="alert" className="bg-alarm p-4 font-semibold">{t(`e_${error}` as Key)}</p>}
+        {role && (removing ? <div className="bg-alarm p-5"><p className="font-semibold">{t('deleteRoleAsk', { name: role.name })}</p><p>{role.members === 0 ? t('deleteRoleNobody') : role.members === 1 ? t('deleteRole_one') : t('deleteRole_many', { n: role.members })}</p><div className="mt-4 flex flex-wrap gap-3"><Button variant="danger" disabled={busy} onClick={() => attempt(async () => { await api.deleteRole(role.id); return t('roleDeleted', { name: role.name }) })}>{t('deleteRole')}</Button><Button variant="outline" onClick={() => setRemoving(false)}>{t('keep')}</Button></div></div>
           : <Button variant="quiet" className="self-start text-danger" onClick={() => setRemoving(true)}>{t('deleteRole')}</Button>)}
         <Bar><Button type="submit" disabled={busy}>{role ? t('save') : t('createRole')}</Button><Button variant="outline" onClick={onClose}>{t('cancel')}</Button></Bar>
       </form>
@@ -78,12 +78,12 @@ export function RolesPage() {
   const { t, tx } = useI18n(), toast = useToast(), { refresh } = useSession(), list = useLoad(() => api.listRoles(), []), [editing, setEditing] = useState<(Role & { members: number }) | null | undefined>()
   return (
     <>
-      <PageHead title={t('roles')} lead={t('rolesLead')} action={<Button variant="primary" big data-ask="new-role" onClick={() => setEditing(null)}><Plus size={20} aria-hidden="true" />{t('newRole')}</Button>} />
+      <PageHead title={t('roles')} lead={t('rolesLead')} action={<Button variant="primary" big data-ask="new-role" onClick={() => setEditing(null)}><Plus />{t('newRole')}</Button>} />
       <Page><Loadable state={list}><ul data-ask="role-list" className="grid gap-5 lg:grid-cols-2 min-[118.75rem]:grid-cols-3">{list.data?.map(r => (
-        <li key={r.id} className={"card flex flex-col p-7"}>
+        <li key={r.id} className="card flex flex-col p-7">
           <div className="flex items-start justify-between gap-4"><div className="min-w-0"><h2 className="say text-2xl leading-tight break-words">{r.name}</h2><p className="mt-1 text-lg">{r.description}</p></div><Button variant="light" aria-label={t('editUser', { name: r.name })} onClick={() => setEditing(r)}>{t('edit')}</Button></div>
           <p className="mt-4 text-lg font-semibold">{r.members === 1 ? t('members_one') : t('members_many', { n: r.members })}, {t('servicesOf', { n: r.services.length, total: engines.length })}</p>
-          {r.permissions.length > 0 && <ul className="mt-4 grid gap-2">{r.permissions.map(p => { const Sign = signs[p]; return <li key={p} className="flex gap-3"><Sign size={19} strokeWidth={2.1} className="mt-0.5 shrink-0" aria-hidden="true" />{t(`p_${p}`)}</li> })}</ul>}
+          {r.permissions.length > 0 && <ul className="mt-4 grid gap-2">{r.permissions.map(p => { const Sign = signs[p]; return <li key={p} className="flex gap-3"><Sign />{t(`p_${p}`)}</li> })}</ul>}
           {r.services.length > 0 && r.services.length < engines.length && <ul className="mt-4 flex flex-wrap gap-1.5">{engines.filter(s => r.services.includes(s.id)).map(s => <li key={s.id}><Tag>{tx(s.name)}</Tag></li>)}</ul>}
         </li>
       ))}</ul><Switches /><AssistantCard /></Loadable></Page>

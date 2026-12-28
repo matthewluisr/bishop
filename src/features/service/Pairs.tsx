@@ -1,19 +1,53 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Download } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { side } from '../../art/board'
+import { Check, Download, Eye } from '../../ui/icons'
 import { ApiError, api, type ErrorCode } from '../../api'
 import { config } from '../../config'
 import type { Service } from '../../data/services'
 import { useI18n, type Key } from '../../i18n'
 import { isNear, type Scored } from '../../lib/scores'
 import { Badge, Button, DataTable, Notice, Pager, saveCsv, useToast, type Tone } from '../../ui'
+import { AtWork } from '../../ui/Reading'
 import { AddMore, Board, useResults } from './Board'
-import { CompareDialog, Thumbs, useImages } from './inputs'
+import { CompareDialog, Thumbs, useImages, type Item } from './inputs'
 import { Answer, answerCell, Close, Insights, inView, useAnswers, ViewField, words, type View } from './Insights'
 import { EnginePicker } from './Workbench'
 
 /** Says the same about a score as the page for two photos: there's an unclear stretch below the threshold. */
 const said = (score: number, threshold: number): [Key, Tone] => (score >= threshold ? ['b_match', 'good'] : score >= config.pairUnclear ? ['b_inconclusive', 'warn'] : ['b_noMatch', 'alert'])
 interface Pair { a: number; b: number; score: number }
+/** What a square of the board looks like. Two different people is what most of them say, so that one steps back. */
+const squares: Record<string, [string, typeof Check?]> = { b_match: ['bg-yes text-ground', Check], b_inconclusive: ['bg-marker text-[#141414]', Eye], b_noMatch: ['bg-edge/45'] }
+/**
+ * The set as a chessboard. The photos stand on its steps, and where the row of one meets the column of another is what the engine said about the two.
+ * The list under it says the same in words and works with the keyboard, so this one is only for the eye and the mouse.
+ */
+function Chessboard({ items, pairs, out, threshold, seen, busy, onOpen }: { items: Item[]; pairs: Pair[]; out: number[]; threshold: number; /** Which pairs to show. The others step back. */ seen: (p: Pair) => boolean; busy: boolean; onOpen: (p: Pair) => void }) {
+  const { t, num } = useI18n(), n = items.length, [size, setSize] = useState(40), [at, setAt] = useState<Pair | null>(null), of = useMemo(() => new Map(pairs.map(p => [`${p.a}-${p.b}`, p])), [pairs])
+  useLayoutEffect(() => { const fit = () => setSize(Math.floor(Math.min(side() * 1.2, (side() * 11) / n))); fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit) }, [n])
+  const find = (e: React.PointerEvent | React.MouseEvent) => { const r = e.currentTarget.getBoundingClientRect(); return of.get(`${Math.floor((e.clientX - r.left) / size)}-${Math.floor((e.clientY - r.top) / size)}`) ?? null }
+  const next = busy ? items.flatMap((_, a) => items.slice(a + 1).map((_, i) => `${a}-${a + 1 + i}`)).find(k => !of.has(k) && !k.split('-').some(i => out.includes(+i))) : '', count = (k: string) => pairs.filter(p => said(p.score, threshold)[0] === k).length
+  const photo = (i: number, className: string) => <img src={items[i].sample.url} alt="" className={`object-cover ${className}`} />
+  return (
+    <div aria-hidden="true" className="grid items-start gap-x-[clamp(2rem,4vw,5rem)] gap-y-8 lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div className={`grid w-fit ${at ? 'cursor-pointer' : ''}`} style={{ gridTemplateColumns: `repeat(${n}, ${size}px)`, gridAutoRows: size }} onPointerMove={e => setAt(find(e))} onPointerLeave={() => setAt(null)} onClick={e => { const p = find(e); if (p) onOpen(p) }}>
+        {items.flatMap((x, r) => items.slice(0, r + 1).map((_, c) => {
+          const place = { gridColumn: c + 1, gridRow: r + 1 }
+          if (c === r) return <span key={x.id} style={place} className={`relative overflow-hidden ${out.includes(r) ? 'opacity-30' : ''}`}>{photo(r, 'photo size-full')}{at && (at.a === r || at.b === r) && <i className="absolute inset-0 ring-3 ring-strong ring-inset" />}</span>
+          const p = of.get(`${c}-${r}`), k = p ? said(p.score, threshold)[0] : '', [color, Sign] = squares[k] ?? [], odd = (r + c) % 2
+          return <span key={`${c}-${r}`} style={place} className={`relative grid place-items-center ${odd ? 'bg-tint' : 'bg-line'}`}>
+            {k ? <i key={k} className={`fade absolute inset-0 grid place-items-center ${color} ${seen(p!) ? '' : 'opacity-20'} ${k === 'b_noMatch' && odd ? 'brightness-110' : ''}`}>{Sign && size >= 30 && <Sign />}</i> : next === `${c}-${r}` && size >= 26 && <AtWork />}
+            {p && p === at && <i className="absolute inset-0 z-1 ring-3 ring-strong ring-inset" />}</span>
+        }))}
+      </div>
+      <div className="max-w-xl">
+        <h3 className="say text-2xl leading-tight">{t('board')}</h3><p className="mt-1.5 text-quiet">{t('board_body')}</p>
+        <ul className="mt-5 flex flex-wrap gap-x-7 gap-y-2">{(['b_match', 'b_inconclusive', 'b_noMatch'] as const).map(k => <li key={k} className="flex items-center gap-2.5 font-semibold"><i className={`size-6 ${squares[k][0]}`} />{t(k)}<span className="font-normal tabular-nums">{num(count(k))}</span></li>)}</ul>
+        <div className="mt-7 flex min-h-56 items-end gap-5">{at && <>{[at.a, at.b].map(i => <figure key={i} className="w-36">{photo(i, 'aspect-[4/5] w-full')}<figcaption className="mt-1.5 truncate text-sm">{items[i].sample.name}</figcaption></figure>)}<p className="mb-7"><b className="num block text-3xl leading-none">{num(at.score, 2)}</b><span className="mt-2.5 block"><Badge tone={said(at.score, threshold)[1]}>{t(said(at.score, threshold)[0])}</Badge></span></p></>}</div>
+      </div>
+    </div>
+  )
+}
 /** Compares every photo in a set with every other. The threshold only sorts the results, so moving it costs nothing. */
 export function PairsPanel({ service, top }: { service: Service; top: ReactNode }) {
   const { t, num } = useI18n(), max = config.limits.pairImages, images = useImages(max), { items } = images, toast = useToast()
@@ -36,20 +70,22 @@ export function PairsPanel({ service, top }: { service: Service; top: ReactNode 
   const step = (by: number) => { const i = shown.findIndex(p => open && id(p) === id(open)), to = i < 0 ? undefined : shown[i + by]; return to && (() => setOpen(to)) }
   const title = state === 'ready' ? t('pairsLead') : busy ? t('pairsProgress', { done: pairs.length, total }) : state === 'stopped' ? t('pairsStopped', { done: pairs.length, total }) : total < 1 ? t('pairsNone') : hits === 1 ? t('pairsDone_one') : t('pairsDone_many', { n: hits })
   const csv = (list = shown) => saveCsv('bishop-face-pairs.csv', [[t('imageA'), t('imageB'), t('score'), t('threshold'), t('result'), ...(known ? [t('rightAnswer')] : [])], ...list.map(p => { const r = scored(p).answer; return [name(p.a), name(p.b), p.score, threshold, t(said(p.score, threshold)[0]), ...(known ? [r === undefined ? '' : t(r ? w.yes : w.no)] : [])] })])
+  const board = <Chessboard items={items} pairs={pairs} out={out.map(o => o.a)} threshold={threshold} seen={p => view === 'all' || inView(scored(p), view, threshold)} busy={busy} onOpen={setOpen} />
   // Another photo has to be compared with all the others, so the results so far go when one is added.
   const held = useResults({ busy, seen: pairs.length, total, failed: !!error, answers, save: () => csv(pairs) }), adding = { ...images, take: async (files: File[]) => held.clear(() => { images.take(files) }) }
   return (
-    <Board service={service} top={top} images={adding} max={max} busy={busy} read={!busy && pairs.length > 0} title={title} body={state !== 'done' ? t('pairsBody') : total < 1 ? t('pairsNone_body') : t('pairsDone_body', { total: pairs.length })} progress={busy ? [pairs.length, total] : undefined}
+    <Board service={service} top={top} images={adding} max={max} busy={busy} read={!busy && pairs.length > 0} title={title} body={state !== 'done' ? t('pairsBody') : total < 1 ? t('pairsNone_body') : t('pairsDone_body', { total: pairs.length })} progress={busy ? [pairs.length, total] : undefined} meter={board}
       actions={busy ? <Button big variant="outline" onClick={() => { ctrl.current?.abort(); toast(t('stopped')) }}>{t('stopRun')}</Button> : <>
         {state !== 'done' && <Button big data-ask="start-button" disabled={items.length < 2} onClick={run}>{t('pairsRun', { n: (items.length * (items.length - 1)) / 2 })}</Button>}<AddMore images={adding} />
-        {pairs.length > 0 && <Button big variant="light" data-ask="export" onClick={() => { csv(); if (shown.length === pairs.length) held.keep() }}><Download size={20} aria-hidden="true" />{t('exportCsv')}</Button>}
+        {pairs.length > 0 && <Button big variant="light" data-ask="export" onClick={() => { csv(); if (shown.length === pairs.length) held.keep() }}><Download />{t('exportCsv')}</Button>}
         <Button variant="quiet" onClick={() => held.clear(() => { images.clear(); answers.stop(); setThreshold(config.pairThreshold) })}>{t('startOver')}</Button></>}>
       {held.question}
       {error && <p role="alert" className="mt-4 font-semibold text-danger">{error}</p>}
       {state !== 'ready' && !busy && <Insights file="bishop-face-pairs" w={w} rows={rows} threshold={threshold} onThreshold={setThreshold} view={view} onView={setView} answers={answers} />}
-      {state === 'ready' || busy ? <div className="mt-7 grid gap-7">{config.engines[service.id] && <div className="max-w-xs"><EnginePicker id={service.id} value={engine} disabled={busy} onChange={setEngine} /></div>}<Thumbs items={items} onRemove={images.remove} locked={busy} /></div> : (
+      {state === 'ready' ? <div className="mt-7 grid gap-7">{config.engines[service.id] && <div className="max-w-xs"><EnginePicker id={service.id} value={engine} onChange={setEngine} /></div>}<Thumbs items={items} onRemove={images.remove} /></div> : !busy && (
         <div className="mt-10">
-          {out.length > 0 && <p className="mb-5 rounded-2xl bg-alarm px-4 py-3"><b>{t('leftOut')}</b> {out.map(o => `${name(o.a)} (${t(`e_${o.code}` as Key).toLowerCase()})`).join(', ')}</p>}
+          {pairs.length > 0 && <div className="mb-12">{board}</div>}
+          {out.length > 0 && <p className="mb-5 bg-alarm px-4 py-3"><b>{t('leftOut')}</b> {out.map(o => `${name(o.a)} (${t(`e_${o.code}` as Key).toLowerCase()})`).join(', ')}</p>}
           {total > 0 && <div className="mb-3 max-w-xs"><ViewField view={view} onChange={setView} w={w} known={known} /></div>}
           {total < 1 ? null : shown.length === 0 ? <Notice title={t(view === 'above' ? 'noPairs' : 'nothingHere')}>{t(view === 'above' ? 'noPairs_body' : 'nothingHere_body')}</Notice> : <>
             <DataTable label={t('pairs')} rows={shown.slice((at - 1) * 10, at * 10)} rowKey={p => `${p.a}-${p.b}`} columns={[

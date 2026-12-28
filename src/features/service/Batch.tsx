@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Download, RotateCw, X } from 'lucide-react'
+import { Download, Reload, X } from '../../ui/icons'
 import { ApiError, api, type ItemEvent, type PartKey, type RunResult } from '../../api'
 import { config } from '../../config'
 import type { Service, ServiceId } from '../../data/services'
@@ -8,6 +8,7 @@ import { zipFiles } from '../../lib/media'
 import { isNear, isWrong, type Scored } from '../../lib/scores'
 import { Badge, Button, DataTable, Notice, saveCsv, saveFile, SelectField, useToast, type Tone } from '../../ui'
 import { AtWork, Reading } from '../../ui/Reading'
+import { Squares, type Says1 } from '../../ui/Squares'
 import { AddMore, Board, useResults } from './Board'
 import { useImages, type Item } from './inputs'
 import { Answer, answerCell, Close, Insights, inView, Outcomes, useAnswers, ViewField, words, type View, type Words } from './Insights'
@@ -22,6 +23,7 @@ const measures: Partial<Record<ServiceId, { w: Words; start: number; score: (r: 
   'signature-biometrics': { w: words.pairs, start: config.pairThreshold, score: r => r.score },
 }
 const fills: Record<Tone, string> = { good: 'bg-yes', info: 'bg-quiet', warn: 'bg-marker', alert: 'bg-no', bad: 'bg-ink', plain: 'bg-line' }
+const says1 = (s: State): Says1 => (s.status === 'done' ? tone[label(s)] ?? 'good' : s.status === 'failed' ? 'bad' : s.status)
 const label = (s: State) => (s.status !== 'done' ? s.status : s.result.kind === 'verdict' ? s.result.verdict : 'found')
 const tone: Record<string, Tone> = { waiting: 'plain', working: 'info', failed: 'bad', found: 'good', match: 'good', real: 'good', authentic: 'good', noMatch: 'alert', inconclusive: 'warn', spoof: 'alert', manipulated: 'alert' }
 /** What the heading says once everything is checked: how many need a look, in the words of that check. */
@@ -52,18 +54,18 @@ export function BatchPanel({ service, top }: { service: Service; top: ReactNode 
   const title = counted ? t((!n && counted.none) || (n === of && counted.all) || counted.some, { n, total: of }) : checked
   const scored = (x: Item): Scored | undefined => { const s = at(x), v = s.status === 'done' && s.result.kind === 'verdict' ? measure?.score(s.result) ?? null : null; return v === null ? undefined : { key: String(x.id), score: +v.toFixed(4), answer: answers.of(String(x.id), x.sample.name) } }
   const rows = items.map(scored).filter(r => !!r), known = rows.some(r => r.answer !== undefined), moved = !!measure && (known || threshold !== measure.start), read = !busy && seen > 0
-  const labels = items.map(at).filter(s => s.status === 'done' || s.status === 'failed').map(label), parts = [...new Set(labels)].map(id => ({ id, label: t(`b_${id}` as Key), n: labels.filter(x => x === id).length, fill: fills[tone[id] ?? 'plain'] })).sort((a, b) => b.n - a.n)
+  const labels = items.map(at).filter(s => s.status === 'done' || s.status === 'failed').map(label), parts = [...new Set(labels)].map(id => ({ id, label: t(`b_${id}` as Key), n: labels.filter(x => x === id).length, says: tone[id] ?? 'good', fill: fills[tone[id] ?? 'plain'] })).sort((a, b) => b.n - a.n)
   const shown = items.filter(x => (view === 'all' || !read ? true : typeof view === 'string' && view.startsWith('out:') ? label(at(x)) === view.slice(4) : inView(scored(x), view, threshold))).sort((a, b) => (sort === 'result' ? rank(at(a)) - rank(at(b)) : 0) || a.sample.name.localeCompare(b.sample.name, undefined, { numeric: true }))
   const crops = items.flatMap(x => { const s = at(x); return s.status === 'done' && s.result.kind === 'face' ? [{ name: `${x.sample.name.replace(/\.\w+$/, '')}-face.png`, url: s.result.url }] : [] })
   const csv = (list = shown) => saveCsv(`bishop-${service.id}.csv`, [[t('file'), t('result'), measure ? t(w.axis) : t('scoreShort'), ...(moved ? [t('atThreshold', { n: num(threshold, 2) })] : []), t('details'), ...(known ? [t('rightAnswer')] : [])], ...list.map(x => { const s = at(x), a = scored(x)?.answer; return [x.sample.name, t(`b_${label(s)}` as Key), scored(x)?.score ?? '', ...(moved ? [scored(x) ? t(scored(x)!.score >= threshold ? w.above : w.below) : ''] : []), s.status === 'failed' ? t(`e_${s.code}` as Key) : s.status === 'done' && s.result.kind === 'verdict' ? s.result.parts.map(p => `${t(`part_${p.key}`)} ${p.value}`).join('; ') : '', ...(known ? [a === undefined ? '' : t(a ? w.yes : w.no)] : [])] })])
   const zip = async () => { const url = await zipFiles(crops); saveFile('bishop-faces.zip', url); setTimeout(() => URL.revokeObjectURL(url), 1000) }
   const held = useResults({ busy, seen, total, failed: !!error, answers, ...(crops.length ? { save: zip, as: 'faces' } : { save: () => csv(items) }) })
   return (
-    <Board service={service} top={top} title={title} body={counted ? checked : kind === 'signature' ? t('batchBodySignature') : seen ? '' : t('batchBody')} images={images} max={max} kind={kind} busy={busy} read={read} progress={busy || (seen && !finished) ? [seen, total] : undefined}
+    <Board service={service} top={top} title={title} body={counted ? checked : kind === 'signature' ? t('batchBodySignature') : seen ? '' : t('batchBody')} images={images} max={max} kind={kind} busy={busy} read={read} progress={busy || (seen && !finished) ? [seen, total] : undefined} meter={<Squares of={items.map(x => says1(at(x)))} />}
       actions={busy ? <Button big variant="outline" onClick={() => { ctrl.current?.abort(); toast(t('stopped')) }}>{t('stopRun')}</Button> : <>
         {waiting.length > 0 && <Button big data-ask="start-button" onClick={() => run(waiting)}>{seen ? t('batchResume') : t('batchRun', { n: total })}</Button>}
-        {crops.length > 0 && <Button big onClick={async () => { await zip(); held.keep() }}><Download size={20} aria-hidden="true" />{t('downloadAll', { n: crops.length })}</Button>}
-        <AddMore images={images} kind={kind} />{seen > 0 && <Button big variant="light" data-ask="export" onClick={() => { csv(); if (shown.length === items.length) held.keep() }}><Download size={20} aria-hidden="true" />{t('exportCsv')}</Button>}
+        {crops.length > 0 && <Button big onClick={async () => { await zip(); held.keep() }}><Download />{t('downloadAll', { n: crops.length })}</Button>}
+        <AddMore images={images} kind={kind} />{seen > 0 && <Button big variant="light" data-ask="export" onClick={() => { csv(); if (shown.length === items.length) held.keep() }}><Download />{t('exportCsv')}</Button>}
         <Button variant="quiet" onClick={() => held.clear(() => { images.clear(); setStates({}); setError(''); setView('all'); answers.stop(); setThreshold(measure?.start ?? 0.5) })}>{t('startOver')}</Button></>}>
       {held.question}
       {error && <p role="alert" className="mt-4 font-semibold text-danger">{error}</p>}
@@ -73,13 +75,13 @@ export function BatchPanel({ service, top }: { service: Service; top: ReactNode 
         <div className="mt-6 mb-3 grid max-w-3xl gap-3 sm:grid-cols-3">{read && rows.length > 1 && <ViewField view={view} onChange={setView} w={w} known={known} picked={parts.find(p => view === `out:${p.id}`)?.label} />}<SelectField label={t('sortBy')} value={sort} onChange={e => setSort(e.target.value)} options={[['file', t('sortFile')], ['result', t('sortResult')]]} /><EnginePicker id={service.id} value={engine} disabled={busy || seen > 0} onChange={setEngine} /></div>
         {!shown.length ? <Notice title={t('nothingHere')}>{t('nothingHere_body')}</Notice> : <DataTable label={t('batch')} rows={shown} rowKey={x => String(x.id)} columns={[
           // While answers come in, the columns keep their width, so nothing moves under someone's eyes.
-          { head: t('file'), className: read ? '' : 'lg:w-[34%]', cell: x => <span className="flex items-center gap-4 font-semibold"><span className={`relative shrink-0 overflow-hidden ${kind === 'signature' ? 'h-12 w-28 rounded-lg border border-line bg-white' : 'photo h-16 w-13 bg-tint'}`}><img src={x.sample.url} alt="" className={`size-full ${kind === 'signature' ? 'object-contain' : 'object-cover'}`} /><Reading on={at(x).status === 'working'} src={x.sample.url} /></span><span className="min-w-28 [overflow-wrap:anywhere]">{x.sample.name}</span></span> },
+          { head: t('file'), className: read ? '' : 'lg:w-[34%]', cell: x => <span className="flex items-center gap-4 font-semibold"><span className={`relative shrink-0 overflow-hidden ${kind === 'signature' ? 'h-12 w-28 border border-line bg-white' : 'photo h-16 w-13 bg-tint'}`}><img src={x.sample.url} alt="" className={`size-full ${kind === 'signature' ? 'object-contain' : 'object-cover'}`} /><Reading on={at(x).status === 'working'} src={x.sample.url} /></span><span className="min-w-28 [overflow-wrap:anywhere]">{x.sample.name}</span></span> },
           { head: t('result'), className: read ? '' : 'lg:w-[26%]', cell: x => { const s = at(x); return <span className="flex flex-wrap items-center gap-3">{s.status === 'done' && s.result.kind === 'face' && <img src={s.result.url} alt={t('faceCrop')} className="photo h-16 w-13 object-cover" />}{s.status === 'working' ? <span className="inline-flex items-center gap-2 leading-tight font-semibold"><AtWork />{t('b_working')}</span> : <Badge tone={tone[label(s)]}>{t(`b_${label(s)}` as Key)}</Badge>}{s.status === 'failed' && <span className="text-sm">{t(`e_${s.code}` as Key)}</span>}</span> } },
           ...(measure ? [{ head: t(w.axis), cell: (x: Item) => { const v = scored(x)?.score; return v === undefined ? '–' : <span className="flex flex-wrap items-center gap-x-3 gap-y-1"><b className="num text-xl">{num(v, 2)}</b>{read && rows.length > 1 && isNear(v, threshold) && <Close />}</span> } }] : []),
           // What the engine said stays as it was. Another threshold gets a column of its own, and so does a mistake.
           ...(read && moved ? [{ head: t('atThreshold', { n: num(threshold, 2) }), cell: (x: Item) => { const r = scored(x), up = !!r && r.score >= threshold; return r ? <span className="flex flex-wrap items-center gap-x-4 gap-y-1"><Badge tone={up !== !!w.alarm ? 'good' : 'alert'}>{t(up ? w.above : w.below)}</Badge>{isWrong(r, threshold) && <Badge tone="bad">{t('mistake')}</Badge>}</span> : '–' } }] : []),
           ...(read && answers.mode !== 'off' ? [{ head: t('rightAnswer'), className: answerCell, cell: (x: Item) => { const r = scored(x); return r ? <Answer answers={answers} r={r} name={x.sample.name} w={w} /> : '–' } }] : []),
-          { head: '', className: 'lg:text-right', cell: x => { const s = at(x); return !busy && (s.status === 'failed' ? <Button variant="outline" onClick={() => run([x])}><RotateCw size={16} aria-hidden="true" />{t('retry')}</Button> : s.status === 'done' && s.result.kind === 'face' ? <Button variant="outline" aria-label={t('downloadNamed', { name: x.sample.name })} onClick={() => s.result.kind === 'face' && saveFile('face.png', s.result.url)}><Download size={16} aria-hidden="true" />{t('download')}</Button> : s.status === 'waiting' ? <button type="button" aria-label={`${t('remove')} ${x.sample.name}`} onClick={() => images.remove(x.id)} className="flex size-11 items-center justify-center rounded-full hover:bg-paper lg:ml-auto"><X size={18} /></button> : null) } },
+          { head: '', className: 'lg:text-right', cell: x => { const s = at(x); return !busy && (s.status === 'failed' ? <Button variant="outline" onClick={() => run([x])}><Reload />{t('retry')}</Button> : s.status === 'done' && s.result.kind === 'face' ? <Button variant="outline" aria-label={t('downloadNamed', { name: x.sample.name })} onClick={() => s.result.kind === 'face' && saveFile('face.png', s.result.url)}><Download />{t('download')}</Button> : s.status === 'waiting' ? <button type="button" aria-label={`${t('remove')} ${x.sample.name}`} onClick={() => images.remove(x.id)} className="key lg:ml-auto"><X /></button> : null) } },
         ]} />}
       </div>
     </Board>

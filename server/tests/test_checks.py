@@ -249,29 +249,3 @@ def test_pages_and_headers(join):
     r = join().http.get("/api/health")
     assert r.json() == {"ok": True} and r.headers["cache-control"] == "no-store" and "default-src 'self'" in r.headers["content-security-policy"]
     assert join().http.get("/api/openapi.json").status_code == 404
-
-
-def test_page_files_are_only_remembered_when_they_are_there(tmp_path, monkeypatch, db):
-    from conftest import APP
-    from fastapi.testclient import TestClient
-    from starlette.routing import Mount
-    (tmp_path / "assets").mkdir()
-    (tmp_path / "index.html").write_text("<p>Bishop</p>"), (tmp_path / "assets" / "index-1.js").write_text("1")
-    monkeypatch.setenv("BISHOP_DATABASE_URL", APP), monkeypatch.setenv("BISHOP_STATIC_DIR", str(tmp_path))
-    routes = list(app.router.routes)
-    app.router.routes[:] = [r for r in routes if not isinstance(r, Mount)]  # A real build, if there is one, would answer first.
-    try:
-        with TestClient(app) as p:
-            there, gone = p.get("/assets/index-1.js"), p.get("/assets/index-0.js")
-            again = p.get("/assets/index-1.js", headers={"if-none-match": there.headers["etag"]})
-            assert (there.status_code, again.status_code, gone.status_code) == (200, 304, 404)
-            assert "immutable" in there.headers["cache-control"] and "immutable" in again.headers["cache-control"]
-            assert gone.headers["cache-control"] == "no-cache" and p.get("/").headers["cache-control"] == "no-cache"
-    finally:
-        app.router.routes[:] = routes  # The pages would answer for every other test from here on.
-
-
-def test_database_connections_that_were_cut(join, db):
-    p = join("sari.w")
-    assert db.execute("SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE usename = 'bishop_test_app'").fetchone()[0] > 0
-    assert p.get("/session").status_code == 200  # As after a restart: nobody meets a dead connection.

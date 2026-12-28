@@ -98,7 +98,7 @@ export class Pointer {
   private lay(el: Element): { tip: Spot } {
     // On something to press, the tip lies on it. On something to read, it touches the lower edge, so it never lies on the words.
     const { ring, note } = this.parts!, r = el.getBoundingClientRect(), v = inView(r), around = 7, w = note.offsetWidth, h = note.offsetHeight, dx = Math.min(26, v.width * 0.25), press = el.matches('button, a, input, select, textarea, label, [role=button]'), dy = press ? Math.min(18, v.height * 0.3) : 0, tall = v.height > 220
-    const own = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, radius = Math.min(own ? own + around : 14, r.height / 2 + around)
+    const own = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, radius = own ? own + around : 0
     Object.assign(ring.style, { translate: `${r.left - around}px ${r.top - around}px`, width: `${r.width + 2 * around}px`, height: `${r.height + 2 * around}px`, borderRadius: `${radius}px` })
     ring.style.setProperty('--round', `${radius}px`)
     const panel = this.panel(), top = bar(), spots: [Side, 'down' | 'up', Spot][] = []
@@ -182,12 +182,12 @@ export function PointerView({ pointer, onDone }: { pointer: Pointer; /** They've
   return (
     <>
       <div ref={ring} aria-hidden="true" className="aim" />
-      <div ref={hand} aria-hidden="true" className="hand"><svg viewBox="0 0 22 24"><path d="M2.2 1.6 19.6 9.9c1.2.6 1.1 2.3-.2 2.7l-6.9 2.1a1.6 1.6 0 0 0-1 .9l-2.8 6.6c-.5 1.2-2.3 1.1-2.7-.2L1 3.2C.6 2 1.4 1.200 2.2 1.600Z" /></svg><b>{config.productName}</b></div>
+      <div ref={hand} aria-hidden="true" className="hand"><svg viewBox="0 0 13 19" shapeRendering="crispEdges"><path className="edge" d="M0 0h2v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v2h-5v2h1v2h1v2h-1v1h-2v-1h-1v-2h-1v-2h-1v1h-1v1h-1v1h-1z" /><path d="M1 2h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h-5v3h1v2h1v1h-1v-1h-1v-2h-1v-2h-1v1h-1v1h-1z" /></svg><b>{config.productName}</b></div>
       <div ref={note} role="region" aria-label={config.productName} className="aside-note raised lifted" inert={!n}>
         <p className="leading-snug wrap-anywhere">{step?.note}</p>
-        <div className="mt-2.5 flex items-center gap-1">{n > 1 && <span className="mr-auto pr-4 text-sm text-quiet tabular-nums">{t('as_of', { n: pointer.at + 1, total: n })}</span>}
-          {pointer.at > 0 && <button type="button" onClick={() => pointer.to(pointer.at - 1)} className="min-h-9 rounded-full px-3 text-sm font-semibold hover:bg-strong/8">{t('as_back')}</button>}
-          <button type="button" onClick={() => (end ? onDone() : pointer.to(pointer.at + 1))} className="min-h-9 rounded-full bg-strong px-4 text-sm font-semibold text-ground hover:bg-strong-soft">{t(end ? 'as_gotIt' : 'as_next')}</button></div>
+        <div className="mt-3 flex items-center gap-1.5">{n > 1 && <span className="mr-auto pr-4 text-sm text-quiet tabular-nums">{t('as_of', { n: pointer.at + 1, total: n })}</span>}
+          {pointer.at > 0 && <button type="button" onClick={() => pointer.to(pointer.at - 1)} className="min-h-10 px-3 font-semibold hover:bg-strong/8">{t('as_back')}</button>}
+          <button type="button" onClick={() => (end ? onDone() : pointer.to(pointer.at + 1))} className="btn btn-primary">{t(end ? 'as_gotIt' : 'as_next')}</button></div>
       </div>
     </>
   )

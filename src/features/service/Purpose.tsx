@@ -11,7 +11,7 @@ export function Purpose({ id, wide, docs, className = '' }: { id: Place['id']; w
   return (
     <div data-ask={docs ? undefined : 'purpose'} data-place={docs ? undefined : 'purpose'} className={`${docs ? '' : `grid gap-x-10 gap-y-5 border-t border-line pt-7 ${wide ? 'lg:grid-cols-3' : '@min-[42rem]:grid-cols-2'}`} ${className}`}>
       <div><H className={head}>{t('whatFor')}</H><p className={text}>{tx(why)}</p></div>
-      <div className={docs || wide ? '' : '@min-[42rem]:row-span-2'}><H className={head}>{t('useWhen')}</H><ul className={`${text} grid gap-2`}>{when.map(w => <li key={w.en} className="flex gap-3"><span aria-hidden="true" className="flex h-[1lh] shrink-0 items-center"><i className="h-[1.5px] w-3 bg-yes" /></span>{tx(w)}</li>)}</ul></div>
+      <div className={docs || wide ? '' : '@min-[42rem]:row-span-2'}><H className={head}>{t('useWhen')}</H><ul className={`${text} grid gap-2`}>{when.map(w => <li key={w.en} className="flex gap-3"><span aria-hidden="true" className="flex h-[1lh] shrink-0 items-center"><i className="size-[6px] bg-yes" /></span>{tx(w)}</li>)}</ul></div>
       <div><H className={head}>{t('wontTell')}</H><p className={text}>{tx(limit)}{see && me.available.includes(see) && <> {t('forThat')} <Link to={`/${docs ? 'docs' : 's'}/${see}`} className="textlink">{tx(serviceById(see)!.name)}</Link>.</>}</p></div>
     </div>
   )

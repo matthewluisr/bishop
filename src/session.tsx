@@ -22,13 +22,13 @@ export function Session({ children }: { children: ReactNode }) {
     const who = last.current
     if (who?.termsAccepted) { hold(); setEnded(true); return }
     letGo(false)
-    if (who) { last.current = null; glide(() => { setEnded(true); set(null) }, { whole: 'slow' }) }
+    if (who) { last.current = null; glide(() => { setEnded(true); set(null) }, { ms: 700 }) }
   }, [])
   const refresh = useCallback(async () => {
     try { const m = await api.me(); setDown(false); if (m || !last.current) setMe(m); else lost() }
     catch { if (last.current === null) setDown(true) }
   }, [setMe, lost])
-  const signOut = useCallback(async () => { await api.signOut().catch(() => {}); glide(() => setMe(null), { whole: 'slow', then: () => { scrollTo(0, 0); location.hash = '/' } }) }, [setMe])
+  const signOut = useCallback(async () => { await api.signOut().catch(() => {}); glide(() => setMe(null), { ms: 700, then: () => { scrollTo(0, 0); location.hash = '/' } }) }, [setMe])
   useEffect(() => { refresh(); addEventListener('bishop-signed-out', lost); return () => removeEventListener('bishop-signed-out', lost) }, [refresh, lost])
   // When the time is up, it asks first: this computer's clock can be wrong, and they may have signed in again in another tab.
   useEffect(() => {
@@ -51,7 +51,7 @@ export function Session({ children }: { children: ReactNode }) {
     return () => { live = false; removeEventListener('focus', look); document.removeEventListener('visibilitychange', look) }
   }, [me, ended, setMe])
   if (me === undefined && !down) return null
-  return <Ctx value={{ me: me ?? null, setMe, refresh, signOut, ended, lost, early, setEarly }}>{me === undefined ? <><header className="topbar sticky top-0 z-20 flex h-(--barh) items-center px-(--gutter)"><Logo /></header><main><QuietPage title={t('loadFailed')} action={<Button big onClick={refresh}>{t('retry')}</Button>}>{t('loadFailedBody')}</QuietPage></main></> : children}</Ctx>
+  return <Ctx value={{ me: me ?? null, setMe, refresh, signOut, ended, lost, early, setEarly }}>{me === undefined ? <><header className="topbar on-wall sticky top-0 z-20 flex h-(--barh) items-center px-(--gutter)"><Logo /></header><main><QuietPage title={t('loadFailed')} action={<Button big onClick={refresh}>{t('retry')}</Button>}>{t('loadFailedBody')}</QuietPage></main></> : children}</Ctx>
 }
 export const useSession = () => useContext(Ctx)
 /** For pages behind sign-in, where a user is always present. */

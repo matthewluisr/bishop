@@ -4,11 +4,14 @@ An internal web portal for identity checks. Staff sign in, upload a photo, recor
 
 Bishop gives the answer. The decision stays with the person.
 
+> **This is the pixel theme (0.13.0-pixels.2), not the main version.** Pages and light/dark change square by square, and the bishop from the logo is the opening in the wall.
+>
+> It hasn't been tried with real engines, or in Safari or Firefox.
+
 ![Bishop's start page](docs/pictures/start.png)
 
 - **For staff:** 18 checks and tools in one place, with an explanation of what each result means and what it doesn't
 - **Full face check:** one photo goes through finding and cropping the face, quality, a live-person check and matching, one after the other
-- **How it works:** three pages show what face matching, face search and spoof detection do with a photo, step by step, with things to try
 - **Help on the page:** a tour that people can take or leave, and **Ask Bishop**, an assistant that explains things and opens the right page. The assistant is off until a super administrator turns it on
 - **For administrators:** roles, access requests, an access review, usage figures and a full activity log
 - **In English and Indonesian**, in light and dark, for desktop and wide screens
@@ -24,7 +27,7 @@ Bishop gives the answer. The decision stays with the person.
 | File tools | Enhance, crop, quality check, file to text code |
 | Model tools | Decision model test, signature simulation, model registry |
 
-Crop and file to text code run on the person's own computer. The quality check uses face detection and the decision model, for people with access to them, and measures on the person's own computer for everyone else. The others send the file to an engine. **This repository doesn't contain the engines.** Bishop reaches them through a connector that you write (see [Connecting your own systems](#connecting-your-own-systems)).
+Crop, quality check and file to text code run on the person's own computer. The others send the file to an engine. **This repository doesn't contain the engines.** Bishop reaches them through a connector that you write (see [Connecting your own systems](#connecting-your-own-systems)).
 
 ![A finished full face check](docs/pictures/result.png)
 
@@ -94,7 +97,7 @@ flowchart LR
 | Path | Holds |
 |---|---|
 | `src/features/` | The pages, one folder per area |
-| `src/ui/`, `src/art/` | Shared components, and the pictures made of digits |
+| `src/ui/`, `src/art/` | Shared components, and everything made of squares |
 | `src/data/`, `src/i18n/` | Services, guides and every visible text in both languages |
 | `src/api/` | The contract between pages and data, with a server version and a demo version |
 | `src/config.ts` | Upload limits, thresholds and names |
@@ -138,7 +141,7 @@ Use a separate, empty database with `test` in its name. **The tests delete the `
 | Branch | Holds |
 |---|---|
 | `main` | The main look, with pictures made of digits (0.13.2) |
-| `pixel-theme` | Another look on 0.13.0: everything in squares |
+| `pixel-theme` | **This branch.** Another look on 0.13.0: everything in squares |
 | `fluid-theme` | Another look on 0.13.0: jade and orchid ink in water |
 | `3d-theme` | Another look on 0.13.0: a marble chessboard on which the bishop moves from page to page |
 | `engraved-theme` | Another look on 0.13.0: engraved lines, as on a banknote |

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { Download } from '../../ui/icons'
 import { api, type Grant, type User } from '../../api'
 import { serviceById } from '../../data/services'
 import { useI18n, type Key } from '../../i18n'
@@ -36,14 +36,14 @@ export function ReviewPage() {
   const csv = () => saveCsv('bishop-access.csv', [[t('person'), t('username'), t('department'), t('access'), t('rv_kind'), t('service'), t('rv_since'), t('lastDay'), t('rv_lastUsed')], ...shown.flatMap(g => g.services.map(x => [g.displayName, g.username, g.department ?? '', what(g), t(g.roleId ? 'role' : 'rv_extra'), tx(serviceById(x.serviceId)!.name), dayOf(g.since), g.expiresOn ?? '', x.lastUsed ? dayOf(x.lastUsed) : t('rv_never')]))])
   return (
     <>
-      <PageHead title={t('review')} lead={t('reviewLead')} tabs={[['/users', 'users'], ['/users/review', 'review']]} action={<Button big data-ask="export" disabled={!shown.length} onClick={csv}><Download size={20} aria-hidden="true" />{t('exportCsv')}</Button>} />
+      <PageHead title={t('review')} lead={t('reviewLead')} tabs={[['/users', 'users'], ['/users/review', 'review']]} action={<Button big data-ask="export" disabled={!shown.length} onClick={csv}><Download />{t('exportCsv')}</Button>} />
       <Page>
         <div className="mb-5 grid items-end gap-3 lg:grid-cols-[2fr_1fr_1fr]">
           <TextField type="search" label={t('findUser')} value={q.search} onChange={e => filter({ search: e.target.value })} />
           <SelectField label={t('department')} value={q.department} onChange={e => filter({ department: e.target.value })} options={[['', t('all')], ...[...new Set(all.flatMap(g => g.department ?? []))].sort().map(d => [d, d] as [string, string])]} />
           <SelectField data-ask="show-access" label={t('rv_show')} value={q.span} onChange={e => filter({ span: e.target.value as typeof q.span })} options={spans.map(x => [x, t(`rv_${x}` as Key)] as [string, string])} />
         </div>
-        {tooSoon && <p className="mb-5 rounded-2xl bg-tint px-5 py-3.5">{t('rv_short', { date: date(dayOf(began)), n: q.span })}</p>}
+        {tooSoon && <p className="mb-5 bg-tint px-5 py-3.5">{t('rv_short', { date: date(dayOf(began)), n: q.span })}</p>}
         <Loadable state={list}>{!shown.length ? <Empty title={t('rv_none')} action={(s || q.department || q.span !== 'all') && <Button onClick={() => filter({ ...blank, span: 'all' })}>{t('rv_seeAll')}</Button>}>{!tooSoon && !s && !q.department && t('rv_none_body')}</Empty> : <>
           {free.length > 1 && <Button variant="quiet" className="mb-1" onClick={() => setPicked(chosen.length === free.length ? [] : free.map(keyOf))}>{chosen.length === free.length ? t('rv_clear') : t('rv_selectAll', { n: num(free.length) })}</Button>}
           <DataTable ask="access-list" label={t('review')} busy={list.busy} rows={shown.slice((page - 1) * SIZE, page * SIZE)} rowKey={keyOf} columns={[
@@ -54,10 +54,10 @@ export function ReviewPage() {
             { head: '', className: 'lg:text-right', cell: g => <span className="inline-flex flex-wrap items-center gap-2 lg:justify-end">{removable(g) ? <Button variant="outline" aria-label={t('rv_removeNamed', { what: what(g), name: g.displayName })} onClick={() => setAsking([g])}>{t('remove')}</Button> : <span className="max-w-52 text-sm text-quiet">{t('rv_manages')}</span>}<Button variant="quiet" disabled={!roles.data} aria-label={t('editUser', { name: g.displayName })} onClick={() => edit(g)}>{t('edit')}</Button></span> },
           ]} />
           <Pager page={page} pageSize={SIZE} total={shown.length} onPage={n => setQ(x => ({ ...x, page: n }))} /></>}</Loadable>
-        {chosen.length > 0 && <div className="rise on-rind sticky bottom-5 z-10 mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-3xl bg-rind px-6 py-4 shadow-xl"><p role="status" className="text-lg font-semibold">{t('rv_selected', { n: num(chosen.length) })}</p><Button onClick={() => setAsking(chosen)}>{t('rv_remove')}</Button><Button variant="quiet" onClick={() => setPicked([])}>{t('rv_clear')}</Button></div>}
+        {chosen.length > 0 && <div className="rise on-rind sticky bottom-5 z-10 mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 bg-rind px-6 py-4 lifted"><p role="status" className="text-lg font-semibold">{t('rv_selected', { n: num(chosen.length) })}</p><Button onClick={() => setAsking(chosen)}>{t('rv_remove')}</Button><Button variant="quiet" onClick={() => setPicked([])}>{t('rv_clear')}</Button></div>}
       </Page>
       {asking.length > 0 && <Dialog title={t(asking.length > 1 ? 'rv_askMany' : 'rv_ask', { n: num(asking.length) })} onClose={() => setAsking([])}>
-        <ul className="max-h-[40vh] overflow-y-auto rounded-2xl bg-tint px-5 py-2" tabIndex={0} aria-label={t('rv_remove')}>{asking.map((g, i) => <li key={keyOf(g)} className={`py-2.5 leading-snug ${i ? 'border-t border-line' : ''}`}><b className="block font-semibold">{g.displayName}</b><span className="text-quiet">{what(g)}{g.roleId ? ` (${t('rv_roleWith', { n: num(g.services.length) })})` : ` (${t('rv_extra').toLowerCase()})`}</span></li>)}</ul>
+        <ul className="max-h-[40vh] overflow-y-auto bg-tint px-5 py-2" tabIndex={0} aria-label={t('rv_remove')}>{asking.map((g, i) => <li key={keyOf(g)} className={`py-2.5 leading-snug ${i ? 'border-t border-line' : ''}`}><b className="block font-semibold">{g.displayName}</b><span className="text-quiet">{what(g)}{g.roleId ? ` (${t('rv_roleWith', { n: num(g.services.length) })})` : ` (${t('rv_extra').toLowerCase()})`}</span></li>)}</ul>
         <p className="mt-5 text-lg">{t('rv_ask_body')}</p>
         <div className="mt-7 flex flex-wrap gap-3"><Button variant="danger" disabled={busy} onClick={remove}>{t('rv_remove')}</Button><Button variant="outline" onClick={() => setAsking([])}>{t('cancel')}</Button></div>
       </Dialog>}

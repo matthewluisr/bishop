@@ -35,16 +35,16 @@ export async function wavRate(url: string): Promise<number | null> {
   return v.byteLength >= 28 && v.getUint32(0) === 0x52494646 && v.getUint32(12) === 0x666d7420 ? v.getUint32(24, true) : null
 }
 
-/** Opens a ZIP in the browser and returns the images in it, so no large archive has to be uploaded. `tooBig` names the ones that are over the limit, which stay packed. */
-export function imagesInZip(file: File, most: number): Promise<{ images: File[]; tooBig: string[] }> {
-  const max = config.limits.image.maxMb * 1048576, tooBig: string[] = []
+/** Opens a ZIP in the browser and returns the images in it, so no large archive has to be uploaded. */
+export function imagesInZip(file: File, most: number): Promise<File[]> {
+  const max = config.limits.image.maxMb * 1048576
   return file.arrayBuffer().then(buf => new Promise((ok, no) => {
     let taken = 0
-    unzip(new Uint8Array(buf), { filter: f => /\.(jpe?g|png)$/i.test(f.name) && !/(^|\/)(__MACOSX\/|\.)/.test(f.name) && (f.originalSize <= max || !tooBig.push(f.name)) && taken++ < most }, (e, out) => {
+    unzip(new Uint8Array(buf), { filter: f => /\.(jpe?g|png)$/i.test(f.name) && !/(^|\/)(__MACOSX\/|\.)/.test(f.name) && f.originalSize <= max && taken++ < most }, (e, out) => {
       if (e) return no(e)
       // Folders often say who or what is in the photo, so they stay in the name unless every file shares the same one.
       const paths = Object.keys(out), top = paths[0]?.includes('/') ? paths[0].slice(0, paths[0].indexOf('/') + 1) : '', shared = top && paths.every(p => p.startsWith(top)) ? top.length : 0
-      ok({ images: Object.entries(out).map(([n, d]) => new File([d as BlobPart], n.slice(shared), { type: /png$/i.test(n) ? 'image/png' : 'image/jpeg' })), tooBig })
+      ok(Object.entries(out).map(([n, d]) => new File([d as BlobPart], n.slice(shared), { type: /png$/i.test(n) ? 'image/png' : 'image/jpeg' })))
     })
   }))
 }

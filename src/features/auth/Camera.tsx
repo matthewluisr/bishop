@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Sample } from '../../api'
+import { cells } from '../../art/board'
+import { path } from '../../art/tiles'
 import { config } from '../../config'
 import { useI18n, type Key } from '../../i18n'
 import { portraits } from '../../api/mock/faces'
@@ -10,7 +12,12 @@ type Trouble = 'Blocked' | 'Missing' | 'Busy' | 'Unsafe'
 const WIDEST = 1280, LOOK = 2400
 /** Under the photo, the prompt and the answer take up the same space, so the window doesn't jump. */
 const room = config.demo ? 'min-h-21' : 'min-h-11'
-const OVAL = 'M200 40c51 0 84 40 84 98 0 66-41 122-84 122s-84-56-84-122c0-58 33-98 84-98Z'
+/** Where the face goes, in squares: what's dark around it, and the outline in steps that start at the top and go around once. */
+const COLS = 50, ROWS = 38, STEPS = 24, oval = (() => {
+  const on = cells(COLS, ROWS, x => { x.scale(1 / 8, 1 / 8); x.fill(new Path2D('M200 40c51 0 84 40 84 98 0 66-41 122-84 122s-84-56-84-122c0-58 33-98 84-98Z')) }), at = (i: number, j: number) => !!on[j * COLS + i]
+  const ring = (i: number, j: number) => !at(i, j) && (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)), turn = (i: number, j: number) => Math.floor(((Math.atan2(i + 0.5 - COLS / 2, 18.7 - j - 0.5) / Math.PI / 2 + 1) % 1) * STEPS)
+  return { dark: path(COLS, ROWS, (i, j) => !at(i, j)), ring: path(COLS, ROWS, ring), steps: Array.from({ length: STEPS }, (_, k) => path(COLS, ROWS, (i, j) => ring(i, j) && turn(i, j) === k)) }
+})()
 
 /**
  * Takes one photo of whoever sits in front of the computer. With `auto`, it takes it by itself once the camera has been on for a moment.
@@ -61,13 +68,13 @@ export function Camera({ photo, busy, auto, onPhoto, children }: { photo: Sample
   if (trouble && !photo) return <Notice tone="bg-tint" title={t(`camera${trouble}` as Key)} action={<div className="flex flex-wrap items-center gap-x-5 gap-y-2">{sample}{trouble !== 'Unsafe' && <Button variant="outline" onClick={() => setTurn(turn + 1)}>{t('retry')}</Button>}</div>}>{t(`camera${trouble}_body` as Key)}</Notice>
   return (
     <div>
-      <div className="relative aspect-3/2 overflow-hidden rounded-3xl bg-rind">
+      <div className="relative aspect-3/2 overflow-hidden bg-rind">
         {/* As in a mirror, which is how people expect to see themselves. The photo itself isn't turned around. */}
         {/* The camera's last picture stays underneath until the photo shows, so there's no dark moment between them. */}
-        <video ref={video} muted playsInline aria-label={t('facePreview')} aria-hidden={!!photo} className={`h-full w-full -scale-x-100 object-cover transition-opacity duration-300 ${on ? '' : 'opacity-0'}`} />
+        <video ref={video} muted playsInline aria-label={t('facePreview')} aria-hidden={!!photo} className={`h-full w-full -scale-x-100 object-cover ${on ? '' : 'opacity-0'}`} />
         {(photo || still) && <img decoding="sync" src={photo?.url ?? still} alt={t('facePhoto')} className={`absolute inset-0 h-full w-full object-cover ${photo?.isSample ? 'object-[50%_30%]' : '-scale-x-100'}`} />}
-        <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${photo ? 'opacity-0' : ''}`}><path d={`M0 0H400V300H0Z${OVAL}`} fillRule="evenodd" className="fill-rind/60" /><path d={OVAL} className="fill-none stroke-white/45" strokeWidth="3" />
-          {on && auto && <path d={OVAL} pathLength="1" className="look fill-none stroke-white" strokeWidth="4" strokeLinecap="round" style={{ animationDuration: `${LOOK}ms` }} />}</svg>
+        <svg viewBox={`0 0 ${COLS} ${ROWS}`} preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" aria-hidden="true" className={`absolute inset-0 h-full w-full ${photo ? 'hidden' : ''}`}><path d={oval.dark} className="fill-rind/60" /><path d={oval.ring} className="fill-white/45" />
+          {on && auto && oval.steps.map((d, k) => <path key={k} d={d} className="look fill-white" style={{ animationDelay: `${(k / STEPS) * LOOK}ms` }} />)}</svg>
         <Reading on={!!busy} src={photo?.url} flip={!photo?.isSample} middle={photo?.isSample ? 0.3 : 0.5} />
       </div>
       {photo ? children && <div className={`mt-4 ${room}`}>{children}</div> : <div className={`mt-4 ${auto ? room : ''}`}>

@@ -1,5 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { Lock, Search } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type Ref } from 'react'
 import { Link } from 'react-router'
 import { config } from '../../config'
 import { full, fullNeeds, pathOf, services, type Place, type Service } from '../../data/services'
@@ -7,7 +6,7 @@ import { useI18n } from '../../i18n'
 import { wish } from '../../lib/asked'
 import { rank } from '../../lib/match'
 import { useMe } from '../../session'
-import { ChessBishop } from '../../ui'
+import { ArrowRight, Bishop, Lock, Search } from '../../ui/icons'
 import { ServiceIcon } from '../../ui/ServiceIcon'
 import { useCanAsk } from '../assistant'
 
@@ -33,6 +32,18 @@ export function useAccess() {
   }
 }
 
+/** A white box to type in, on the wall, and a square one beside it that goes to the best match. */
+export function SearchBox({ value, onType, onGo, big, className = '', ...p }: { value: string; onType: (q: string) => void; onGo: () => void; big?: boolean; className?: string; ref?: Ref<HTMLInputElement> } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'className'>) {
+  const { t } = useI18n()
+  return (
+    <form role="search" data-ask={big ? 'search' : undefined} data-place={big ? 'search' : undefined} onSubmit={e => { e.preventDefault(); onGo() }} className={`flex gap-0.5 ${big ? 'h-[3.9rem]' : 'h-12'} ${className}`}>
+      <div className="relative z-1 flex min-w-0 flex-1 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-(--focus)"><label className="on-light flex min-w-0 flex-1 items-center gap-3.5 bg-paper px-[1.1rem]"><Search />
+        <input {...p} type="search" autoComplete="off" value={value} onChange={e => onType(e.target.value)} placeholder={t('findService')} aria-label={t('search')} className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-quiet" /></label></div>
+      <button type="submit" aria-label={t('openBest')} title={t('openBest')} className="btn btn-primary aspect-square h-full p-0!"><ArrowRight /></button>
+    </form>
+  )
+}
+
 /** The search on the start page. Its answers drop down below it, and the arrow keys move through them. */
 export function FindBox({ onAsk }: { onAsk: (s: Service) => void }) {
   const { t, tx } = useI18n(), find = useFind(), access = useAccess(), canAsk = useCanAsk(), id = useId(), box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
@@ -53,18 +64,16 @@ export function FindBox({ onAsk }: { onAsk: (s: Service) => void }) {
     else if (e.key === 'ArrowDown' && show) { e.preventDefault(); items[Math.min(items.length - 1, at + 1)]?.focus() }
     else if (e.key === 'ArrowUp' && show) { e.preventDefault(); (at > 0 ? items[at - 1] : field.current)?.focus() }
   }
-  const row = 'flex w-full items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-left leading-snug hover:bg-tint focus-visible:bg-tint'
+  const go = () => { if (!q.trim()) { field.current?.focus(); return } setOpen(true); box.current?.querySelector<HTMLElement>('[data-found]')?.click() }
+  const row = 'flex w-full items-center gap-4 px-4 py-2.5 text-left leading-snug hover:bg-tint focus-visible:bg-tint focus-visible:-outline-offset-3'
   return (
-    <div ref={box} className="relative mt-8" onKeyDown={keys}>
-      <form role="search" onSubmit={e => { e.preventDefault(); if (q.trim()) { setOpen(true); (box.current?.querySelector<HTMLElement>('[data-found]'))?.click() } }}>
-        <label data-ask="search" data-place="search" className="flex h-[3.9rem] items-center gap-3.5 rounded-full bg-tint px-6 ring-1 ring-transparent transition-shadow ring-inset hover:ring-line has-focus-visible:ring-2 has-focus-visible:ring-(--focus)"><Search size={20} strokeWidth={2.2} aria-hidden="true" />
-          <input ref={field} type="search" autoComplete="off" value={q} onChange={e => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} placeholder={t('findService')} aria-label={t('search')} aria-controls={id} className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-quiet" /></label>
-      </form>
+    <div ref={box} className="relative mt-[1.9rem]" onKeyDown={keys}>
+      <SearchBox big ref={field} value={q} onType={v => { setQ(v); setOpen(true) }} onGo={go} onFocus={() => setOpen(true)} aria-controls={id} />
       <p role="status" className="sr-only">{show && t('foundCount', { n: found.length })}</p>
-      <div id={id} hidden={!show} className="raised lifted fade absolute inset-x-0 top-full z-10 mt-2 rounded-3xl p-2">
-        {shown.map((s, i) => { const a = access(s), place = i ? undefined : 'found', text = <><ServiceIcon id={s.id} className={`size-6 ${a.open ? '' : 'opacity-60'}`} /><span className="min-w-0 flex-1"><b className="block font-semibold">{tx(s.name)}</b><span className="text-sm text-quiet">{tx(s.description)}</span></span></>
-          return a.open ? <Link key={s.id} data-found data-place={place} to={pathOf(s)} className={row}>{text}</Link> : <button key={s.id} data-found data-place={place} type="button" aria-disabled={!a.can} onClick={() => a.can && onAsk(s as Service)} className={row}>{text}<span className="flex shrink-0 items-center gap-1.5 text-sm text-quiet"><Lock size={14} aria-hidden="true" />{t(a.pending ? 'requested' : a.can ? 'requestAccess' : 'noAccess')}</span></button> })}
-        {!shown.length && <div className="px-3.5 py-3"><p>{t('noResults', { q: q.trim() })} <span className="text-quiet">{t('findTip')}</span></p>{canAsk && <button type="button" data-found onClick={() => { setOpen(false); wish('question', q.trim()) }} className="textlink mt-2 flex h-10 items-center gap-2"><ChessBishop className="h-5" />{t('as_offer', { name: config.productName })}</button>}</div>}
+      <div id={id} hidden={!show} className="on-light lifted fade absolute inset-x-0 top-full z-10 mt-2 bg-paper">
+        {shown.map((s, i) => { const a = access(s), place = i ? undefined : 'found', text = <><ServiceIcon id={s.id} className={a.open ? '' : 'opacity-60'} /><span className="min-w-0 flex-1"><b className="block font-semibold">{tx(s.name)}</b><span className="block text-sm text-balance text-quiet">{tx(s.description)}</span></span></>
+          return a.open ? <Link key={s.id} data-found data-place={place} to={pathOf(s)} className={row}>{text}</Link> : <button key={s.id} data-found data-place={place} type="button" aria-disabled={!a.can} onClick={() => a.can && onAsk(s as Service)} className={row}>{text}<span className="flex shrink-0 items-center gap-1.5 text-sm text-quiet"><Lock />{t(a.pending ? 'requested' : a.can ? 'requestAccess' : 'noAccess')}</span></button> })}
+        {!shown.length && <div className="px-4 py-3.5"><p>{t('noResults', { q: q.trim() })} <span className="text-quiet">{t('findTip')}</span></p>{canAsk && <button type="button" data-found onClick={() => { setOpen(false); wish('question', q.trim()) }} className="textlink mt-2 flex h-10 items-center gap-2"><Bishop />{t('as_offer', { name: config.productName })}</button>}</div>}
       </div>
     </div>
   )

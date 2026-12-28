@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Clock, TriangleAlert } from 'lucide-react'
+import { Alert, Clock } from '../ui/icons'
 import { useLocation } from 'react-router'
 import { api, type Statuses } from '../api'
 import type { ServiceId } from '../data/services'
@@ -28,8 +28,8 @@ export function StatusProvider({ children }: { children: ReactNode }) {
 
 /** Beside a service's name in a list. */
 export function StatusMark({ id, className = '' }: { id: ServiceId; className?: string }) {
-  const { t } = useI18n(), s = useStatus()[id], Icon = s?.state === 'down' ? TriangleAlert : Clock
-  return s ? <span className={`mt-1.5 flex w-fit items-center gap-1.5 text-sm font-semibold ${s.state === 'down' ? 'text-danger' : 'text-quiet'} ${className}`}><Icon size={15} strokeWidth={2.4} aria-hidden="true" />{t(s.state === 'down' ? 'isDown' : 'isSlow')}</span> : null
+  const { t } = useI18n(), s = useStatus()[id], Icon = s?.state === 'down' ? Alert : Clock
+  return s ? <span className={`mt-1.5 flex w-fit items-center gap-1.5 text-sm font-semibold ${s.state === 'down' ? 'text-danger' : 'text-quiet'} ${className}`}><Icon />{t(s.state === 'down' ? 'isDown' : 'isSlow')}</span> : null
 }
 
 export function useStatusText() {
@@ -39,5 +39,5 @@ export function useStatusText() {
 /** At the top of the service's own page, before anyone chooses a file. */
 export function StatusNote({ id }: { id: ServiceId }) {
   const { t } = useI18n(), s = useStatus()[id], text = useStatusText()
-  return <div role="status">{s && <div className={`fade mt-4 flex max-w-[62rem] items-center gap-4 rounded-2xl px-5 py-3.5 ${s.state === 'down' ? 'bg-alarm' : 'bg-tint'}`}><Sign tone={s.state === 'down' ? 'bad' : 'info'} className="size-8" /><p><b className="font-semibold">{t(s.state === 'down' ? 'isDown' : 'isSlow')}.</b> {text(s)}{s.state === 'down' && ` ${t('isDown_try')}`}</p></div>}</div>
+  return <div role="status">{s && <div className={`on-paper fade mt-4 flex max-w-[62rem] items-center gap-4 px-5 py-3.5 ${s.state === 'down' ? 'bg-alarm' : 'bg-paper'}`}><Sign tone={s.state === 'down' ? 'bad' : 'info'} /><p><b className="font-semibold">{t(s.state === 'down' ? 'isDown' : 'isSlow')}.</b> {text(s)}{s.state === 'down' && ` ${t('isDown_try')}`}</p></div>}</div>
 }
