@@ -138,7 +138,7 @@ Use a separate, empty database with `test` in its name. **The tests delete the `
 
 | Branch | Holds |
 |---|---|
-| `main` | The main look, with pictures made of digits (0.13.2) |
+| `main` | The main look, with pictures made of digits (0.13.3) |
 | `pixel-theme` | Another look on 0.13.0: everything in squares |
 | `fluid-theme` | Another look on 0.13.0: jade and orchid ink in water |
 | `3d-theme` | Another look on 0.13.0: a marble chessboard on which the bishop moves from page to page |
@@ -146,7 +146,7 @@ Use a separate, empty database with `test` in its name. **The tests delete the `
 | `wood-theme` | An earlier look, 0.10.1: a marble bishop on oak, and on walnut in dark mode |
 | `assistant-prototype` | **This branch.** The first trial of **Ask Bishop**, on 0.12.0 |
 
-`main` is the version to start from. The other branches are there to compare, and later fixes are only in `main`.
+`main` is the version to start from. The four other looks on 0.13.0 have its bug fixes and its quality check, but not the pages that explain how the models work. `wood-theme` and `assistant-prototype` are earlier versions, kept as they were.
 
 ## More to read
 
