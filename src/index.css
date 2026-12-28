@@ -482,6 +482,7 @@ dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 .paper .found dl img { width: calc(13 * var(--mm)); height: calc(16 * var(--mm)); border-radius: calc(1.2 * var(--mm)); object-fit: cover; }
 .paper .found dl.long > div { display: block; }
 .paper .found dl.long dd { text-align: left; font-size: 1.15em; }
+.paper .found dl.long dd small { font-size: .87em; font-weight: 400; }
 .paper small { display: block; font-size: .92em; }
 .paper .scale { display: block; width: auto; margin: 0; padding: 0; }
 .paper .scale p { display: flex; align-items: baseline; justify-content: space-between; }

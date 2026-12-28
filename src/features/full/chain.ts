@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, api, type ErrorCode, type RunEvent, type RunInput, type Sample } from '../../api'
-import { config } from '../../config'
 import type { ServiceId } from '../../data/services'
 import { asPhoto } from '../../lib/carry'
 import { runLocal } from '../../lib/local'
+import { askAbout, smallest } from '../../lib/quality'
 import { statusChanged } from '../status'
 
 /** In the order they run, which is also their order on the page. */
@@ -12,7 +12,7 @@ export type StepId = (typeof steps)[number]
 
 /** What someone can change about the full check. `config.full` has the standard. */
 export interface Plan {
-  /** Measured on the person's own computer, or by putting questions to the decision model. */
+  /** By putting questions to the decision model, or measured on the person's own computer. */
   quality: 'measure' | 'ask'; questions: string[]
   /** What each step gets: the cut-out face, or the photo as it was taken. */
   gets: Record<Exclude<StepId, 'find'>, 'face' | 'photo'>
@@ -31,12 +31,9 @@ export type State =
   | { at: 'next' } | { at: 'now'; sending: boolean; slow: boolean } | { at: 'done'; done: Done; says: Says; /** What it was given. */ got: 'face' | 'photo' }
   | { at: 'failed'; code: ErrorCode } | { at: 'out'; why: Why }
 
-/** From here on, the decision model's yes counts as one. */
-const LIKELY = 0.5
-export const saidYes = (chances: { name: string; value: number }[]) => (chances.find(c => c.name === 'yes')?.value ?? 0) >= LIKELY
 /** A photo that isn't good enough, and a score between the two answers, are for a person to look at. */
 const judge = ({ result: r }: Done): Says =>
-  r.kind === 'quality' ? (r.checks.every(c => c.pass) ? 'yes' : 'look') : r.kind === 'answers' ? (r.items.every(q => saidYes(q.chances)) ? 'yes' : 'look')
+  r.kind === 'quality' ? (r.checks.every(c => c.pass) ? 'yes' : 'look')
   : r.kind !== 'verdict' || r.verdict === 'match' || r.verdict === 'real' ? 'yes' : r.verdict === 'inconclusive' ? 'look' : 'no'
 
 export interface Given { photo: Sample; other?: Sample; plan: Plan }
@@ -45,10 +42,11 @@ const blank: State[] = steps.map(() => ({ at: 'next' }))
 /**
  * Runs the steps one after the other. Each is an ordinary check of its own service, so access, the activity log and the engines work as they do on the page of that service.
  * It stops at a step that doesn't pass or doesn't answer, and `run` goes on from any step, with what the ones before it found.
+ * `instead` says whether the photo may be measured when the decision model doesn't answer.
  */
-export function useChain(out: (step: StepId, given: Given) => Why | null) {
-  const [states, setStates] = useState(blank), [face, setFace] = useState<Sample>(), ctrl = useRef<AbortController | null>(null), began = useRef(0), leftOut = useRef(out)
-  leftOut.current = out
+export function useChain(out: (step: StepId, given: Given) => Why | null, instead: (plan: Plan) => boolean) {
+  const [states, setStates] = useState(blank), [face, setFace] = useState<Sample>(), ctrl = useRef<AbortController | null>(null), began = useRef(0), ask = useRef({ out, instead })
+  ask.current = { out, instead }
   const reset = useCallback(() => { ctrl.current?.abort(); ctrl.current = null; setStates(blank); setFace(undefined) }, [])
   useEffect(() => () => ctrl.current?.abort(), [])
   const run = useCallback(async (from: number, given: Given, was: State[] = blank, cut?: Sample) => {
@@ -57,18 +55,19 @@ export function useChain(out: (step: StepId, given: Given) => Why | null) {
     const put = (i: number, s: State) => { now[i] = s; setStates([...now]) }
     setStates([...now]); if (!from) { cut = undefined; setFace(undefined) }
     for (let i = from; i < steps.length; i++) {
-      const step = steps[i], why = leftOut.current(step, given)
+      const step = steps[i], why = ask.current.out(step, given)
       if (why) { put(i, { at: 'out', why }); continue }
       const id = serviceOf(step, plan), got = step !== 'find' && cut && plan.gets[step] === 'face' ? 'face' : 'photo', a = got === 'face' ? cut! : photo
-      const input: RunInput = { a, ...(step === 'match' && { b: other }), options: { engine: plan.engines[id], ...(id === 'decision-model' && { questions: plan.questions.map(text => ({ kind: 'yesNo' as const, text, options: [] })) }) } }
+      const input: RunInput = { a, ...(step === 'match' && { b: other }), options: { engine: plan.engines[id] } }
       put(i, { at: 'now', sending: true, slow: false })
       let last: State = { at: 'failed', code: 'unavailable' }
       try {
-        for await (const e of id === 'image-quality-check' ? runLocal(id, input, got === 'face' ? config.full.smallestFace : undefined) : api.run(id, input, c.signal)) {
+        for await (const e of id === 'image-quality-check' ? runLocal(id, input, smallest(got)) : step === 'quality' ? askAbout(a, got, plan.questions, ask.current.instead(plan), c.signal) : api.run(id, input, c.signal)) {
           if (c.signal.aborted) return
           if (e.type === 'progress') put(i, { at: 'now', sending: e.step === 'uploading', slow: e.step === 'slow' })
           else last = e.type === 'done' ? { at: 'done', done: e, says: judge(e), got } : { at: 'failed', code: e.code }
         }
+        if (last.at === 'done' && last.done.result.kind === 'quality' && last.done.result.note === 'noModel') api.logLocal('image-quality-check', 'ok', 0).catch(() => {}) // The model's silence is in the log already.
         if (last.at === 'done' && last.done.result.kind === 'face') { cut = { kind: 'photo', edited: true, isSample: photo.isSample, example: photo.example, ...(await asPhoto(last.done.result.url, photo.name.replace(/(\.\w+)?$/, '-face.png'))) }; if (!c.signal.aborted) setFace(cut) }
       } catch (e) { last = { at: 'failed', code: e instanceof ApiError ? e.code : 'unavailable' } }
       if (c.signal.aborted) return
