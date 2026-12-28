@@ -141,13 +141,13 @@ export class Pointer {
     hand.dataset.on = ''
     const from = this.spot!, dx = to.x - from.x, dy = to.y - from.y, far = Math.hypot(dx, dy)
     if (calm() || far < 4) { this.put(to); return }
-    const ms = between(260 + far * 0.42, 340, 760), bend = Math.min(far * 0.12, 70) * (dx < 0 ? 1 : -1), start = performance.now(), picture = document.querySelector('.field')
+    const ms = between(260 + far * 0.42, 340, 760), bend = Math.min(far * 0.12, 70) * (dx < 0 ? 1 : -1), start = performance.now(), picture = document.querySelector('.picture:not([hidden])')
     await new Promise<void>(done => {
       const step = (now: number) => {
         if (turn !== this.turn || !this.parts) return done()
         const k = Math.min(1, (now - start) / ms), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2, side = Math.sin(Math.PI * e) * bend, at = { x: from.x + dx * e - (dy / far) * side, y: from.y + dy * e + (dx / far) * side }
         this.put(at)
-        if (picture) (document.elementFromPoint(at.x, at.y) ?? root).dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: at.x, clientY: at.y, pointerType: 'mouse' })) // The digits gather around this pointer too.
+        if (picture) (document.elementFromPoint(at.x, at.y) ?? root).dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: at.x, clientY: at.y, pointerType: 'mouse' })) // The loupe over the picture goes along with this pointer too.
         if (k < 1) requestAnimationFrame(step); else done()
       }
       requestAnimationFrame(step)
@@ -186,8 +186,8 @@ export function PointerView({ pointer, onDone }: { pointer: Pointer; /** They've
       <div ref={note} role="region" aria-label={config.productName} className="aside-note raised lifted" inert={!n}>
         <p className="leading-snug wrap-anywhere">{step?.note}</p>
         <div className="mt-2.5 flex items-center gap-1">{n > 1 && <span className="mr-auto pr-4 text-sm text-quiet tabular-nums">{t('as_of', { n: pointer.at + 1, total: n })}</span>}
-          {pointer.at > 0 && <button type="button" onClick={() => pointer.to(pointer.at - 1)} className="min-h-9 rounded-full px-3 text-sm font-semibold hover:bg-strong/8">{t('as_back')}</button>}
-          <button type="button" onClick={() => (end ? onDone() : pointer.to(pointer.at + 1))} className="min-h-9 rounded-full bg-strong px-4 text-sm font-semibold text-ground hover:bg-strong-soft">{t(end ? 'as_gotIt' : 'as_next')}</button></div>
+          {pointer.at > 0 && <button type="button" onClick={() => pointer.to(pointer.at - 1)} className="min-h-9 rounded-xl px-3 text-sm font-semibold hover:bg-strong/8">{t('as_back')}</button>}
+          <button type="button" onClick={() => (end ? onDone() : pointer.to(pointer.at + 1))} className="min-h-9 rounded-xl bg-strong px-4 text-sm font-semibold text-ground hover:bg-strong-soft">{t(end ? 'as_gotIt' : 'as_next')}</button></div>
       </div>
     </>
   )

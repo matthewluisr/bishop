@@ -19,9 +19,9 @@ export function ConvertPage({ service }: { service: Service }) {
   const take = ([f]: File[]) => { const r = check(f, 'media'); if (typeof r === 'string') setError(r); else { setError(''); setFile('a', r) } }
   const over = useAnywhere(take, mode === 'text' && !job.running)
   const kindOf = (type = '') => (type.startsWith('audio') ? 'audio' : type.startsWith('video') ? 'video' : 'image')
-  const visual = mode === 'text' ? <div>{a ? <><MediaView url={a.url} media={kindOf(a.type)} name={a.name} /><div className="mt-3 flex flex-wrap items-center gap-3"><b className="min-w-0 break-all">{a.name}</b>{!job.running && <FileLabel kind="media" onFiles={take} label={t('replace')} className={buttonClass('light')}>{t('replace')}</FileLabel>}</div></> : <DropArea kind="media" onFiles={take} label={t('chooseFile')} className="slot" />}{error && <p role="alert" className="mt-3 font-semibold text-danger">{error}</p>}</div>
+  const visual = mode === 'text' ? <div>{a ? <><MediaView url={a.url} media={kindOf(a.type)} name={a.name} /><div data-clear="" className="mt-3 flex flex-wrap items-center gap-3 [--clear:40px]"><b className="min-w-0 break-all">{a.name}</b>{!job.running && <FileLabel kind="media" onFiles={take} label={t('replace')} className={buttonClass('light')}>{t('replace')}</FileLabel>}</div></> : <DropArea kind="media" onFiles={take} label={t('chooseFile')} className="slot" />}{error && <p role="alert" data-clear="" className="mt-3 font-semibold text-danger [--clear:40px]">{error}</p>}</div>
     : file ? <MediaView url={file.url} media={file.media} name={t('decoded')} />
-    : <TextArea data-ask="file" label={t('pasteHere')} rows={12} value={text} spellCheck={false} readOnly={job.running} onChange={e => { setText(e.target.value); job.reset() }} error={job.failed === 'invalidText' ? t('e_invalidText') : ''} className="font-num text-base break-all" />
+    : <div data-clear=""><TextArea data-ask="file" label={t('pasteHere')} rows={12} value={text} spellCheck={false} readOnly={job.running} onChange={e => { setText(e.target.value); job.reset() }} error={job.failed === 'invalidText' ? t('e_invalidText') : ''} className="font-num text-base break-all" /></div>
   return (<>
     <Bench service={service} job={job} visual={visual} actions={
       job.running ? null : <>

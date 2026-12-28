@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 
 @font-face { font-family: 'Hanken Grotesk'; font-weight: 100 900; font-display: block; src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2'); }
+/* Its zero looks like an O and its one like an I, so digits come from the typeface above. */
+@font-face { font-family: 'Marcellus SC'; font-weight: 400; font-display: block; unicode-range: U+0-2F, U+3A-10FFFF; src: url('@fontsource/marcellus-sc/files/marcellus-sc-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Azeret Mono'; font-weight: 100 900; font-display: block; src: url('@fontsource-variable/azeret-mono/files/azeret-mono-latin-wght-normal.woff2') format('woff2'); }
 /* Only the point and the comma, which are as wide as a digit in the typeface above. */
 @font-face { font-family: 'Narrow Marks'; font-weight: 100 900; font-display: block; unicode-range: U+2C, U+2E; src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2'); }
@@ -8,12 +10,15 @@
 /* Bishop design tokens. Change a value here and it changes everywhere. Colors are further down, because they depend on what they stand on. */
 @theme {
   --font-sans: 'Hanken Grotesk', 'Segoe UI', Arial, sans-serif;
-  /* Only for numbers that come out of an engine, and for the digits in the pictures. */
+  /* Headings, in small capitals like those a burin leaves in copper. */
+  --font-head: 'Marcellus SC', 'Hanken Grotesk', Georgia, serif;
+  /* Only for numbers that come out of an engine. */
   --font-num: 'Narrow Marks', 'Azeret Mono', 'Cascadia Mono', Consolas, monospace;
   /* Five sizes for text. Headings have their own: `big`, `title`, `mid` and `name`. */
   --text-sm: .92rem; --text-base: 1rem; --text-lg: 1.1rem; --text-xl: 1.2rem; --text-2xl: 1.5rem;
   --font-weight-semibold: 570;
-  --radius-xl: .7rem; --radius-2xl: .8rem; --radius-3xl: 1.2rem;
+  /* Everything has the corners of an ID card. Only what's really round is round: signs, dots and the loupe. */
+  --radius-md: .18rem; --radius-lg: .22rem; --radius-xl: .28rem; --radius-2xl: .32rem; --radius-3xl: .42rem;
   --color-white: #fff;
 }
 @theme inline {
@@ -22,100 +27,170 @@
   --color-yes: var(--yes); --color-no: var(--no); --color-danger: var(--danger); --color-alarm: var(--alarm); --color-brick: var(--brick);
   --color-marker: var(--marker); --color-rind: var(--rind); --color-rind-soft: var(--rind-soft);
 }
+/* Lengths that the picture reads (`--clear`: how softly its lines thin out around something, and `--firm`: how softly a piece ends there), or that move. */
+@property --clear { syntax: '<length>'; inherits: false; initial-value: 60px; }
+@property --firm { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --reach { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --much { syntax: '<number>'; inherits: false; initial-value: 1; }
 
 :root {
   /* The same distance from both edges for the top bar and every page. On a very wide screen it grows, so lines stay readable. */
   --gutter: max(clamp(24px, 4vw, 88px), (100vw - 2120px) / 2); --barh: max(64px, 3.8rem);
   /* The space between the words and the picture, and how high the edge is where a page goes out of focus. */
-  --col: clamp(2.2rem, 4.6vw, 6.5rem); --soft: 2.6rem;
-  /* The faces, cut from the logo, for the check pages. They leave out the ball at the top of the piece: split in two it looks like a bite in each forehead. */
-  --face-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 12 60 108'%3E%3Cpath d='M0 12H60V17.8C52.95 22.55 42.8 27.2 42.8 40.6C42.8 49.6 50.22 54.15 53.9 60.8C54.82 62.46 53.79 64.85 51.3 65.9C49.09 66.84 47.71 68.22 47.4 70.4C47.11 72.48 51.49 73.4 51.6 76.5C51.67 78.4 49.78 79.89 47.7 79.6C49.56 80 51.14 81.7 51 84.4C50.85 87.2 47.05 87.81 46.8 90.2C46.55 92.59 49.15 93.6 49.2 96.4C49.29 101.6 44.99 105.78 39 106.2C34.01 106.55 28.8 111.6 28.8 120H0Z'/%3E%3C/svg%3E");
-  --face-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='60 12 60 108'%3E%3Cpath d='M120 120H91.2C91.2 111.6 85.99 106.55 81 106.2C75.01 105.78 70.71 101.6 70.8 96.4C70.85 93.6 73.45 92.59 73.2 90.2C72.95 87.81 69.15 87.2 69 84.4C68.86 81.7 70.44 80 72.3 79.6C70.22 79.89 68.33 78.4 68.4 76.5C68.51 73.4 72.89 72.48 72.6 70.4C72.29 68.22 70.91 66.84 68.7 65.9C66.21 64.85 65.18 62.46 66.1 60.8C69.78 54.15 77.2 49.6 77.2 40.6C77.2 27.2 67.05 22.55 60 17.8V12H120Z'/%3E%3C/svg%3E");
+  --col: clamp(2.2rem, 4.6vw, 6.5rem); --soft: 1.8rem;
+  /* Ribbons of fine waves, for whatever has a length: a score, progress, an engine at work. */
+  --ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='20' viewBox='0 0 30 20' preserveAspectRatio='none' fill='none' stroke='%23000' stroke-width='1.15'%3E%3Cpath d='M-7.5 18.8C-5 18.8 -2.5 14.6 0 10C2.5 5.4 5 1.2 7.5 1.2C10 1.2 12.5 5.4 15 10C17.5 14.6 20 18.8 22.5 18.8C25 18.8 27.5 14.6 30 10C32.5 5.4 35 1.2 37.5 1.2'/%3E%3Cpath d='M-7.5 12.7C-5 8.3 -2.5 3.1 0 1.6C2.5 .2 5 2.9 7.5 7.3C10 11.7 12.5 16.9 15 18.4C17.5 19.8 20 17.1 22.5 12.7C25 8.3 27.5 3.1 30 1.6C32.5 .2 35 2.9 37.5 7.3'/%3E%3Cpath d='M-7.5 2.9C-5 .2 -2.5 1.1 0 4.8C2.5 8.6 5 14.4 7.5 17.1C10 19.8 12.5 18.9 15 15.2C17.5 11.4 20 5.6 22.5 2.9C25 .2 27.5 1.1 30 4.8C32.5 8.6 35 14.4 37.5 17.1'/%3E%3Cpath d='M-7.5 2.9C-5 5.6 -2.5 11.4 0 15.2C2.5 18.9 5 19.8 7.5 17.1C10 14.4 12.5 8.6 15 4.8C17.5 1.1 20 .2 22.5 2.9C25 5.6 27.5 11.4 30 15.2C32.5 18.9 35 19.8 37.5 17.1'/%3E%3Cpath d='M-7.5 12.7C-5 17.1 -2.5 19.8 0 18.4C2.5 16.9 5 11.7 7.5 7.3C10 2.9 12.5 .2 15 1.6C17.5 3.1 20 8.3 22.5 12.7C25 17.1 27.5 19.8 30 18.4C32.5 16.9 35 11.7 37.5 7.3'/%3E%3C/svg%3E");
+  --braid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10' preserveAspectRatio='none' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M-5 9.3C-3.3 9.3 -1.7 7.3 0 5C1.7 2.7 3.3 .7 5 .7C6.7 .7 8.3 2.7 10 5C11.7 7.3 13.3 9.3 15 9.3C16.7 9.3 18.3 7.3 20 5C21.7 2.7 23.3 .7 25 .7'/%3E%3Cpath d='M-5 2.9C-3.3 .9 -1.7 .2 0 1.3C1.7 2.4 3.3 5.2 5 7.1C6.7 9.1 8.3 9.8 10 8.7C11.7 7.6 13.3 4.8 15 2.9C16.7 .9 18.3 .2 20 1.3C21.7 2.4 23.3 5.2 25 7.1'/%3E%3Cpath d='M-5 2.8C-3.3 4.8 -1.7 7.6 0 8.7C1.7 9.8 3.3 9.1 5 7.2C6.7 5.2 8.3 2.4 10 1.3C11.7 .2 13.3 .9 15 2.9C16.7 4.8 18.3 7.6 20 8.7C21.7 9.8 23.3 9.1 25 7.1'/%3E%3C/svg%3E");
+  --twist: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6' viewBox='0 0 16 6' preserveAspectRatio='none' fill='none' stroke='%23000' stroke-width='0.9'%3E%3Cpath d='M-4 5.2C-2.7 5.2 -1.3 4.2 0 3C1.3 1.8 2.7 .8 4 .8C5.3 .8 6.7 1.8 8 3C9.3 4.2 10.7 5.2 12 5.2C13.3 5.2 14.7 4.2 16 3C17.3 1.8 18.7 .8 20 .8'/%3E%3Cpath d='M-4 .8C-2.7 .8 -1.3 1.8 0 3C1.3 4.2 2.7 5.2 4 5.2C5.3 5.2 6.7 4.2 8 3C9.3 1.8 10.7 .8 12 .8C13.3 .8 14.7 1.8 16 3C17.3 4.2 18.7 5.2 20 5.2'/%3E%3C/svg%3E");
+  /* Two fine rules, as over a heading in a document. The second one is finer. */
+  --rules: linear-gradient(var(--rule, currentColor) 0 1.5px, transparent 1.5px 3.5px, color-mix(in srgb, var(--rule, currentColor) 60%, transparent) 3.5px 4.5px, transparent 4.5px);
 }
 
 @layer base {
   :root {
-    /* Black, for the few places that are dark in both modes: the camera, and a bar that floats over a page. */
-    --rind: #141518; --rind-soft: #2a2c31; --brick: #c2310c;
+    /* Violet-black, for the few places that are dark in both modes: the camera, and a bar that floats over a page. */
+    --rind: #221533; --rind-soft: #37274d; --brick: #a8341a;
     /* One meaning only: a person needs to look at this. */
-    --marker: #ffd84a;
+    --marker: #e5b73f;
+    /* The inks of the large picture: a rainbow print from left to right, the bishop, no answer yet, and the two answers. `art/stage.ts` reads them. The last one only shows under the lamp. */
+    --ink-left: #5b2e8c; --ink-middle: #7a2e6e; --ink-turn: #a93a2c; --ink-right: #b9781a; --ink-deep: #2e1650; --ink-dull: #958d98; --ink-yes: #5b2e8c; --ink-no: #b23a1e; --ink-look: #edc862; --ink-secret: #ede86a;
+    --rainbow: linear-gradient(90deg, var(--ink-left), var(--ink-middle) 38%, var(--ink-turn) 68%, var(--ink-right));
   }
-  [data-mode='dark'] { --rind: #1d1f23; --rind-soft: #303339; --brick: #c93c14; --marker: #ffc93f; }
+  [data-mode='dark'] {
+    --rind: #1f1733; --rind-soft: #33284f; --brick: #b23a1e; --marker: #f2d04e;
+    --ink-left: #b18cff; --ink-middle: #f08fd0; --ink-turn: #ff82b2; --ink-right: #cda0ff; --ink-deep: #e6dbff; --ink-dull: #6f667f; --ink-yes: #c9a9ff; --ink-no: #ff6375; --ink-look: #f2d04e;
+    --rainbow: linear-gradient(90deg, var(--ink-right), var(--ink-turn) 55%, var(--ink-secret));
+  }
 
   /*
-   * Grounds. Text, lines and signs change with what they stand on, so everything stands on one of these: paper, a yellow box or black.
+   * Grounds. Text, lines and signs change with what they stand on, so everything stands on one of these: paper, a yellow box or violet-black.
    * On each of them, `strong` is for the main button and the strongest lines, `edge` is for the outline of a field, and `ground` is for text on top of `strong`, `yes` or `no`.
    * All pairs are checked for contrast, and `yes` and `no` for color blindness too, so change them together.
    */
   /* Light. Yellow boxes, and labels over a photo, look like this in the dark as well. */
   :root, .on-paper, dialog, .on-light, .bg-marker {
     color-scheme: light; color: var(--ink);
-    --paper: #ffffff; --tint: #f5f5f6; --ink: #101113; --quiet: #5a5d63; --line: #e3e4e7; --edge: #83868c; --strong: #101113; --strong-soft: #383b40; --ground: #ffffff;
-    --yes: #2b5cff; --no: #cc3e0e; --danger: #b82a08; --alarm: #fdece5; --focus: #2b5cff;
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101113' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); --piece: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='25 1 70 119'%3E%3Cpath fill='%23101113' d='M94 120C93.76 113 88.6 105.83 82 105.6C75.6 105.38 69.8 99 69.8 93.6C69.8 89.6 74.16 88 74 85C73.83 81.8 68.69 80.6 68.8 77.4C68.91 74.2 74.29 72.78 74 70.4C73.56 66.83 65.93 65.19 66.2 62.6C67.12 53.85 79.53 50 79.4 42.6C79.18 30.2 67.46 25.43 60 20.4C52.54 25.43 40.82 30.2 40.6 42.6C40.47 50 52.88 53.85 53.8 62.6C54.07 65.19 46.44 66.83 46 70.4C45.71 72.78 51.09 74.2 51.2 77.4C51.31 80.6 46.17 81.8 46 85C45.84 88 50.2 89.6 50.2 93.6C50.2 99 44.4 105.38 38 105.6C31.4 105.83 26.24 113 26 120Z'/%3E%3Ccircle fill='%23101113' cx='60' cy='9.8' r='6.8'/%3E%3Cpath fill='%23f5f5f6' d='M62.82 54.02L57.58 48.78L88.38 17.98L93.62 23.22Z'/%3E%3C/svg%3E");
+    --paper: #f8f3e6; --tint: #eee7d5; --ink: #221533; --quiet: #5d5068; --line: #dad0bc; --edge: #85798a; --strong: #3d2069; --strong-soft: #55338a; --ground: #fbf8ef;
+    --yes: #5b2e8c; --no: #b23a1e; --danger: #96290f; --alarm: #f5ddcd; --look: #7d5800; --focus: #5b2e8c;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23221533' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); --piece: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='25 1 70 119'%3E%3Cpath fill='%23221533' d='M94 120C93.76 113 88.6 105.83 82 105.6C75.6 105.38 69.8 99 69.8 93.6C69.8 89.6 74.16 88 74 85C73.83 81.8 68.69 80.6 68.8 77.4C68.91 74.2 74.29 72.78 74 70.4C73.56 66.83 65.93 65.19 66.2 62.6C67.12 53.85 79.53 50 79.4 42.6C79.18 30.2 67.46 25.43 60 20.4C52.54 25.43 40.82 30.2 40.6 42.6C40.47 50 52.88 53.85 53.8 62.6C54.07 65.19 46.44 66.83 46 70.4C45.71 72.78 51.09 74.2 51.2 77.4C51.31 80.6 46.17 81.8 46 85C45.84 88 50.2 89.6 50.2 93.6C50.2 99 44.4 105.38 38 105.6C31.4 105.83 26.24 113 26 120Z'/%3E%3Ccircle fill='%23221533' cx='60' cy='9.8' r='6.8'/%3E%3Cpath fill='%23eee7d5' d='M62.82 54.02L57.58 48.78L88.38 17.98L93.62 23.22Z'/%3E%3C/svg%3E");
   }
-  .bg-marker { --quiet: #45474b; --danger: #8f1d02; --line: rgb(16 17 19 / .22); --focus: #101113; }
+  .bg-marker { --ink: #221533; --quiet: #4a3a20; --danger: #7e1c06; --line: rgb(34 21 51 / .24); --edge: #6b5423; --strong: #221533; --strong-soft: #3d2a55; --focus: #221533; }
   [data-mode='dark'], [data-mode='dark'] :is(.on-paper, dialog:not(.on-rind)):not(.on-light *, .bg-marker *) {
     color-scheme: dark;
-    --paper: #0d0e10; --tint: #18191c; --ink: #f2f2f3; --quiet: #a6a9af; --line: #2c2e33; --edge: #74777e; --strong: #f2f2f3; --strong-soft: #cfd1d5; --ground: #0d0e10;
-    --yes: #6485ff; --no: #f0622f; --danger: #ff9d7e; --alarm: #3a1a10; --focus: #9db4ff;
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f2f3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); --piece: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='25 1 70 119'%3E%3Cpath fill='%23f2f2f3' d='M94 120C93.76 113 88.6 105.83 82 105.6C75.6 105.38 69.8 99 69.8 93.6C69.8 89.6 74.16 88 74 85C73.83 81.8 68.69 80.6 68.8 77.4C68.91 74.2 74.29 72.78 74 70.4C73.56 66.83 65.93 65.19 66.2 62.6C67.12 53.85 79.53 50 79.4 42.6C79.18 30.2 67.46 25.43 60 20.4C52.54 25.43 40.82 30.2 40.6 42.6C40.47 50 52.88 53.85 53.8 62.6C54.07 65.19 46.44 66.83 46 70.4C45.71 72.78 51.09 74.2 51.2 77.4C51.31 80.6 46.17 81.8 46 85C45.84 88 50.2 89.6 50.2 93.6C50.2 99 44.4 105.38 38 105.6C31.4 105.83 26.24 113 26 120Z'/%3E%3Ccircle fill='%23f2f2f3' cx='60' cy='9.8' r='6.8'/%3E%3Cpath fill='%2318191c' d='M62.82 54.02L57.58 48.78L88.38 17.98L93.62 23.22Z'/%3E%3C/svg%3E");
+    --paper: #100b1c; --tint: #1c1530; --ink: #f1ecf8; --quiet: #b4a9c8; --line: #342b4d; --edge: #8579a6; --strong: #e6dbff; --strong-soft: #cdbbf5; --ground: #160e28;
+    --yes: #c9a9ff; --no: #ff7f8f; --danger: #ffa9b0; --alarm: #3b1622; --look: #f2d04e; --focus: #ede86a;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1ecf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); --piece: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='25 1 70 119'%3E%3Cpath fill='%23f1ecf8' d='M94 120C93.76 113 88.6 105.83 82 105.6C75.6 105.38 69.8 99 69.8 93.6C69.8 89.6 74.16 88 74 85C73.83 81.8 68.69 80.6 68.8 77.4C68.91 74.2 74.29 72.78 74 70.4C73.56 66.83 65.93 65.19 66.2 62.6C67.12 53.85 79.53 50 79.4 42.6C79.18 30.2 67.46 25.43 60 20.4C52.54 25.43 40.82 30.2 40.6 42.6C40.47 50 52.88 53.85 53.8 62.6C54.07 65.19 46.44 66.83 46 70.4C45.71 72.78 51.09 74.2 51.2 77.4C51.31 80.6 46.17 81.8 46 85C45.84 88 50.2 89.6 50.2 93.6C50.2 99 44.4 105.38 38 105.6C31.4 105.83 26.24 113 26 120Z'/%3E%3Ccircle fill='%23f1ecf8' cx='60' cy='9.8' r='6.8'/%3E%3Cpath fill='%231c1530' d='M62.82 54.02L57.58 48.78L88.38 17.98L93.62 23.22Z'/%3E%3C/svg%3E");
   }
   .on-rind {
     color-scheme: dark; color: #fff;
-    --paper: var(--rind); --tint: var(--rind-soft); --ink: #ffffff; --quiet: #b9bcc2; --line: rgb(255 255 255 / .2); --edge: rgb(255 255 255 / .5); --strong: #ffffff; --strong-soft: #dfe0e3; --ground: #141518;
-    --yes: #6485ff; --no: #f0622f; --danger: #ff9d7e; --focus: #ffffff;
+    --paper: var(--rind); --tint: var(--rind-soft); --ink: #ffffff; --quiet: #c4b8d4; --line: rgb(255 255 255 / .2); --edge: rgb(255 255 255 / .5); --strong: #ffffff; --strong-soft: #e2d8f0; --ground: #221533;
+    --yes: #c9a9ff; --no: #ff7f8f; --danger: #ffa9b0; --focus: #ffffff;
   }
 
-  /* Everything is sized from this, so a wide screen gets larger text and not just more white. */
+  /* Everything is sized from this, so a wide screen gets larger text and not just more paper. */
   html { font-size: clamp(16px, .5vw + 8.8px, 21px); scroll-padding: calc(var(--barh) + var(--soft)) 0 1.5rem; }
   body { margin: 0; overflow-x: clip; background: var(--paper); font-family: var(--font-sans); }
   b, strong { font-weight: 570; }
   button:not(:disabled), label[for], summary, select { cursor: pointer; }
-  :focus-visible { outline: 2.5px solid var(--focus); outline-offset: 3px; }
+  /* Two lines around whatever has the focus. */
+  :focus-visible { outline: 5px double var(--focus); outline-offset: 2px; }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
-  dialog { box-shadow: 0 2.4rem 6rem -1.5rem rgb(0 0 0 / .4); }
-  dialog::backdrop { background: rgb(16 17 19 / .5); }
+  /* A window is a sheet of its own, with a fine line inside its edge. */
+  dialog { box-shadow: 0 0 0 1px var(--edge), 0 2.4rem 5rem -1.5rem rgb(24 10 44 / .55); }
+  dialog::backdrop { background: rgb(34 21 51 / .46); }
   /* A small one beside its field. The page stays as it is. */
   dialog.calendar::backdrop { background: none; }
   /* Signing in again on top of a page: it's still there, but nobody can read it. The colors are written out because older browsers don't pass them on to a backdrop. */
-  dialog.again::backdrop { background: rgb(255 255 255 / .8); backdrop-filter: blur(30px); }
-  [data-mode='dark'] dialog.again::backdrop { background: rgb(13 14 16 / .84); }
-  /* In the dark, a dialog and the dimmed page behind it are nearly the same color, so it gets an edge. */
-  [data-mode='dark'] dialog { outline: 1px solid rgb(255 255 255 / .16); }
+  dialog.again::backdrop { background: rgb(248 243 230 / .84); backdrop-filter: blur(30px); }
+  [data-mode='dark'] dialog.again::backdrop { background: rgb(16 11 28 / .86); }
 }
 
 @layer components {
   /* Headings and answers. */
-  .say { font-weight: 560; letter-spacing: -.02em; }
-  .big, .title, .mid, .name { font-weight: 500; letter-spacing: -.042em; }
-  .big { font-size: clamp(3.1rem, .7rem + 3.7vw, 6.6rem); line-height: .98; }
-  .title { font-size: clamp(2.3rem, 2.9vw, 3.3rem); line-height: 1.02; }
-  .mid { font-size: clamp(2.1rem, 2.6vw, 3.1rem); line-height: 1.02; }
-  .name { font-size: clamp(1.8rem, 2.05vw, 2.5rem); line-height: 1.06; }
+  .say { font-family: var(--font-head); font-weight: 400; letter-spacing: .015em; }
+  .big { font-size: clamp(2.9rem, .9rem + 3.25vw, 6rem); line-height: 1.04; letter-spacing: .008em; }
+  .title { font-size: clamp(2.2rem, 2.75vw, 3.1rem); line-height: 1.08; }
+  .mid { font-size: clamp(2rem, 2.4vw, 2.9rem); line-height: 1.08; }
+  .name { font-size: clamp(1.75rem, 1.95vw, 2.4rem); line-height: 1.1; }
+  /* What a value is, over the value. */
+  .label { font-size: .8rem; font-weight: 600; line-height: 1.3; letter-spacing: .09em; text-transform: uppercase; color: var(--quiet); }
+  /* The two rules over a part of the page. */
+  .ruled { background: var(--rules) 0 0 / 100% 5px no-repeat; }
   /* A number that came out of an engine. */
   .num { font-family: var(--font-num); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
   .wrap { width: 100%; padding-inline: var(--gutter); }
-  .card { border-radius: var(--radius-3xl); background: var(--tint); }
-  .photo { border-radius: .6rem; }
+  .card { border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--line); }
+  .photo { border-radius: var(--radius-2xl); }
+
+  /*
+   * A button is printed: flat, with the corners of an ID card. A second, finer line shows inside its edge when someone points at it, and on the main one the waves of a printing plate come in from both ends.
+   */
+  .btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 2.75rem; padding: .5rem 1.3rem; border-radius: var(--radius-xl); font-weight: 570; line-height: 1.25; transition: background-color .16s, color .16s, box-shadow .16s, translate .1s; }
+  .btn.large { min-height: 3.3rem; padding: .5rem 1.7rem; font-size: 1.1rem; }
+  .btn::after { content: ''; position: absolute; z-index: -1; inset: 3px; border: 1px solid currentColor; border-radius: 2px; opacity: 0; transition: opacity .16s; pointer-events: none; }
+  .btn:enabled:active, a.btn:active { translate: 0 1px; }
+  .btn:disabled { opacity: .42; }
+  .btn.main, .btn.stern { background: var(--strong); color: var(--ground); }
+  .btn.stern { background: var(--brick); color: #fff; }
+  .btn:is(.main, .stern)::before { content: ''; position: absolute; z-index: -1; inset: 0; background: currentColor; opacity: 0; mask: linear-gradient(90deg, #000, transparent min(2.4rem, 24%), transparent calc(100% - min(2.4rem, 24%)), #000) no-repeat, var(--ribbon) 0 50% / auto 100% repeat-x; mask-composite: intersect; border-radius: inherit; transition: opacity .25s; pointer-events: none; }
+  .btn:is(.main, .stern):is(:enabled, a):is(:hover, :focus-visible)::before { opacity: .5; }
+  .btn.main:is(:enabled, a):hover { background: var(--strong-soft); }
+  .btn.edged { color: var(--strong); box-shadow: inset 0 0 0 1px var(--edge); }
+  .btn.edged.filled { background: var(--paper); }
+  .btn.edged:is(:enabled, a):hover { box-shadow: inset 0 0 0 1px var(--strong); background: color-mix(in srgb, var(--strong) 5%, transparent); }
+  .btn.edged.filled:is(:enabled, a):hover { background: var(--tint); }
+  .btn.edged:is(:enabled, a):hover::after { opacity: .55; }
+
   /* Our own, so they look the same in every browser and in both modes. */
-  .tick { appearance: none; flex: none; display: grid; place-content: center; width: 1.3rem; height: 1.3rem; border: 1.5px solid var(--edge); border-radius: .36rem; background: none; cursor: inherit; transition: background-color .12s, border-color .12s; }
+  .tick { appearance: none; flex: none; display: grid; place-content: center; width: 1.3rem; height: 1.3rem; border: 1px solid var(--edge); border-radius: .2rem; background: none; cursor: inherit; transition: background-color .12s, border-color .12s, box-shadow .12s; }
   .tick[type='radio'] { border-radius: 50%; }
-  .tick:hover:not(:checked, :disabled) { border-color: var(--strong); background: var(--line); }
+  .tick:hover:not(:checked, :disabled) { border-color: var(--strong); box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 3px var(--edge); }
   .tick:checked { border-color: var(--strong); background: var(--strong); }
-  .tick:checked::before { content: ''; width: .9rem; height: .9rem; background: var(--ground); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5 10-11'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .tick:checked::before { content: ''; width: .9rem; height: .9rem; background: var(--ground); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5 10-11'/%3E%3C/svg%3E") center / contain no-repeat; }
   .tick[type='radio']:checked::before { width: .48rem; height: .48rem; border-radius: 50%; mask: none; }
   .tick:disabled { opacity: .45; }
   @media (forced-colors: active) { .tick { appearance: auto; } .tick:checked::before { content: none; } }
+  /* On or off, for something that changes at once. */
+  .switch { flex: none; display: flex; align-items: center; width: 3rem; height: 1.7rem; padding: 0 3px; border: 1px solid var(--edge); border-radius: .3rem; transition: background-color .15s, border-color .15s; }
+  .switch > i { width: 1.2rem; height: 1.2rem; border-radius: .18rem; background: var(--edge); transition: translate .18s var(--ease), background-color .15s; }
+  :checked + .switch { border-color: var(--strong); background: var(--strong); }
+  :checked + .switch > i { translate: 1.36rem; background: var(--ground); }
   /* The question about unsaved changes takes the place of the buttons under it. */
   .asking .bar { visibility: hidden; }
   .raised { background: var(--paper); }
   [data-mode='dark'] .raised { background: var(--tint); }
-  .lifted { box-shadow: 0 1.4rem 3.4rem -1.4rem rgb(0 0 0 / .38), 0 0 0 1px var(--line); }
+  .lifted { box-shadow: 0 1.4rem 3rem -1.4rem rgb(24 10 44 / .5), 0 0 0 1px var(--edge); }
   .textlink { font-weight: 570; text-decoration: underline; text-underline-offset: .24em; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
   .textlink:hover { text-decoration-color: currentColor; }
+
+  /* One of a few. */
+  .segments { display: inline-flex; width: fit-content; max-width: 100%; flex-wrap: wrap; padding: 4px; border-radius: var(--radius-2xl); background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); }
+  .segments > :is(button, a) { display: flex; align-items: center; min-height: 2.35rem; padding: 0 1.1rem; border-radius: var(--radius-lg); font-weight: 570; transition: color .16s; }
+
+  /* A ribbon of fine waves, as long as what it stands for (`--to`). From there on the line is flat. */
+  .ribbon { position: relative; height: 1.25rem; }
+  .ribbon::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--to); background: var(--strong); mask: var(--ribbon) 0 50% / auto 100% repeat-x; }
+  .ribbon::after { content: ''; position: absolute; top: calc(50% - .5px); right: 0; left: var(--to); height: 1px; background: var(--edge); }
+  .ribbon.fine { height: .7rem; }
+  .ribbon.fine::before { mask-image: var(--braid); }
+  .ribbon.inks::before { background: var(--rainbow); }
+  /* A limit on it. */
+  .ribbon > .mark { position: absolute; inset-block: -.32rem; width: 2px; translate: -50%; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+  .bg-tint .ribbon > .mark { box-shadow: 0 0 0 2px var(--tint); }
+  /* Work in progress: the waves run along it. */
+  .ribbon::before { transition: width .3s ease-out; }
+  .ribbon::after { transition: left .3s ease-out; }
+  .ribbon.runs::before { animation: along 1.1s linear infinite; }
+
+  /* A field: paper with a fine line around it, and a second one inside while someone writes. */
+  .entry { width: 100%; padding-inline: 1rem; border: 1px solid var(--edge); border-radius: var(--radius-xl); background-color: var(--paper); color: var(--ink); font-size: 1rem; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .entry::placeholder { color: var(--quiet); }
+  .entry:hover { border-color: var(--strong); }
+  .entry:is(:focus, [aria-expanded='true']), .entry:has(> input:focus) { border-color: var(--focus); box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 3px var(--focus); }
+  .entry:is([aria-invalid='true'], .bad) { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
 }
+@keyframes along { to { mask-position: 1.875rem 50% } }
 
 /* Names people type, where a capital I and a small l must look different. */
 .typed { font-family: var(--font-num); font-size: .92em; letter-spacing: -.03em; }
@@ -129,12 +204,12 @@ input[list]::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
   select { position: relative; align-items: center; padding-right: 3rem; background-image: none; overflow: hidden; white-space: nowrap; }
   select::picker-icon { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 3.6rem; background: var(--chevron) right 12px center / 18px no-repeat, linear-gradient(90deg, transparent, var(--paper) 1.4rem); transition: scale calc(.2s * var(--pace)) ease-out; }
   select:open::picker-icon { scale: 1 -1; }
-  ::picker(select) { box-sizing: border-box; min-width: anchor-size(width); max-width: min(30rem, 92vw); max-height: min(26rem, 60vh); margin-block: 6px; padding: .4rem; border: 0; border-radius: var(--radius-3xl); background: var(--paper); color: var(--ink); box-shadow: 0 1.4rem 3.4rem -1.4rem rgb(0 0 0 / .38), 0 0 0 1px var(--line); }
+  ::picker(select) { box-sizing: border-box; min-width: anchor-size(width); max-width: min(30rem, 92vw); max-height: min(26rem, 60vh); margin-block: 6px; padding: .4rem; border: 0; border-radius: var(--radius-3xl); background: var(--paper); color: var(--ink); box-shadow: 0 1.4rem 3rem -1.4rem rgb(24 10 44 / .5), 0 0 0 1px var(--edge); }
   select:open::picker(select) { animation: fade calc(.2s * var(--pace)) ease-out; }
   option { min-height: 2.6rem; padding: .3rem .8rem; border-radius: var(--radius-2xl); white-space: normal; }
   option:is(:hover, :focus-visible):not(:disabled) { background: color-mix(in srgb, var(--strong) 8%, transparent); outline: none; }
   option:checked { font-weight: 570; }
-  option::checkmark { content: ''; order: 1; flex: none; width: 1.05rem; height: 1.05rem; margin-left: auto; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5 10-11'/%3E%3C/svg%3E") center / contain no-repeat; }
+  option::checkmark { content: ''; order: 1; flex: none; width: 1.05rem; height: 1.05rem; margin-left: auto; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5 10-11'/%3E%3C/svg%3E") center / contain no-repeat; }
   [data-mode='dark'] ::picker(select) { background: var(--tint); }
 }
 /* The cross that empties a search field. */
@@ -150,199 +225,174 @@ details[open] > summary::after { rotate: -180deg; }
 .on-axis:active { cursor: grabbing; }
 .on-axis::-webkit-slider-runnable-track { height: 72px; background: none; }
 .on-axis::-moz-range-track { height: 72px; background: none; }
-.on-axis::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 40px; height: 72px; border: 0; border-radius: 8px; background: var(--piece) 50% 100% / auto 62px no-repeat; }
-.on-axis::-moz-range-thumb { box-sizing: border-box; width: 40px; height: 72px; border: 0; border-radius: 8px; background: var(--piece) 50% 100% / auto 62px no-repeat; }
-.on-axis:focus-visible::-webkit-slider-thumb { outline: 2.5px solid var(--focus); }
-.on-axis:focus-visible::-moz-range-thumb { outline: 2.5px solid var(--focus); }
+.on-axis::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 40px; height: 72px; border: 0; border-radius: 4px; background: var(--piece) 50% 100% / auto 62px no-repeat; }
+.on-axis::-moz-range-thumb { box-sizing: border-box; width: 40px; height: 72px; border: 0; border-radius: 4px; background: var(--piece) 50% 100% / auto 62px no-repeat; }
+.on-axis:focus-visible::-webkit-slider-thumb { outline: 5px double var(--focus); }
+.on-axis:focus-visible::-moz-range-thumb { outline: 5px double var(--focus); }
 
 /*
  * What passes under the top bar goes out of focus there.
  * It only happens once a page has moved, so nothing is out of focus when it opens. Where a browser can't tell, and for less motion, there's a line instead.
  */
-.topbar { box-shadow: 0 1px var(--line); }
+.topbar { --clear: 64px; --firm: 20px; box-shadow: 0 1px var(--line); }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) and (backdrop-filter: blur(1px)) {
     .topbar { box-shadow: none; }
-    .topbar::after { content: ''; position: absolute; z-index: -1; top: 100%; left: 0; right: 0; height: var(--soft); opacity: 0; pointer-events: none; background: linear-gradient(var(--paper), transparent); backdrop-filter: blur(5px); mask: linear-gradient(#000 25%, transparent); }
+    .topbar::after { content: ''; position: absolute; z-index: -1; top: 100%; left: 0; right: 0; height: var(--soft); opacity: 0; pointer-events: none; background: linear-gradient(var(--paper), transparent); }
     :root[data-moved] .topbar::after { animation: come 1s linear both; animation-timeline: scroll(root); animation-range: 0 4rem; }
   }
 }
 @keyframes come { from { opacity: 0 } to { opacity: 1 } }
-/* Over the full-page picture the bar is see-through as well, and has no edge: the field fades away into it. */
-:root:has(.field) .topbar { background: none; box-shadow: none; }
-/* The notice that a session is about to end stands below the bar, clear of that. */
-:root:has(.field) .topbar + [role='status'] > p { position: relative; z-index: 21; }
-:root:has(.field) .topbar::after { content: ''; position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: calc(100% + var(--soft)); opacity: 1; animation: none; pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--paper) 90%, transparent), color-mix(in srgb, var(--paper) 78%, transparent) var(--barh), transparent); backdrop-filter: blur(5px); mask: linear-gradient(#000 var(--barh), transparent); }
 
-/* Icons in the two colors of the faces. `data-warm` says which strokes are orange. */
-.duo { color: var(--yes); }
-.duo[data-warm~='1'] > :nth-child(1), .duo[data-warm~='2'] > :nth-child(2), .duo[data-warm~='3'] > :nth-child(3), .duo[data-warm~='4'] > :nth-child(4), .duo[data-warm~='5'] > :nth-child(5), .duo[data-warm~='6'] > :nth-child(6), .duo[data-warm~='7'] > :nth-child(7), .duo[data-warm~='8'] > :nth-child(8) { stroke: var(--no); }
+/* Icons are drawn in two fine lines, printed in all the inks. See `ui/ServiceIcon.tsx`. */
+.icon { flex: none; overflow: visible; }
 
-/* The plate that glides behind whatever is pointed at. See `ui/Follow.tsx`. */
+/* The frame that glides to whatever is pointed at: a tint between two double rules. See `ui/Follow.tsx`. */
 .follow { position: absolute; top: 0; left: 0; z-index: -1; opacity: 0; pointer-events: none; transition: transform calc(.26s * var(--pace)) var(--ease), width calc(.26s * var(--pace)) var(--ease), height calc(.26s * var(--pace)) var(--ease), opacity .16s; }
+/* In the top bar, the current page has them under it. */
+.follow.under { background: var(--rules) 0 100% / 100% 5px no-repeat; color: var(--strong); }
+.follow.row { --rule: var(--edge); background: linear-gradient(var(--rule) 0 1px, transparent 1px 3px, color-mix(in srgb, var(--rule) 55%, transparent) 3px 4px, transparent 4px calc(100% - 4px), color-mix(in srgb, var(--rule) 55%, transparent) calc(100% - 4px) calc(100% - 3px), transparent calc(100% - 3px) calc(100% - 1px), var(--rule) calc(100% - 1px)), color-mix(in srgb, var(--tint) 88%, transparent); }
 
 /*
- * Start page and sign-in: the picture covers the page, with the words in a see-through box on the left and what it shows on the right. It has the same place and size on both, so one page turns into the other.
+ * The large picture. It lies behind every page, outside of React, and `art/stage.ts` prints it. A page only has an empty box, as high as the logo's 120 units, where the picture should stand.
+ */
+.picture { position: fixed; top: 0; left: 0; z-index: -1; pointer-events: none; forced-color-adjust: none; }
+.picture.scrolls { position: absolute; }
+.picture[hidden], .loupe[hidden], .veil[hidden] { display: none; }
+/* `--foot` says how many units below the mark the lines have ended, and `--soft` over how many they thin out there. */
+.spot { --foot: 6; --soft: 22; position: absolute; width: 0; pointer-events: none; }
+.spot.full { --u: min(calc((100dvh - var(--barh)) / 129.6), .5vw); position: fixed; top: calc(var(--barh) + .4 * var(--u)); left: 69.5%; height: calc(120 * var(--u)); }
+/* Someone who asks their computer for more contrast or their own colors gets the words without it. */
+@media (forced-colors: active), (prefers-contrast: more) { .picture, .loupe { display: none; } }
+/* The loupe goes along with the pointer, wherever there's nothing but the picture. */
+.loupe { position: fixed; z-index: 1; top: 0; left: 0; width: 184px; height: 184px; border-radius: 50%; background: var(--paper); pointer-events: none; opacity: 0; scale: .8; box-shadow: 0 0 0 1px var(--paper), 0 0 0 2.5px var(--ink), 0 0 0 5px var(--paper), 0 0 0 6px var(--ink), 0 1.2rem 2.4rem -.6rem rgb(24 10 44 / .45); transition: opacity .16s, scale .22s var(--ease); }
+:root[data-loupe] .loupe { opacity: 1; scale: 1; }
+:root[data-loupe] { cursor: none; }
+/* A small print that stands still, in a box of its own. */
+.print { position: absolute; inset: 0; overflow: hidden; pointer-events: none; forced-color-adjust: none; border-radius: inherit; }
+.print > canvas { width: 100%; height: 100%; opacity: 0; transition: opacity .3s; }
+.print > canvas[data-ready] { opacity: 1; }
+
+/*
+ * Start page and sign-in: the words stand on bare paper at the left, and the picture stands at the right, in the same place and the same size on both, so one page turns into the other.
  * The words scroll, and the picture stays and changes with them.
  */
-.two { --pad: clamp(1.6rem, 2.3vw, 2.9rem); display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); grid-template-rows: auto 1fr; column-gap: var(--col); padding-inline: var(--gutter); }
+.two { display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); grid-template-rows: auto 1fr; column-gap: var(--col); padding-inline: var(--gutter); }
 .two > * { grid-column: 1; min-width: 0; }
-.side { grid-area: 1 / 2 / -1; }
-.side > div { position: sticky; top: var(--barh); height: calc(100dvh - var(--barh)); display: flex; flex-direction: column; justify-content: end; align-items: center; padding-bottom: 1.2rem; }
-.side nav { padding: .35rem; }
-/* The links and the pause button lie on the strongest part of the picture, so they let less of it through. */
-.side nav, .still { --veil: 84%; border-radius: 99rem; backdrop-filter: blur(5px); box-shadow: 0 0 0 1px var(--line); }
-.still { position: fixed; right: max(.75rem, calc(var(--gutter) - 3.2rem)); bottom: 1.55rem; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; color: var(--quiet); }
-.still:hover { color: var(--strong); }
-.open { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - var(--barh)); padding-block: 1.2rem; }
-/* A list with nothing in it. The picture fades away towards the words. */
-.empty { position: relative; isolation: isolate; display: grid; align-items: center; min-height: clamp(17rem, 44vh, 28rem); border-radius: var(--radius-3xl); overflow: hidden; background: var(--tint); }
-.empty.low { min-height: 17rem; }
-.empty > :last-child { position: relative; width: min(38rem, 60%); padding: clamp(2rem, 3.2vw, 3rem); padding-right: 0; }
-.empty .numbers { mask: linear-gradient(90deg, transparent max(58%, min(38rem, 60%)), #000 max(86%, 50rem)); }
-.empty .spot { inset: 9% 7% 0 auto; aspect-ratio: 1; }
-/* What lies over the picture is see-through paper, so the field goes on behind the words. The words keep to the same edge as the logo, and the box reaches past them. */
-.glass { background: color-mix(in srgb, var(--paper) var(--veil, 79%), transparent); }
-.two > :not(.side) .glass { margin-inline: calc(-1 * var(--pad)); padding: var(--pad); border-radius: 2rem; }
-.room { display: flex; flex-direction: column; justify-content: center; min-height: min(86vh, 62rem); padding-block: clamp(2.6rem, 6vh, 5rem); }
+.words { --clear: clamp(110px, 11.5vw, 250px); --firm: 90px; }
+.side { grid-area: 1 / 2 / -1; pointer-events: none; }
+.side > div { position: sticky; top: var(--barh); height: calc(100dvh - var(--barh)); display: flex; flex-direction: column; justify-content: end; align-items: end; padding-bottom: 1.3rem; }
+.side > div > * { pointer-events: auto; }
+/* The names of the groups, like the tabs of an index. The one someone is at has a double rule over it. */
+.groups { --clear: 74px; --firm: 26px; margin-right: 3.4rem; }
+.groups button { position: relative; min-height: 2.6rem; padding: .3rem clamp(.5rem, .8vw, .9rem) 0; font-size: .95rem; white-space: nowrap; color: var(--quiet); transition: color .15s; }
+.groups button:hover, .groups [aria-current] { color: var(--strong); }
+.groups [aria-current] { font-weight: 570; }
+.groups .follow { background: var(--rules) 0 0 / 100% 5px no-repeat; color: var(--strong); }
+.still { position: fixed; right: max(.75rem, calc(var(--gutter) - .4rem)); bottom: 1.35rem; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: var(--radius-xl); background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); color: var(--quiet); }
+.still:hover { color: var(--strong); box-shadow: inset 0 0 0 1px var(--strong); }
+.open { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - var(--barh)); padding-block: 1.2rem 3rem; }
+.room { display: flex; flex-direction: column; justify-content: center; min-height: min(88vh, 64rem); padding-block: clamp(2.6rem, 6vh, 5rem); }
 .last { padding-block: clamp(2.6rem, 6vh, 5rem); }
 .anchor { scroll-margin-top: var(--barh); }
-.roomy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem clamp(.8rem, 1.6vw, 2rem); }
+/* The services of a group stand one below the other, like in an index. */
+.index li:not(.contents) { position: relative; }
+.index li:not(.contents)::after { content: ''; position: absolute; bottom: 0; inset-inline: .75rem; height: 1px; background: var(--line); }
+/* A list with nothing in it. The bishop waits beside the words. */
+.empty { position: relative; isolation: isolate; display: grid; align-items: center; min-height: clamp(17rem, 44vh, 28rem); overflow: hidden; border-block: 1px solid var(--line); }
+.empty.low { min-height: 17rem; }
+.empty > .print { z-index: -1; }
+.empty > :last-child { position: relative; width: min(38rem, 60%); padding: clamp(2rem, 3.2vw, 3rem) 0; }
 
-/* How a model works: the words scroll on the left, and one picture on the right changes along with them. */
-.how { display: grid; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); column-gap: var(--col); padding-inline: var(--gutter); }
-.how .room { min-height: calc(100dvh - var(--barh)); padding-block: 2rem; }
-/* On a low window, such as a small laptop's, every step still fits on one screen. */
-@media (height < 800px) { .how .room { padding-block: .8rem; } .how .room .num { margin-bottom: .3rem; } .how .room > div { margin-top: .9rem; gap: .7rem; font-size: 1.08rem; line-height: 1.5; } .how .room > div > div { margin-top: 0; } .lead { row-gap: 1rem; } .lead .text-xl { font-size: 1.08rem; line-height: 1.45; } .lead > :last-child { gap: .7rem; } .limits > ul { margin-top: 1.2rem; } .limits > ul + div { margin-top: 1.6rem; } }
-.how .show > div { position: sticky; top: var(--barh); height: calc(100dvh - var(--barh)); display: flex; flex-direction: column; align-items: center; padding-block: 1.2rem; }
-/* The people below the page about face search, in five lines, or in three on a wide window. */
-.crowd { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: clamp(5px, .45vw, 12px); }
-@media (min-aspect-ratio: 3/2) { .crowd { grid-template-columns: repeat(30, minmax(0, 1fr)); } }
-/* The photos below the page about spoof detection: six kinds of copies, and everyone who was really there. */
-.kinds { display: grid; gap: clamp(1rem, 2.6vh, 2rem) clamp(1.2rem, 2vw, 2.4rem); }
-.kinds > [role=group] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(.8rem, 1.3vw, 1.6rem); }
-.kinds .people { display: grid; grid-template-columns: repeat(36, minmax(0, 1fr)); gap: .3rem; }
-.how canvas { flex: 1; min-height: 0; width: 100%; user-select: none; }
-@media (width < 1000px) { .how { grid-template-columns: minmax(0, 1fr); } .how .show { order: -1; position: sticky; top: var(--barh); z-index: 5; background: var(--paper); } .how .show > div { position: static; height: 46dvh; } .how .room { min-height: 60dvh; } }
-
-/* A picture made of signs and digits. It fills the box around it, and `art/plate.ts` gives its parts their places. What it shows stands in `.spot`, and the field goes on around that to every edge. */
-.numbers { --r: 0; --x: 50%; --y: 50%; position: absolute; inset: 0; overflow: hidden; border-radius: inherit; forced-color-adjust: none; }
-.spot { position: absolute; inset: 9% 5% 5%; }
-.numbers canvas { position: absolute; opacity: 0; }
-.numbers[data-ready] canvas { opacity: 1; }
-.numbers.alone .h.r { visibility: hidden; }
-/* Over the full page, behind everything else. What it shows stands in the space that the words leave free. */
-.field { position: fixed; z-index: -1; }
-.field .spot { --words: calc((100% - 2 * var(--gutter) - var(--col)) * .46); top: calc(var(--barh) + 1.6vh); right: var(--gutter); bottom: 4.6rem; left: calc(var(--gutter) + var(--words) + var(--col)); }
-/* The photo behind its digits, seen through a round lens. */
-.lens { position: absolute; left: var(--left); top: var(--top); width: var(--width); height: var(--height); object-fit: cover; object-position: 50% 10%; opacity: min(1, var(--r) * 3); clip-path: circle(calc(var(--r) * 21%) at var(--x) var(--y)); pointer-events: none; }
-
-/* Without the picture, or without seeing through anything, for whoever asks their computer for that. */
-@media (forced-colors: active) { .field { display: none; } }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { dialog.again::backdrop { background: #fff; } [data-mode='dark'] dialog.again::backdrop { background: #0d0e10; } .glass { background: var(--paper); backdrop-filter: none !important; } :root:has(.field) .topbar { background: var(--paper); box-shadow: 0 1px var(--line); } :root:has(.field) .topbar::after { content: none; } }
-
-@media (width < 1000px) { .two { grid-template-columns: minmax(0, 1fr); } .side { display: none; } .room { min-height: 0; } }
-@media (width < 700px) { .roomy { grid-template-columns: minmax(0, 1fr); } }
+@media (width < 1000px) { .two { grid-template-columns: minmax(0, 1fr); } .side, .still { display: none; } .spot.full { display: none; } .room { min-height: 0; } }
 
 /*
- * The two faces on the check pages. `--u` is one unit of the logo's 120-unit grid. What's between a photo and its profile is made of signs, drawn by `ui/Half.tsx`.
- * The ground has the shape of the face too, so what's yellow between the faces is the bishop.
+ * The check pages. The lines run from one edge of the window to the other, and the photos are mounted on them. `--u` is one unit of the logo's 120-unit grid.
+ * Between two photos the lines are calm until there's an answer. When it's one person, they part and the bishop rises there.
  */
-.half { --shape: var(--face-l); --w: calc(60 * var(--u)); --h: calc(108 * var(--u)); position: absolute; top: 0; bottom: 0; width: calc(50% + .5px); isolation: isolate; }
-.half.l { left: 0; }
-.half.r { --shape: var(--face-r); right: 0; }
-.half::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--paper); mask: linear-gradient(#000, #000) 0 0 / calc(100% - var(--w) + 1px) 100% no-repeat, linear-gradient(#000, #000) 100% 0 / var(--w) calc(100% - var(--h) + 1px) no-repeat, var(--shape) 100% 100% / var(--w) var(--h) no-repeat; }
-.half.r::before { mask-position: 100% 0, 0 0, 0 100%; }
-.strip { position: absolute; bottom: 0; width: var(--w); height: var(--h); pointer-events: none; forced-color-adjust: none; }
-.strip > canvas { position: absolute; bottom: 0; }
-.half.l > .strip, .half.l > .strip > canvas { right: 0; }
-.half.r > .strip, .half.r > .strip > canvas { left: 0; }
-
-/* Two photos: how far apart the faces stand is how unlike the photos are. */
-.pair-box { container-type: inline-size; }
-.pair { --u: clamp(3px, round(down, .44vh, .25px), 6.5px); --ph: calc(84 * var(--u)); --pw: calc(var(--ph) * .79); --in: calc(27 * var(--u)); --half: calc(var(--pw) + var(--in) + var(--gutter)); --near: .5;
-  --most: max(0px, min(340px, 100cqw - 2 * var(--half))); --gap: calc((1 - var(--near)) * var(--most)); position: relative; height: calc(108 * var(--u)); }
-.pair.look { background: linear-gradient(var(--marker), var(--marker)) 50% 0 / calc(var(--gap) + 80 * var(--u)) 100% no-repeat; }
-.pair .half { width: calc(50% - var(--gap) / 2 + .5px); }
-.pair .half > :not(.strip) { position: absolute; top: calc(5 * var(--u)); width: var(--pw); }
-.pair .half.l > :not(.strip) { right: var(--in); }
-.pair .half.r > :not(.strip) { left: var(--in); }
+.mounted { border-radius: var(--radius-lg); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent), 0 0 0 6px var(--paper), 0 0 0 7px var(--edge); }
+/* Two photos. */
+.pair { --u: clamp(2.5px, round(down, min(.445vh, .33vw), .25px), 6.5px); --ph: calc(84 * var(--u)); --pw: calc(var(--ph) * .79); --in: calc(46 * var(--u)); position: relative; height: calc(107 * var(--u)); }
+.pair > .spot { --foot: 10; --soft: 13; left: 50%; top: calc(-6 * var(--u)); height: calc(107 * var(--u)); } /* Small enough for the whole bishop. */
+.pair .half { position: absolute; top: calc(11 * var(--u)); width: var(--pw); }
+.pair .half.l { right: calc(50% + var(--in)); }
+.pair .half.r { left: calc(50% + var(--in)); }
 .pair .slot { height: var(--ph); }
-/* Under the photos, the buttons keep to the outside, clear of the faces. */
-.pair .half.r figcaption > div { justify-content: flex-end; }
-.between { position: absolute; left: 50%; top: calc(33 * var(--u)); translate: -50% -50%; display: grid; justify-items: center; gap: .6rem; text-align: center; }
-.pair.look .between { top: calc(32 * var(--u)); gap: .3rem; width: max-content; max-width: calc(var(--gap) + 40 * var(--u)); }
-/* The next step for an unclear answer stands in the foot of the bishop, where it's wide again. */
-.pair .foot { position: absolute; left: 50%; top: calc(94 * var(--u)); translate: -50% -50%; animation: fade calc(.3s * var(--pace)) ease-out backwards; }
+.pair figcaption { --clear: 34px; margin-top: .9rem; }
+.between { --clear: 30px; --firm: 16px; position: absolute; left: 50%; top: calc(34 * var(--u)); translate: -50% -50%; display: grid; justify-items: center; gap: .6rem; text-align: center; }
+.between output { font-size: clamp(1.4rem, calc(11.6 * var(--u)), 4rem); font-weight: 480; line-height: 1; letter-spacing: -.07em; }
+/* The example stands where the foot of the bishop will be, where there's room again. */
+.pair .foot { --clear: 24px; --firm: 14px; position: absolute; left: 50%; top: calc(91.5 * var(--u)); translate: -50% -50%; animation: fade calc(.3s * var(--pace)) ease-out backwards; }
 .next { margin-top: 1.75rem; }
+/* An unclear answer has one line more, and the first button should still be in sight. */
+.pair.look + .wrap { padding-top: 1rem; } .pair.look + .wrap .next { margin-top: 1.1rem; }
 /* On a low screen the sign goes beside the answer, so the buttons still fit. */
 @media (height < 860px) {
+  .pair + .wrap { padding-top: 2.1rem; }
   .next { margin-top: 1rem; }
   .beside > :first-child:not(div) { display: inline-grid; margin: 0 .9rem 0 0; vertical-align: middle; }
   .beside > :first-child:not(div) + div, .beside > :first-child:not(div) + div h2 { display: inline; vertical-align: middle; }
   .beside p { margin-top: .4rem; }
 }
-.between output { font-size: clamp(1.4rem, calc(12 * var(--u)), 4rem); font-weight: 420; line-height: 1; letter-spacing: -.07em; }
-
 /*
- * One photo: a face holds what's being checked, and looks at the answer. On every page the box starts right below the name and is just as big,
+ * One photo: the lines run on from it to the answer. On every page the photo starts right below the name and is just as big,
  * and the answer starts level with it and ends at the edge of the page.
  */
-.facing { --u: clamp(3.5px, round(down, .54vh, .25px), 7px); --box: max(20rem, calc(70 * var(--u))); display: grid; grid-template-columns: calc(var(--gutter) + var(--box) + 36 * var(--u)) minmax(0, 1fr); align-items: start; }
-/* For two photos, or a wide picture that has to be seen in detail. The box opens at once, and the face moves out of its way. */
-.facing.roomy { --box: max(30rem, calc(118 * var(--u))); transition: grid-template-columns calc(.35s * var(--pace)) var(--ease); }
-.two-up { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-.facing > .holds { position: sticky; top: calc(var(--barh) + 1rem); min-height: calc(108 * var(--u)); display: flex; } /* It stays beside a long answer. */
-.facing .half { position: relative; width: 100%; padding: calc(5 * var(--u)) calc(36 * var(--u)) calc(5 * var(--u)) var(--gutter); }
-.facing .half > :not(.strip) { position: relative; width: var(--box); }
+.facing { --u: clamp(3.25px, round(down, min(.53vh, .4vw), .25px), 7px); --box: max(19rem, calc(70 * var(--u))); position: relative; display: grid; grid-template-columns: calc(var(--gutter) + var(--box) + 47 * var(--u)) minmax(0, 1fr); align-items: start; }
+.facing > .holds > .spot { left: calc(100% - 23.5 * var(--u)); top: calc(-9 * var(--u)); height: calc(120 * var(--u)); }
+/* For two photos, or a wide picture that has to be seen in detail. The box opens at once. */
+.facing.roomy { --box: max(30rem, calc(112 * var(--u))); }
+.two-up { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+.facing > .holds { position: relative; min-height: calc(108 * var(--u)); padding: calc(6 * var(--u)) calc(47 * var(--u)) calc(6 * var(--u)) var(--gutter); }
+.facing .half { position: sticky; top: calc(var(--barh) + 1rem); width: var(--box); } /* It stays beside a long answer. */
 .facing .slot { height: calc(84 * var(--u)); }
-.answer { --gap: clamp(2.5rem, 4vw, 5.5rem); container-type: inline-size; justify-self: end; width: 100%; max-width: calc(50rem + var(--gap) + var(--gutter)); padding: calc(5 * var(--u)) var(--gutter) 6rem var(--gap); }
-@media (width < 900px) { .facing { grid-template-columns: minmax(0, 1fr); } .facing > .holds { position: relative; top: 0; } .facing .half { padding-inline: var(--gutter); } .facing .half > :not(.strip) { width: 100%; } .strip { display: none; } .answer { padding: 2rem var(--gutter) 5rem; } .pair { --u: 1.6px; height: auto; } }
+.facing figcaption { --clear: 40px; margin-top: .9rem; }
+.answer { --clear: clamp(36px, 4.4vw, 90px); --gap: clamp(2rem, 3.4vw, 4.6rem); container-type: inline-size; width: 100%; max-width: calc(54rem + var(--gap) + var(--gutter)); padding: calc(6 * var(--u)) var(--gutter) 6rem var(--gap); }
+@media (width < 900px) { .facing { grid-template-columns: minmax(0, 1fr); } .facing > .holds { min-height: 0; padding-inline: var(--gutter); } .facing .half { position: static; width: 100%; } .answer { padding: 2rem var(--gutter) 5rem; } }
+@media (width < 760px) { .pair { --u: 1.9px; } .pair > .spot, .facing > .holds > .spot { display: none; } .pair .half { position: static; width: auto; } .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; height: auto; padding-inline: var(--gutter); } .between, .pair .foot { position: static; translate: none; grid-column: 1 / -1; justify-self: center; } .pair .slot { height: 60vw; } }
 
 /*
- * The full face check: four steps from left to right, with the field of signs behind the photos. `features/full/Way.tsx` draws it. The photos get the height the screen has left, so all of it shows without scrolling.
+ * The full face check: four steps from left to right, with one line that runs behind the photos. `features/full/Way.tsx` draws it. The photos get the height the screen has left, so all of it shows without scrolling.
  * The words come first in the page, so whoever listens to it hears what a picture belongs to.
  */
 .full-page { --high: clamp(11.5rem, calc(100dvh - var(--barh) - 38.4rem), 25rem); --between: clamp(1.4rem, 2.6vw, 3.6rem); padding-top: .4rem; }
 .full-page > .head-room { scroll-margin-top: calc(var(--barh) + .8rem); }
 .way { position: relative; margin-top: 1.5rem; }
-.way-field { position: absolute; top: 0; left: calc(var(--gutter) * -.5); width: calc(100% + var(--gutter)); height: calc(var(--high) + 3rem); forced-color-adjust: none; }
+/* Two fine lines side by side: a broad one, with paper down its middle. It's drawn in one go when the page opens. */
+.way-line { position: absolute; top: 0; left: calc(-1 * var(--gutter)); width: calc(100% + 2 * var(--gutter)); height: calc(var(--high) + 3rem); overflow: visible; pointer-events: none; fill: none; stroke-linejoin: round; stroke-width: 5; stroke-dasharray: 1; animation: drawn calc(1.6s * var(--pace)) cubic-bezier(.4, .1, .3, 1) both; }
+.way-line > path + path { stroke: var(--paper); stroke-width: 2.2; }
+.way-line stop { transition: stop-color .5s calc(var(--late) * .28s); }
 .steps { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr); gap: 1rem var(--between); }
 .steps > li { display: grid; grid-template-rows: subgrid; grid-row: span 2; min-width: 0; }
 .view { order: -1; display: grid; place-items: center; height: var(--high); margin-block: 1.5rem; }
-.view.twice { grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 1fr); }
-.steps > :last-child .view.twice { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.1rem, 2vw, 2.4rem); }
-.goes { margin-inline: .5rem; }
+.view.twice { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(1.1rem, 2vw, 2.4rem); }
+.steps > :last-child .view.twice { --gap: clamp(2.3rem, 3.7vw, 4.6rem); position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 .holds-one { position: relative; container-type: size; display: grid; place-items: center start; width: 100%; height: 100%; min-width: 0; }
-.pic { position: relative; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); border-radius: 1rem; background: var(--tint); }
+.pic { position: relative; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); border-radius: var(--radius-lg); background: var(--tint); }
 .pic.fills { --shape: .8 !important; }
 .steps > :last-child .pic.fills, .steps > :first-child .pic.fills { width: 100%; height: min(100cqh, 100cqw * 1.45); aspect-ratio: auto; }
-.waits { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 1rem; background: color-mix(in srgb, var(--paper) 78%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
-/* The two photos stop where the bishop stands. */
-.stands { --piece-ink: var(--strong); position: absolute; bottom: 0; left: 50%; height: 48%; translate: -50% 0; overflow: visible; pointer-events: none; fill: var(--piece-ink); stroke: var(--paper); stroke-width: 15; stroke-linejoin: round; paint-order: stroke; }
+.waits { display: grid; place-items: center; width: 100%; height: 100%; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--paper) 78%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+/* The bishop stands on the line, in the space between the two photos. */
+.view > .stands { --piece-ink: var(--strong); position: absolute; bottom: 24%; left: 50%; width: calc(var(--gap) - .7rem); translate: -50% 3px; overflow: visible; pointer-events: none; fill: var(--piece-ink); stroke: var(--paper); stroke-width: 12; stroke-linejoin: round; paint-order: stroke; }
 .view.yes .stands { --piece-ink: var(--yes); } .view.no .stands { --piece-ink: var(--no); } .view.look .stands { --piece-ink: var(--marker); }
-@media (width < 1000px) { .steps { grid-template-columns: minmax(0, 1fr); } .way-field { display: none; } }
+@media (width < 1000px) { .steps { grid-template-columns: minmax(0, 1fr); } .way-line { display: none; } }
 
 /*
- * Motion. It follows the mark: two halves meet. Three rules keep it out of the way: nothing waits for an animation to finish,
+ * Motion. Lines swell, thin out and run on, and nothing else does. Three rules keep it out of the way: nothing waits for an animation to finish,
  * a score never counts up (a half-counted score is a wrong one), and everything still reads right when it's turned off.
  * `--pace` sets the speed of it all: 1.5 is slower, 0.7 is quicker.
  */
 :root { --pace: 1; --ease: cubic-bezier(.2, .75, .2, 1); --spring: cubic-bezier(.3, 1.5, .5, 1); }
-@keyframes slide { from { transform: translateX(-100%) } to { transform: translateX(300%) } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px) } }
 @keyframes lift { from { opacity: 0; translate: 0 18px } }
 @keyframes fade { from { opacity: 0 } }
 @keyframes pop { from { opacity: 0; scale: 0 } }
 @keyframes wipe { from { clip-path: inset(-9px 100% -9px -9px) } to { clip-path: inset(-9px) } }
 @keyframes up { from { clip-path: inset(100% 0 0) } to { clip-path: inset(0) } }
-@keyframes count { 0%, 100% { opacity: .16 } 45% { opacity: 1 } }
-@keyframes meet { from { translate: var(--from) 0 } }
 @keyframes nod { 50% { translate: 0 5px } }
 @keyframes aside { from { transform: translateX(100%) } }
 @keyframes drop { from { transform: translateY(-2rem); opacity: 0 } }
 
-.working { animation: slide 1.4s ease-in-out infinite; }
 /* A loading bar shows only when the wait is long enough to notice, so a quick page doesn't flicker. */
 .late { animation: fade .2s .5s backwards; }
 .rise { animation: rise calc(.4s * var(--pace)) var(--ease) backwards; }
@@ -351,37 +401,40 @@ details[open] > summary::after { rotate: -180deg; }
 .wipe { animation: wipe calc(.3s * var(--pace)) var(--ease) backwards; }
 .up { animation: up calc(.3s * var(--pace)) var(--ease) backwards; }
 /* The outline around a face fills up until the photo is taken. */
-.look { stroke-dasharray: 1; animation: look linear both; }
-@keyframes look { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.drawn { stroke-dasharray: 1; animation: drawn linear both; }
+@keyframes drawn { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-/* An engine at work: a picture turning into its digits, drawn by `ui/Reading.tsx`. */
-.reading { position: absolute; inset: 0; overflow: hidden; pointer-events: none; forced-color-adjust: none; transition: opacity calc(.3s * var(--pace)); animation: fade calc(.25s * var(--pace)) ease-out backwards; }
-.reading canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* An engine at work: a wave of the ribbon runs along a flat line, for as long as it takes. */
+.working { position: relative; height: .8rem; background: linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat; }
+.working::before { content: ''; position: absolute; inset: 0; background: var(--strong); mask: linear-gradient(90deg, transparent, #000 40% 60%, transparent) 0 0 / 40% 100% no-repeat, var(--braid) 0 50% / auto 100% repeat-x; mask-composite: intersect; animation: runs 1.5s ease-in-out infinite; }
+@keyframes runs { from { mask-position: -70% 0, 0 50% } to { mask-position: 170% 0, 0 50% } }
+/* A fine double line passes over a photo, towards the answer. The photo stays as it is. See `ui/Reading.tsx`. */
+.reading { position: absolute; inset: 0; overflow: hidden; pointer-events: none; forced-color-adjust: none; transition: opacity calc(.3s * var(--pace)); }
 .reading.over { opacity: 0; }
-.at-work rect { animation: count 1.35s ease-in-out infinite backwards; }
-/* A greeting whose letters are still digits. See `ui/Settle.tsx`. */
-.settle > [data-digit] { position: relative; color: transparent; }
-.settle > [data-digit]::after { content: attr(data-digit); position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-num); font-size: .74em; font-weight: 500; letter-spacing: 0; color: var(--yes); }
-.settle > [data-digit]:nth-child(3n)::after { color: var(--no); }
+.reading > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.reading > .line { position: absolute; inset: 0; transform: translateX(-102%); background: linear-gradient(90deg, var(--paper) 1.5px, var(--strong) 1.5px 3.5px, var(--paper) 3.5px 4.5px, var(--strong) 4.5px 5.5px, var(--paper) 5.5px) 100% 0 / 7px 100% no-repeat; animation: pass 2.6s cubic-bezier(.45, .1, .55, .9) infinite; }
+.reading.back > .line { animation-direction: reverse; }
+@keyframes pass { from { transform: translateX(-100%) } to { transform: translateX(8px) } }
+/* The small version, for a heading or a row: five lines that swell one after another. It stands where the sign of the result will be. */
+.at-work path { animation: swell 1.4s ease-in-out infinite backwards; }
+@keyframes swell { 0%, 100% { stroke-width: 1 } 45% { stroke-width: 3.6 } }
+/* Words that get engraved: fine lines that swell until the letters are full. See `ui/Engraved.tsx`. */
+.engraved { --thick: calc(var(--much) * .05em); color: transparent; background: repeating-linear-gradient(var(--ink) 0 var(--thick), transparent calc(var(--thick) + .6px) calc(.1em - var(--thick) - .6px), var(--ink) calc(.1em - var(--thick)) .1em); background-clip: text; animation: words calc(.95s * var(--pace)) calc(var(--wait, 0s) * var(--pace)) cubic-bezier(.3, 0, .3, 1) both; }
+@keyframes words { from { --much: 0; opacity: 0 } 25% { opacity: 1 } to { --much: 1.02 } }
+/* The ring around the sign of an answer is drawn in one go. */
+.rosette { position: absolute; inset: -24%; fill: none; stroke: currentColor; stroke-width: 1.15; stroke-dasharray: 1; animation: drawn .5s var(--ease) both; }
 /* One after another, for a short list. */
 .cascade > * { animation: rise calc(.3s * var(--pace)) var(--ease) backwards; animation-delay: calc(var(--n, 6) * 30ms * var(--pace)); }
 .cascade > :nth-child(1) { --n: 0; } .cascade > :nth-child(2) { --n: 1; } .cascade > :nth-child(3) { --n: 2; } .cascade > :nth-child(4) { --n: 3; } .cascade > :nth-child(5) { --n: 4; } .cascade > :nth-child(6) { --n: 5; }
 
-/* The opening, after signing in: one face is already there and the other arrives, once the words of the page before have mostly gone. For a moment there's nothing but the picture. */
-.arrive .numbers .h.r { --from: 100%; animation: meet calc(1.05s * var(--pace)) calc(.22s * var(--pace)) var(--ease) backwards; }
-/* The words wait until the two have met: their box comes, the headline letter by letter, and then the rest. A click or a key skips to the end. */
-.arrive { --wait: 1.2s; }
-.arrive .open .glass { animation: lift calc(.6s * var(--pace)) calc(var(--wait) * var(--pace)) var(--ease) backwards; }
-.spell > span { position: relative; animation: spell calc(.5s * var(--pace)) calc((var(--wait, 0s) + var(--i) * 20ms) * var(--pace)) var(--ease) backwards; }
-@keyframes spell { from { top: .4em; opacity: 0 } }
-.arrive .open .glass > :not(h1) { animation: lift calc(.6s * var(--pace)) calc((var(--wait) + .3s + var(--n, 0s)) * var(--pace)) var(--ease) backwards; }
-.arrive .open .glass > :nth-child(3) { --n: .1s; }
-.arrive .open .glass > :nth-child(4) { --n: .2s; }
-.arrive .side nav, .arrive .still { animation: fade calc(.6s * var(--pace)) calc((var(--wait) + .6s) * var(--pace)) backwards; }
-.arrive .down svg { animation: nod 1.4s 2.6s ease-in-out; }
+/* The opening, after signing in: the bishop rises where the lines have parted, once the words of the page before have mostly gone. The new words wait until it stands. A click or a key skips to the end. */
+.arrive { --wait: 1.3s; }
+:root[data-still] .arrive { --wait: .35s; }
+.arrive .open > div > :not(h1) { animation: lift calc(.6s * var(--pace)) calc((var(--wait) + .3s + var(--n, 0s)) * var(--pace)) var(--ease) backwards; }
+.arrive .open > div > :nth-child(3) { --n: .1s; }
+.arrive .open > div > :nth-child(4) { --n: .2s; }
+.arrive .groups, .arrive .still { animation: fade calc(.6s * var(--pace)) calc((var(--wait) + .6s) * var(--pace)) backwards; }
 
-/* The faces move once, when the answer is known. Moving earlier would promise a match. */
-.pair .half { transition: width calc(.6s * var(--pace)) var(--ease); }
 .between > * { animation: fade calc(.3s * var(--pace)) ease-out backwards; }
 dialog[open] { animation: rise calc(.3s * var(--pace)) var(--ease); }
 dialog[open].aside { animation-name: aside; }
@@ -389,7 +442,7 @@ dialog[open].sheet { animation-name: drop; }
 dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 
 /* A closed window fades out with the dimmed page behind it. See `fadeOut` in `lib/motion.ts`. */
-.leaving { position: fixed; inset: 0; z-index: 60; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: hidden; pointer-events: none; background: rgb(16 17 19 / .5); animation: leave calc(.22s * var(--pace)) ease-in-out forwards; }
+.leaving { position: fixed; inset: 0; z-index: 60; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: hidden; pointer-events: none; background: rgb(34 21 51 / .46); animation: leave calc(.22s * var(--pace)) ease-in-out forwards; }
 .leaving * { animation: none !important; transition: none !important; }
 /* The cover lifts, and the page is there again. */
 .leaving:has(> .again) { background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(30px); animation-duration: calc(.5s * var(--pace)); }
@@ -397,10 +450,10 @@ dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 
 /*
  * The assistant. Its panel floats over the page and goes to the other side when it's in the way. Its pointer, the ring and the note are over everything on the page, but under a window.
- * Blue alone means "yes" on this site, so the ring and the pointer go from blue to orange, like the two faces.
+ * Violet alone means "yes" on this site, so the ring is the rim of the loupe, and the pointer has all the inks.
  */
 .bishop { flex: none; width: auto; fill: url(#mesh); }
-.talk { --off: 1.25rem; position: fixed; z-index: 35; bottom: var(--off); left: calc(100% - 24.5rem - var(--off)); width: 24.5rem; max-height: min(38rem, calc(100dvh - var(--barh) - 2 * var(--off))); display: flex; flex-direction: column; border-radius: 1.5rem; opacity: 0; visibility: hidden; translate: 0 14px; transition: left calc(.42s * var(--pace)) var(--ease), opacity .14s, translate .14s, visibility 0s .14s; }
+.talk { --off: 1.25rem; position: fixed; z-index: 35; bottom: var(--off); left: calc(100% - 24.5rem - var(--off)); width: 24.5rem; max-height: min(38rem, calc(100dvh - var(--barh) - 2 * var(--off))); display: flex; flex-direction: column; border-radius: var(--radius-3xl); opacity: 0; visibility: hidden; translate: 0 14px; transition: left calc(.42s * var(--pace)) var(--ease), opacity .14s, translate .14s, visibility 0s .14s; }
 .talk[data-open] { opacity: 1; visibility: visible; translate: none; transition: left calc(.42s * var(--pace)) var(--ease), opacity calc(.3s * var(--pace)), translate calc(.4s * var(--pace)) var(--ease); }
 .talk[data-side='left'] { left: var(--off); }
 .talk-log { display: grid; align-content: start; gap: 1.6rem; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .6rem 1.25rem 1.1rem; scrollbar-width: thin; }
@@ -408,72 +461,83 @@ dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 .hand, .aim, .aside-note { position: fixed; top: 0; left: 0; opacity: 0; }
 .hand { z-index: 38; width: 0; height: 0; pointer-events: none; transition: opacity .2s; }
 .hand > svg { position: absolute; top: -2px; left: -2px; width: 1.55rem; overflow: visible; fill: url(#mesh); stroke: var(--paper); stroke-width: 1.6; paint-order: stroke; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .3)); transform-origin: 2px 2px; transition: scale .14s; }
-.hand > b { position: absolute; top: 1.5rem; left: 1.05rem; padding: .22rem .6rem .28rem; border-radius: .3rem .8rem .8rem .8rem; background: var(--strong); color: var(--ground); font-size: .85rem; line-height: 1.2; transition: opacity .12s; }
+.hand > b { position: absolute; top: 1.5rem; left: 1.05rem; padding: .22rem .6rem .28rem; border-radius: var(--radius-xl); background: var(--strong); color: var(--ground); font-size: .85rem; line-height: 1.2; transition: opacity .12s; }
 .hand[data-on], .aim[data-on], .aside-note[data-on] { opacity: 1; }
 .hand[data-with] > b { opacity: 0; }
 .hand[data-with][data-x='left'] > svg { scale: -1 1; }
 .hand[data-with][data-way='up'] > svg { scale: 1 -1; }
 .hand[data-with][data-x='left'][data-way='up'] > svg { scale: -1 -1; }
 .hand[data-press] > svg { scale: .82; }
-.hand::before { content: ''; position: absolute; top: -1.1rem; left: -1.1rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 2px solid var(--no); opacity: 0; }
+.hand::before { content: ''; position: absolute; top: -1.1rem; left: -1.1rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1.5px solid var(--strong); opacity: 0; }
 .hand[data-press]::before { animation: ripple calc(.4s * var(--pace)) ease-out; }
 @keyframes ripple { from { opacity: .9; scale: .3 } to { opacity: 0; scale: 1.25 } }
-/* The line is a frame cut out of the colors, and the glow is the same frame again, out of focus. */
+/* Two lines, the outer one stronger, like the rim of the loupe. */
 .aim { z-index: 34; pointer-events: none; scale: 1.035; transition: opacity .16s, scale calc(.4s * var(--pace)) var(--ease); }
 .aim[data-on] { scale: 1; transition: opacity .25s, scale calc(.4s * var(--pace)) var(--ease); }
-.aim::before, .aim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2.5px; background: linear-gradient(100deg, var(--yes) 12%, #a35fc4 46%, var(--no) 82%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.aim::before { inset: -5px; padding: 9px; border-radius: calc(var(--round, 14px) + 5px); opacity: .34; filter: blur(7px); }
-.aside-note { z-index: 37; width: max-content; min-width: 13rem; max-width: 19rem; padding: .95rem .7rem .7rem 1.15rem; border-radius: 1.1rem; visibility: hidden; transition: opacity .12s, visibility 0s .12s; }
+.aim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 3.5px var(--strong), 0 0 0 6px var(--paper), 0 0 0 7px var(--strong), 0 .6rem 1.6rem -.4rem rgb(24 10 44 / .5); }
+.aside-note { z-index: 37; width: max-content; min-width: 13rem; max-width: 19rem; padding: .95rem .7rem .7rem 1.15rem; border-radius: var(--radius-3xl); visibility: hidden; transition: opacity .12s, visibility 0s .12s; }
 .aside-note > p { padding-right: .45rem; }
 .aside-note > div { justify-content: flex-end; }
 .aside-note[data-on] { visibility: visible; transition: none; animation: pop calc(.26s * var(--pace)) var(--ease); }
 #content { transition: padding-bottom calc(.35s * var(--pace)) var(--ease); }
 /* On the start page it stays clear of the bar and the pause button at the bottom. */
-:root:has(.still) .talk { bottom: 5.1rem; max-height: min(38rem, calc(100dvh - var(--barh) - 6.2rem)); }
-:root[data-whole] .talk[data-open] { view-transition-name: talk; }
-:root[data-whole] .hand[data-on] { view-transition-name: hand; }
+@media (width >= 1000px) { :root:has(.still) .talk { bottom: 5.1rem; max-height: min(38rem, calc(100dvh - var(--barh) - 6.2rem)); } }
+:root[data-change] .talk[data-open] { view-transition-name: talk; }
+:root[data-change] .hand[data-on] { view-transition-name: hand; }
 @media print { .talk, .hand, .aim, .aside-note { display: none; } }
 
 /*
- * The tour. A soft veil lies over the page, with a round opening for what it's about, and none of it is in the way of the page itself. `features/tour/guide.ts` draws the veil and moves the bishop and the note.
+ * The tour. A veil of fine lines lies over the page, with a round opening for what it's about, and none of it is in the way of the page itself. `features/tour/guide.ts` draws the veil and moves the bishop and the note.
  */
 .tour { position: fixed; z-index: 39; inset: 0; pointer-events: none; }
 .tour > canvas { position: absolute; top: 0; left: 0; }
-.tour-tile { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; box-shadow: 0 .6rem 1.6rem -.5rem rgb(0 0 0 / .5), 0 0 0 1px var(--line); }
+.tour-tile { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: var(--radius-xl); box-shadow: 0 0 0 1px var(--edge); }
 .tour-tile > svg { height: 1.7rem; }
 .tour-piece { position: absolute; top: 0; left: 0; opacity: 0; transition: opacity .18s; }
 .tour-piece[data-on] { opacity: 1; }
-.tour-note { position: absolute; top: 0; left: 0; width: min(24rem, 100vw - 2rem); padding: 1.3rem 1.5rem 1.35rem; border-radius: 1.4rem; opacity: 0; visibility: hidden; pointer-events: auto; transition: opacity .13s, visibility 0s .13s; }
+.tour-note { position: absolute; top: 0; left: 0; width: min(24rem, 100vw - 2rem); padding: 1.3rem 1.5rem 1.35rem; border-radius: var(--radius-3xl); opacity: 0; visibility: hidden; pointer-events: auto; transition: opacity .13s, visibility 0s .13s; }
 .tour-note[data-on='in'] { opacity: 1; visibility: visible; transition: none; animation: rise calc(.32s * var(--pace)) var(--ease); }
-/* How far along it is: blue into orange, like everything that shows the way. */
-.tour-way { height: 4px; margin: 1.1rem 0 1rem; border-radius: 9px; background: var(--line); }
-.tour-way > i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--yes) 12%, #a35fc4 50%, var(--no) 88%); transition: clip-path calc(.45s * var(--pace)) var(--ease); }
+/* How far along it is, in all the inks. */
+.tour-way { height: .7rem; margin: .9rem 0 .8rem; background: linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat; }
+.tour-way > i { display: block; height: 100%; background: var(--rainbow); mask: var(--braid) 0 50% / auto 100% repeat-x; transition: clip-path calc(.45s * var(--pace)) var(--ease); }
 /* The offer on the start page stands at the right, over the picture, and the bishop lies on its corner. */
-.offer { position: relative; width: min(27rem, 100%); margin: auto 0 1.2rem auto; animation: rise calc(.5s * var(--pace)) var(--ease) backwards; }
+.offer { position: relative; width: min(27rem, 100%); margin: auto 0 1.4rem auto; animation: rise calc(.5s * var(--pace)) var(--ease) backwards; }
 .offer .tour-tile { position: absolute; z-index: 1; top: -1.5rem; left: -1.5rem; }
-.tour-chip { position: absolute; bottom: 1.2rem; left: max(var(--gutter), 5rem); display: flex; align-items: center; padding: .35rem .5rem .35rem .35rem; border-radius: 99rem; pointer-events: auto; }
+.tour-chip { position: absolute; bottom: 1.2rem; left: max(var(--gutter), 5rem); display: flex; align-items: center; padding: .35rem .5rem .35rem .35rem; border-radius: var(--radius-3xl); pointer-events: auto; }
 .tour-chip .tour-tile { box-shadow: 0 0 0 1px var(--line); }
 @media print { .tour { display: none; } }
 @media (forced-colors: active) { .tour > canvas { display: none; } .tour-note, .tour-chip { border: 1px solid; } }
 
-/* From one page to the next, one blends into the other, and what `lib/motion.ts` names moves to its new place. Within a page, only what's named takes part. */
-:root { --blend: .2s; }
+/*
+ * From one page to the next. Only the old page is a picture, and it gives way to the new one, which is there from the start. `lib/motion.ts` names the parts that move to a new place, and says in `data-change` how the page goes:
+ * `ring`, the lines close in a ring that goes out over the page; `lamp`, for light and dark; `slow` and `quick`, it fades. Within a page, only what's named takes part.
+ */
 :root[data-turning], :root[data-turning] *, :root[data-turning] *::before, :root[data-turning] *::after { transition: none !important; }
-:root[data-whole='slow'] { --blend: .45s; }
 :root:not([data-whole]) { view-transition-name: none; }
+.veil { position: fixed; inset: 0; z-index: 70; width: 100vw; height: 100dvh; pointer-events: none; view-transition-name: veil; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: calc(.25s * var(--pace)); animation-timing-function: var(--ease); }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: calc(var(--blend) * var(--pace)); animation-timing-function: ease-in-out; }
+::view-transition-old(root) { animation-duration: calc(.2s * var(--pace)); animation-timing-function: ease-in-out; mix-blend-mode: normal; }
+:root[data-change='slow']::view-transition-old(root) { animation-duration: calc(.45s * var(--pace)); }
+:root[data-change='ring']::view-transition-old(root) { animation: none; mask: radial-gradient(circle at var(--at), transparent calc(var(--reach) - 1px), #000 var(--reach)); }
+:root[data-change='ring']::view-transition-group(veil), :root[data-change='ring']::view-transition-new(veil) { animation: none; }
+:root[data-change='ring']::view-transition-group(heading), :root[data-change='ring']::view-transition-group(icon) { z-index: 1; animation-delay: var(--ride); animation-duration: var(--rides); animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+:root[data-change='ring']::view-transition-old(heading), :root[data-change='ring']::view-transition-new(heading), :root[data-change='ring']::view-transition-old(icon), :root[data-change='ring']::view-transition-new(icon) { animation-delay: var(--ride); animation-duration: var(--rides); }
+/* The lamp: its light has a wide, soft edge, and that glows a little. */
+:root[data-change='lamp'][data-mode='dark']::view-transition-old(root) { animation: none; mask: radial-gradient(circle at var(--at), transparent calc(var(--reach) - 420px), #000 var(--reach)); }
+:root[data-change='lamp'][data-mode='light']::view-transition-old(root) { animation: none; mask: radial-gradient(circle at var(--at), #000 calc(var(--reach) - 420px), transparent var(--reach)); }
+:root[data-change='lamp']::view-transition { background: radial-gradient(circle at var(--at), transparent calc(var(--reach) - 420px), rgb(128 72 224 / .34) calc(var(--reach) - 210px), transparent var(--reach)); }
 /* The greeting comes once the form has mostly gone, and is gone itself before the next page's words are there. */
 .greeting { view-transition-name: greeting; }
 ::view-transition-old(greeting) { animation-duration: calc(.15s * var(--pace)); animation-timing-function: ease-in; }
 ::view-transition-new(greeting) { animation-delay: calc(.14s * var(--pace)); }
 /* A window whose contents change grows or shrinks to fit them. */
-::view-transition-group(window) { overflow: clip; border-radius: 1.5rem; background: var(--paper); }
+::view-transition-group(window) { overflow: clip; border-radius: .42rem; background: var(--paper); }
 ::view-transition-old(window), ::view-transition-new(window) { height: 100%; object-fit: none; object-position: 50% 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
 }
+@media print { .picture, .loupe, .veil { display: none !important; } }
 /*
  * The result sheet: a page of A4, always on white and the same size inside whether it's in the window or on paper. `--mm` is a millimeter of that page.
  */
@@ -484,7 +548,7 @@ dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 .paper > header > span { gap: .5em; font-size: 1.55em; }
 .paper > header svg { height: 1.5em; }
 .paper > header p, .paper figcaption span, .paper small, .paper .facts dt, .paper > footer { color: var(--quiet); }
-.paper h1 { display: flex; align-items: center; gap: .32em; margin: .3em 0 .22em; font-size: 2.25em; font-weight: 500; line-height: 1.1; letter-spacing: -.035em; }
+.paper h1 { display: flex; align-items: center; gap: .32em; margin: .3em 0 .22em; font-family: var(--font-head); font-size: 2.2em; font-weight: 400; line-height: 1.1; }
 .paper h1 > :first-child:not(:last-child) { width: 1.05em; height: 1.05em; }
 .paper .example { padding: .55em .9em; border-radius: calc(1.6 * var(--mm)); background: var(--tint); font-weight: 600; }
 .paper .body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(8 * var(--mm)); align-items: start; }
@@ -510,12 +574,11 @@ dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 .paper .found dl img { width: calc(13 * var(--mm)); height: calc(16 * var(--mm)); border-radius: calc(1.2 * var(--mm)); object-fit: cover; }
 .paper .found dl.long > div { display: block; }
 .paper .found dl.long dd { text-align: left; font-size: 1.15em; }
-.paper .found dl.long dd small { font-size: .87em; font-weight: 400; }
 .paper small { display: block; font-size: .92em; }
 .paper .scale p { display: flex; align-items: baseline; justify-content: space-between; }
 .paper .scale output { font-size: 2.4em; line-height: 1; }
-.paper .scale > div { position: relative; height: calc(3 * var(--mm)); margin-top: .9em; border-radius: 9em; background: var(--line); }
-.paper .scale i { display: block; height: 100%; border-radius: 9em; background: var(--strong); }
+.paper .scale > div { position: relative; height: calc(3 * var(--mm)); margin-top: .9em; border-radius: 0; background: var(--line); }
+.paper .scale i { display: block; height: 100%; background: var(--strong); }
 .paper .scale u { position: absolute; inset: calc(-1 * var(--mm)) auto; width: calc(.8 * var(--mm)); translate: -50%; border-radius: 1em; background: var(--ink); box-shadow: 0 0 0 calc(.5 * var(--mm)) #fff; }
 .paper .facts { border-bottom: 1px solid var(--line); }
 .paper .facts > div { display: grid; grid-template-columns: calc(52 * var(--mm)) minmax(0, 1fr); padding: .5em 0; border-top: 1px solid var(--line); }

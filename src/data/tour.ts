@@ -46,13 +46,13 @@ export const says = {
   whole: [x('One photo, four checks', 'Satu foto, empat pemeriksaan'), x('Add the photo you want to check, and a second one to compare it with. For now, take the example: these people don’t exist, and nothing is sent.', 'Tambahkan foto yang ingin Anda periksa, dan foto kedua sebagai pembanding. Untuk sekarang, pakai contohnya: orang-orangnya rekaan, dan tidak ada yang dikirim.')],
   wholeStart: [x('It goes on by itself', 'Berjalan dengan sendirinya'), x('One step after the other, and it stops at the first one that doesn’t pass.', 'Langkah demi langkah, dan berhenti di langkah pertama yang tidak lolos.')],
   wholeStartAll: [x('It goes on by itself', 'Berjalan dengan sendirinya'), x('One step after the other, and each one gets what it needs from the ones before it.', 'Langkah demi langkah, dan setiap langkah menerima yang diperlukan dari langkah sebelumnya.')],
-  board: [x('Every step has its own answer', 'Setiap langkah punya jawabannya sendiri'), x('Blue passed, orange didn’t, and yellow needs a person to look.', 'Biru berarti lolos, oranye tidak, dan kuning perlu dilihat seseorang.')],
+  board: [x('Every step has its own answer', 'Setiap langkah punya jawabannya sendiri'), x('Violet passed, red didn’t, and yellow needs a person to look.', 'Ungu berarti lolos, merah tidak, dan kuning perlu dilihat seseorang.')],
   settings: [x('Set it up your way', 'Atur sesuai kebutuhan Anda'), x('Choose what each step gets to see, which engine it uses and how the quality is checked.', 'Pilih apa yang diterima setiap langkah, mesin yang dipakai, dan cara memeriksa kualitasnya.')],
 } satisfies Record<string, Said>
 
 /** Adding a file, by what kind it is. `two` is for a pair of photos. */
 export const files: Partial<Record<SampleKind | 'two', Said>> = {
-  photo: [x('Add a photo', 'Tambahkan foto'), x('Drop it anywhere on the page, paste it or choose it. For now, take the example: the person in it doesn’t exist, and nothing is sent.', 'Lepaskan di mana saja pada halaman, tempel, atau pilih fotonya. Untuk sekarang, pakai contohnya: orangnya rekaan, dan tidak ada yang dikirim.')],
+  photo: [x('Add a photo', 'Tambahkan foto'), x('Drop it anywhere on the page, paste it or choose it. For now, take the example: the person in it doesn’t exist, and nothing is sent.', 'Lepaskan di mana saja pada halaman, tempel, atau pilih fotonya. Untuk sekarang, pakai contohnya: hanya gambar rekaan, dan tidak ada yang dikirim.')],
   two: [x('Add two photos', 'Tambahkan dua foto'), x('Drop them anywhere on the page, paste them or choose them. For now, take the example: these people don’t exist, and nothing is sent.', 'Lepaskan di mana saja pada halaman, tempel, atau pilih fotonya. Untuk sekarang, pakai contohnya: orang-orangnya rekaan, dan tidak ada yang dikirim.')],
   audio: [x('Add a recording', 'Tambahkan rekaman'), x('Drop it anywhere on the page, paste it or choose it. For now, take the example: a sentence spoken by a computer, and nothing is sent.', 'Lepaskan di mana saja pada halaman, tempel, atau pilih rekamannya. Untuk sekarang, pakai contohnya: satu kalimat yang diucapkan komputer, dan tidak ada yang dikirim.')],
   document: [x('Add a scan', 'Tambahkan hasil pindai'), x('Drop it anywhere on the page, paste it or choose it. For now, take the example: a made-up letter, and nothing is sent.', 'Lepaskan di mana saja pada halaman, tempel, atau pilih berkasnya. Untuk sekarang, pakai contohnya: surat rekaan, dan tidak ada yang dikirim.')],
@@ -67,7 +67,7 @@ export const ways: Record<'pairs' | 'many' | 'people', Said> = {
 }
 
 /** Reading the answer. The colors come first where an answer has one. */
-const colors = x('It’s in words first. Blue means yes, orange means no and yellow means that a person needs to look.', 'Jawabannya berupa kata-kata lebih dulu. Biru berarti ya, oranye berarti tidak, dan kuning berarti perlu dilihat seseorang.')
+const colors = x('It’s in words first. Violet means yes, red means no and yellow means that a person needs to look.', 'Jawabannya berupa kata-kata lebih dulu. Ungu berarti ya, merah berarti tidak, dan kuning berarti perlu dilihat seseorang.')
 const and = (more: Text): Text => x(`${colors.en} ${more.en}`, `${colors.id} ${more.id}`)
 const read = x('Read the answer', 'Baca jawabannya'), get = x('What you get', 'Yang Anda dapatkan')
 export const readFirst: Said = [read, and(x('The decision stays yours.', 'Keputusan tetap di tangan Anda.'))]
@@ -84,7 +84,7 @@ export const reads: Partial<Record<Place['id'], { about: 'below' | 'beside' | 'n
   'sensitive-crop': { about: 'below', says: [get, x('The part that was flagged. It stays hidden until you choose to look.', 'Bagian yang ditandai. Bagian ini tetap disembunyikan sampai Anda memilih melihatnya.')] },
   'deepfake-detection': { about: 'below', says: [read, and(x('This photo really was made with AI. The other answer, “No sign of editing”, doesn’t prove that a photo is original.', 'Foto ini memang dibuat dengan AI. Jawaban lainnya, “Tidak ada tanda pengeditan”, tidak membuktikan bahwa fotonya asli.'))] },
   'image-enhancer': { about: 'next', says: [get, x('Move the line to see before and after. Keep the original: some of the new detail is estimated.', 'Geser garisnya untuk melihat sebelum dan sesudah. Simpan aslinya: sebagian detail baru adalah perkiraan.')] },
-  'image-quality-check': { about: 'below', says: [read, and(x('Each line says what’s fine and what isn’t, and what to do about it.', 'Setiap baris menunjukkan mana yang sudah baik, mana yang belum, dan apa yang perlu dilakukan.'))] },
+  'image-quality-check': { about: 'below', says: [read, and(x('Each line says what’s fine and what isn’t.', 'Setiap baris menunjukkan mana yang sudah baik dan mana yang belum.'))] },
   'decision-model': { about: 'below', says: [read, x('Each question has its own answer. A high number means that the model is sure, not that it’s right.', 'Setiap pertanyaan memiliki jawabannya sendiri. Angka tinggi berarti model yakin, bukan berarti benar.')] },
   'image-cropper': { about: 'next', says: [get, x('Download the part you need, or adjust the box. The photo never leaves your computer.', 'Unduh bagian yang Anda perlukan, atau sesuaikan kotaknya. Foto tidak pernah keluar dari komputer Anda.')] },
   'encoding-converter': { about: 'below', says: [get, x('Copy the text and paste it where you need it. It isn’t encrypted: anyone who has it can open the file.', 'Salin teksnya, lalu tempel di tempat yang memerlukannya. Teks ini tidak dienkripsi: siapa pun yang memilikinya dapat membuka berkasnya.')] },

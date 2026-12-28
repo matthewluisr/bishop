@@ -67,8 +67,8 @@ export function Camera({ photo, busy, auto, onPhoto, children }: { photo: Sample
         <video ref={video} muted playsInline aria-label={t('facePreview')} aria-hidden={!!photo} className={`h-full w-full -scale-x-100 object-cover transition-opacity duration-300 ${on ? '' : 'opacity-0'}`} />
         {(photo || still) && <img decoding="sync" src={photo?.url ?? still} alt={t('facePhoto')} className={`absolute inset-0 h-full w-full object-cover ${photo?.isSample ? 'object-[50%_30%]' : '-scale-x-100'}`} />}
         <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${photo ? 'opacity-0' : ''}`}><path d={`M0 0H400V300H0Z${OVAL}`} fillRule="evenodd" className="fill-rind/60" /><path d={OVAL} className="fill-none stroke-white/45" strokeWidth="3" />
-          {on && auto && <path d={OVAL} pathLength="1" className="look fill-none stroke-white" strokeWidth="4" strokeLinecap="round" style={{ animationDuration: `${LOOK}ms` }} />}</svg>
-        <Reading on={!!busy} src={photo?.url} flip={!photo?.isSample} middle={photo?.isSample ? 0.3 : 0.5} />
+          {on && auto && <path d={OVAL} pathLength="1" className="drawn fill-none stroke-white" strokeWidth="4" strokeLinecap="round" style={{ animationDuration: `${LOOK}ms` }} />}</svg>
+        <Reading on={!!busy} />
       </div>
       {photo ? children && <div className={`mt-4 ${room}`}>{children}</div> : <div className={`mt-4 ${auto ? room : ''}`}>
         <p role="status" className="text-lg">{t(!on ? 'cameraStarting' : auto ? 'faceLookAuto' : 'faceLook')}</p>

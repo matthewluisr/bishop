@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { clamp } from '../art/relief'
+import { before, printNow, REACH, sweeps } from '../art/stage'
+import { calm } from './calm'
 
 /** Parts to follow from the old page to the new one: a name, and where to find that part on either page. */
 type Parts = Record<string, string>
@@ -12,24 +15,55 @@ const dress = (parts: Parts) => Object.entries(parts).flatMap(([name, where]) =>
 const undress = (els: HTMLElement[]) => els.forEach(el => { el.style.viewTransitionName = '' })
 let tidy = () => {}
 const root = document.documentElement
-const less = matchMedia('(prefers-reduced-motion: reduce)')
-export const calm = () => less.matches
+export { calm }
 
-interface Extra { parts?: Parts; /** Blends the whole page into the new one: quick between pages, slow for signing in and out. */ whole?: 'quick' | 'slow'; /** Runs once the change is on the page. */ then?: () => void; /** Whether it should still happen when its turn comes. Someone can be quicker than the browser, and go back right after opening a page. */ wanted?: () => boolean }
+/** Where someone pressed last, and when. A change of page starts there. With the keyboard, it starts at what has the focus. */
+let press = { x: 0, y: 0, at: -Infinity }
+addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, at: performance.now() } }, true)
+addEventListener('keydown', () => { press.at = -Infinity }, true)
+const spot = (at?: string) => {
+  const r = (at ? document.querySelector(at) : document.activeElement?.closest('a, button, input'))?.getBoundingClientRect()
+  if (!at && performance.now() - press.at < 4000) return press
+  return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight * 0.4 }
+}
+
 /**
- * Makes a change, and moves the parts that go from one place to another. The browser ignores clicks on anything it's moving,
- * so a change within a page leaves the rest of it out, and a change of page is over in a fifth of a second.
+ * The ways one page can take the place of another: with the lines, which close in a ring that goes out from the spot that was pressed; the way a lamp goes over paper, for light and dark; or by fading, slowly for signing in and out, and quickly on a computer that can't keep up.
+ * Only the old page is a picture then, on top of the new one, and it gives way. So the new page is really there from the start, and takes every click.
  */
-export function glide(update: () => void, { parts = {}, whole, then, wanted }: Extra = {}) {
-  const run = () => { if (wanted && !wanted()) return; flushSync(update); then?.() }, both = Object.fromEntries(Object.entries(parts).filter(([, where]) => seen(where))) // Something new has nowhere to come from.
+type Way = 'ring' | 'lamp' | 'slow' | 'quick'
+interface Extra { parts?: Parts; /** Changes the whole page: `page` for going from one to another. */ whole?: 'page' | Exclude<Way, 'ring'>; /** Where it starts, if that isn't what was pressed. */ at?: string; /** Runs once the change is on the page. */ then?: () => void; /** Whether it should still happen when its turn comes. Someone can be quicker than the browser, and go back right after opening a page. */ wanted?: () => boolean }
+/** Makes a change, and moves the parts that go from one place to another. */
+export function glide(update: () => void, { parts = {}, whole, at, then, wanted }: Extra = {}) {
+  const run = () => { if (wanted && !wanted()) return; flushSync(update); then?.(); printNow() }, both = Object.fromEntries(Object.entries(parts).filter(([, where]) => seen(where))) // Something new has nowhere to come from.
   if (!document.startViewTransition || calm() || !(whole || Object.keys(both).length)) return queueMicrotask(run)
   tidy()
-  let marked = dress(both)
-  if (whole) root.dataset.whole = whole
-  const move = document.startViewTransition(() => { undress(marked); run(); marked = dress(both) })
-  const mine = (tidy = () => { undress(marked); delete root.dataset.whole })
-  move.ready.catch(() => {}) // Another change came first, so the browser skipped to the end.
+  const { x, y } = spot(at), was = whole === 'page' ? before() : null, way: Way | undefined = whole === 'page' ? (was ? 'ring' : 'quick') : whole, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+  const [from, to, duration] = way === 'ring' ? [-REACH.from, far + REACH.on, speed(far) * (far + REACH.from + REACH.on)] : root.dataset.mode === 'light' ? [0, far + POOL, 820] : [far + POOL, 0, 740] // It still has the mode from before.
+  let marked = dress(both), clock: Animation | undefined, over = false
+  const ride = Object.values(both).map(middle) // Where the name of the service is on the old page.
+  /** How far the ring has come, until it has gone. */
+  const reach = () => { if (over || clock?.playState === 'finished') return null; const k = clock?.effect?.getComputedTiming().progress ?? 0; return from + (to - from) * k }
+  if (way) { Object.assign(root.dataset, { whole: way, change: way }); root.style.setProperty('--at', `${x}px ${y}px`) }
+  const move = document.startViewTransition(() => {
+    undress(marked); run()
+    delete root.dataset.whole
+    marked = dress(both)
+    if (was) { sweeps(was, x, y, reach); carry(ride, Object.values(both).map(middle), x, y, far) }
+  })
+  const mine = (tidy = () => { over = true; undress(marked); clock?.cancel(); delete root.dataset.whole; delete root.dataset.change; for (const k of ['--at', '--ride', '--rides']) root.style.removeProperty(k) })
+  move.ready.then(() => { if (way === 'ring' || way === 'lamp') clock = root.animate({ '--reach': [`${from}px`, `${to}px`] }, { duration, easing: way === 'ring' ? 'linear' : 'cubic-bezier(.4, 0, .3, 1)', fill: 'both', pseudoElement: '::view-transition' }) }).catch(() => {}) // Another change came first, so the browser skipped to the end.
   move.finished.finally(() => { if (tidy === mine) tidy() })
+}
+/** How wide the soft edge of the lamp's light is, as in `index.css`. */
+const POOL = 420
+/** Milliseconds for each pixel the ring goes. All of it is over in less than a second, also on the widest screen. */
+const speed = (far: number) => clamp(420 + far * 0.16, 560, 820) / (far + REACH.from + REACH.on)
+const middle = (where: string) => { const r = seen(where)?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }
+/** The name of a service rides on the ring to its new place: it leaves when the ring does, and gets there with it. */
+function carry(from: ({ x: number; y: number } | null)[], to: ({ x: number; y: number } | null)[], x: number, y: number, far: number) {
+  const away = (l: typeof from) => { const p = l.find(Boolean); return p ? Math.hypot(p.x - x, p.y - y) : 0 }, ms = speed(far), start = (REACH.from + Math.min(away(from), away(to)) * 0.5) * ms, end = (REACH.from + away(to)) * ms
+  root.style.setProperty('--ride', `${Math.round(start)}ms`); root.style.setProperty('--rides', `${Math.round(Math.max(160, end - start))}ms`)
 }
 
 /** For a change inside a window: it grows or shrinks to fit, instead of jumping to its new size. */
@@ -54,7 +88,7 @@ export function travel(from: string, to: string, update: () => void, wanted?: ()
   const id = (from === '/' ? to : to === '/' ? from : '').match(/^\/(?:s\/([\w-]+)|(full-check))$/)?.slice(1).find(Boolean)
   arriving = false; back = !!id && to === '/'
   if (from === '/') homeAt = scrollY
-  glide(update, { whole: 'quick', wanted, ...(id && { parts: { heading: `[data-service="${id}"], [data-heading]`, icon: `[data-icon="${id}"], [data-icon-heading]` } }), then: () => scrollTo(0, back ? homeAt : 0) })
+  glide(update, { whole: 'page', wanted, ...(id && { parts: { heading: `[data-service="${id}"], [data-heading]`, icon: `[data-icon="${id}"], [data-icon-heading]` } }), then: () => scrollTo(0, back ? homeAt : 0) })
 }
 /** The opening plays once, right after signing in. A reload or a way back to the start page goes straight to the list. */
 let arriving = false
@@ -83,7 +117,7 @@ export function useModal() {
 }
 /** The page is already in use again: what fades is only a picture of the window, which takes no clicks and isn't read out. */
 function fadeOut(d: HTMLDialogElement, at: DOMRect, down: number) {
-  if (calm() || root.dataset.whole || !at.width) return
+  if (calm() || root.dataset.change || !at.width) return
   const g = document.createElement('div')
   g.className = 'leaving'; g.inert = true; g.ariaHidden = 'true'
   Object.assign(d.style, { position: 'fixed', margin: '0', maxWidth: 'none', maxHeight: 'none', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px` })

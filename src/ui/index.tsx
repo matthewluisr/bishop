@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { Check as Tick, Eye, Minus, TriangleAlert, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { glide, useModal } from '../lib/motion'
@@ -11,12 +11,8 @@ export * from './Half'
 export * from './Quiet'
 
 type Variant = 'primary' | 'outline' | 'light' | 'quiet' | 'danger'
-const variants: Record<Variant, string> = {
-  primary: 'bg-strong text-ground hover:bg-strong-soft', outline: 'text-strong ring-1 ring-edge ring-inset hover:bg-strong/7 hover:ring-strong',
-  light: 'bg-paper text-strong ring-1 ring-edge ring-inset hover:bg-tint hover:ring-strong', quiet: 'textlink px-1!', danger: 'bg-brick text-white hover:brightness-88',
-}
-export const buttonClass = (variant: Variant = 'primary', big = false) =>
-  `inline-flex items-center justify-center gap-2 rounded-full font-semibold leading-tight transition enabled:active:scale-97 disabled:opacity-40 ${big ? 'min-h-13 px-7 py-2 text-lg' : 'min-h-11 px-5 py-2 text-base'} ${variants[variant]}`
+const variants: Record<Variant, string> = { primary: 'btn main', outline: 'btn edged', light: 'btn edged filled', danger: 'btn stern', quiet: 'textlink inline-flex min-h-11 items-center justify-center gap-2 px-1 disabled:opacity-40' }
+export const buttonClass = (variant: Variant = 'primary', big = false) => `${variants[variant]} ${big ? (variant === 'quiet' ? 'text-lg' : 'large') : ''}`
 export const Button = ({ variant, big, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; big?: boolean; ref?: Ref<HTMLButtonElement> }) =>
   <button type="button" {...p} className={`${buttonClass(variant, big)} ${className}`} />
 
@@ -28,12 +24,14 @@ export function Check({ children, note, className = '', ...p }: InputHTMLAttribu
   )
 }
 
+/** The double line around something whose own field is out of sight. */
+export const ring = 'has-focus-visible:outline-[5px] has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) has-focus-visible:[outline-style:double]'
 /** On or off, for something that changes at once. */
 export function Switch({ children, on, note, disabled, onChange }: { children: ReactNode; on: boolean; note: string; disabled?: boolean; onChange: () => void }) {
   return (
-    <label className={`flex min-h-12 items-center gap-3 py-1.5 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) ${disabled ? 'opacity-60' : 'cursor-pointer'}`}>
+    <label className={`flex min-h-12 items-center gap-3 rounded-xl py-1.5 ${ring} ${disabled ? 'opacity-60' : 'cursor-pointer'}`}>
       <input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={onChange} className="sr-only" />
-      <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 items-center rounded-full border-2 px-0.5 transition-colors ${on ? 'border-strong bg-strong' : 'border-edge'}`}><i className={`size-5 rounded-full transition-transform ${on ? 'translate-x-5 bg-ground' : 'bg-edge'}`} /></span>
+      <span aria-hidden="true" className="switch"><i /></span>
       <span className="flex-1 leading-snug">{children}</span><span className="text-sm text-quiet">{note}</span>
     </label>
   )
@@ -41,30 +39,35 @@ export function Switch({ children, on, note, disabled, onChange }: { children: R
 
 export function Segmented<T extends string>({ label, value, onChange, options, moving, ask }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][]; /** Only for the one at the top of a page. The rest of the page changes with it, so the plate has to be carried over to the new one, and `moving` may ask first. */ moving?: (go: () => void) => void; /** What the assistant calls it. */ ask?: string }) {
   return (
-    <Follow rest role="group" aria-label={label} data-ask={ask} plate="rounded-full bg-strong" name={moving ? 'pill' : undefined} className="inline-flex w-fit max-w-full flex-wrap rounded-3xl bg-tint p-1">
-      {options.map(([v, n]) => <button key={v} type="button" data-stop data-option={v} aria-pressed={v === value} onClick={() => (moving && v !== value ? moving(() => glide(() => onChange(v), { parts: { pill: '[data-plate="pill"]' } })) : onChange(v))} className={`min-h-10 rounded-full px-4.5 font-semibold transition-colors ${v === value ? 'text-ground' : 'text-quiet hover:text-strong'}`}>{n}</button>)}
+    <Follow rest role="group" aria-label={label} data-ask={ask} plate="rounded-lg bg-strong" name={moving ? 'pill' : undefined} className="segments">
+      {options.map(([v, n]) => <button key={v} type="button" data-stop data-option={v} aria-pressed={v === value} onClick={() => (moving && v !== value ? moving(() => glide(() => onChange(v), { parts: { pill: '[data-plate="pill"]' } })) : onChange(v))} className={v === value ? 'text-ground' : 'text-quiet hover:text-strong'}>{n}</button>)}
     </Follow>
   )
 }
 
 export type Tone = 'good' | 'info' | 'warn' | 'alert' | 'bad' | 'plain'
 const tones: Partial<Record<Tone, [string, typeof Tick]>> = { good: ['bg-yes text-ground', Tick], alert: ['bg-no text-ground', X], warn: ['bg-marker text-ink ring-1 ring-ink/50', Eye], bad: ['bg-ink text-ground', TriangleAlert], info: ['bg-quiet text-ground', Minus] }
-/** The sign for a result. It always stands next to the words. */
-export const Sign = ({ tone, className = 'size-[1.4em]' }: { tone: Tone; className?: string }) => { const [color, Icon] = tones[tone] ?? tones.info!; return <span aria-hidden="true" className={`inline-grid shrink-0 place-items-center rounded-full ${color} ${className}`}><Icon className="size-[62%]" strokeWidth={3.4} /></span> }
-/** Something to read, not to press: only what can be pressed has round ends. */
+/** The sign for a result. It always stands next to the words. `drawn` puts it on a small rosette, for the answer to a check. */
+export function Sign({ tone, drawn, className = 'size-[1.4em]' }: { tone: Tone; drawn?: boolean; className?: string }) {
+  const [color, Icon] = tones[tone] ?? tones.info!
+  return <span aria-hidden="true" className={`relative inline-grid shrink-0 place-items-center rounded-full ${color} ${className}`}>{drawn && <Rosette className={rims[tone] ?? 'text-quiet'} />}<Icon className="size-[62%]" strokeWidth={3} /></span>
+}
+const rims: Partial<Record<Tone, string>> = { good: 'text-yes', alert: 'text-no', warn: 'text-(--look)', bad: 'text-ink' }
+/** One line around the sign that crosses itself again and again, drawn in one go. */
+const petals = Array.from({ length: 361 }, (_, i) => { const a = (i / 360) * Math.PI * 2 * 5, r = 44 + 4.2 * Math.cos((a * 48) / 5); return `${i ? 'L' : 'M'}${(50 + r * Math.sin(a)).toFixed(1)} ${(50 - r * Math.cos(a)).toFixed(1)}` }).join('')
+const Rosette = ({ className }: { className: string }) => <svg viewBox="0 0 100 100" className={`rosette ${className}`}><path d={petals} pathLength={1} /></svg>
+/** Something to read, not to press: it has no edge. */
 export const Tag = ({ className = '', children }: { className?: string; children: ReactNode }) => <span className={`inline-block rounded-md bg-strong/8 px-2.5 py-1 text-sm leading-tight ${className}`}>{children}</span>
 /** A result or state in a list. `plain` is a label without a judgment. `wrap` is for one with a name in it, which can be too long for one line. */
 export const Badge = ({ tone = 'plain', wrap, children }: { tone?: Tone; wrap?: boolean; children: ReactNode }) => tone === 'plain' ? <Tag className={wrap ? '' : 'whitespace-nowrap'}>{children}</Tag>
   : <span className={`inline-flex items-center gap-2 leading-tight font-semibold ${wrap ? '' : 'whitespace-nowrap'}`}><Sign tone={tone} />{children}</span>
 
-export function Working({ className = '' }: { className?: string }) {
-  return <div className={`h-1.5 overflow-hidden rounded-full bg-line ${className}`}><div className="working h-full w-1/3 rounded-full bg-strong" /></div>
-}
-export function ScoreBar({ score, marks = [], className = 'h-5' }: { score: number; marks?: number[]; className?: string }) {
+export const Working = ({ className = '' }: { className?: string }) => <div className={`working ${className}`} />
+/** A number between 0 and 1 as a ribbon of fine waves. From there on the line is flat. */
+export function ScoreBar({ score, marks = [], className = '' }: { score: number; marks?: number[]; className?: string }) {
   return (
-    <div className={`relative rounded-full bg-line ${className}`} aria-hidden="true">
-      <div className="wipe h-full rounded-full bg-strong transition-[width] duration-300" style={{ width: `${score * 100}%` }} />
-      {marks.map(m => <i key={m} className="pop absolute -inset-y-1.5 w-1 rounded bg-ink ring-2 ring-paper" style={{ left: `${m * 100}%`, animationDelay: '.3s' }} />)}
+    <div className={`wipe ribbon ${className}`} style={{ '--to': `${score * 100}%` } as CSSProperties} aria-hidden="true">
+      {marks.map(m => <i key={m} className="pop mark" style={{ left: `${m * 100}%`, animationDelay: '.3s' }} />)}
     </div>
   )
 }
@@ -72,7 +75,7 @@ export function ScoreBar({ score, marks = [], className = 'h-5' }: { score: numb
 /** A part of an answer, with its number and a bar. For in a `dl`. */
 export function Scored({ name, score, marks }: { name: ReactNode; score: number; marks?: number[] }) {
   const { num } = useI18n()
-  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4"><dt className="break-words">{name}</dt><dd className="num text-base font-semibold">{num(score, 2)}</dd><dd aria-hidden="true" className="col-span-full"><ScoreBar score={score} marks={marks} className="mt-1 h-2.5" /></dd></div>
+  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4"><dt className="break-words">{name}</dt><dd className="num text-base font-semibold">{num(score, 2)}</dd><dd aria-hidden="true" className="col-span-full"><ScoreBar score={score} marks={marks} className="fine mt-1.5" /></dd></div>
 }
 
 export function Notice({ title, children, tone = 'bg-tint', action }: { title: string; children?: ReactNode; tone?: string; action?: ReactNode }) {
@@ -97,7 +100,7 @@ export function Dialog({ title, onClose, children, side, wide, full, changed }: 
       className={`overflow-y-auto bg-paper p-0 ${side ? 'aside mr-0 ml-auto h-dvh max-h-none w-full max-w-xl rounded-l-3xl' : `m-auto rounded-3xl ${full ? 'h-[calc(100dvh-2rem)] max-h-none w-[calc(100%-2rem)] max-w-none' : `max-h-[92dvh] w-[calc(100%-2rem)] ${wide ? 'max-w-5xl' : 'max-w-xl'}`}`}`}>
       <div className={`flex min-h-full flex-col ${asking ? 'asking' : ''} ${full ? 'h-full p-5' : 'p-6 sm:p-9'}`}>
         <div className={`flex items-start justify-between gap-4 ${full ? 'mb-3' : 'mb-6'}`}><h2 id={id} className="min-w-0 pt-1.5 say text-2xl leading-tight break-words">{title}</h2>
-          <button type="button" onClick={leave} aria-label={t('close')} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-tint"><X /></button></div>
+          <button type="button" onClick={leave} aria-label={t('close')} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-tint"><X strokeWidth={1.75} /></button></div>
         <Leave value={leave}>{children}</Leave>
         {asking && <div role="alert" className="fade sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center gap-3 bg-marker px-6 py-5 sm:-mx-9 sm:-mb-9 sm:px-9"><p className="w-full text-lg font-semibold">{t('unsaved')}</p><Button autoFocus onClick={() => setAsking(false)}>{t('keepEditing')}</Button><Button variant="outline" onClick={onClose}>{t('discard')}</Button></div>}
       </div>
@@ -118,9 +121,9 @@ export function DataTable<T>({ label, columns, rows, rowKey, busy, ask }: { labe
   const { t } = useI18n()
   return (
     <table aria-label={label} data-ask={ask} aria-busy={busy} className={`w-full border-collapse text-left transition-opacity max-lg:block ${busy ? 'opacity-50' : ''}`}>
-      <thead className="max-lg:hidden"><tr>{columns.map(c => <th key={c.head} scope="col" className="border-b border-edge py-3 pr-6 text-sm font-semibold text-quiet">{c.head || <span className="sr-only">{t('actions')}</span>}</th>)}</tr></thead>
+      <thead className="ruled max-lg:hidden"><tr>{columns.map(c => <th key={c.head} scope="col" className="label border-b border-edge pt-4 pb-3 pr-6 align-bottom">{c.head || <span className="sr-only">{t('actions')}</span>}</th>)}</tr></thead>
       <tbody className="max-lg:grid max-lg:gap-3">{rows.map(r => (
-        <tr key={rowKey(r)} className="max-lg:grid max-lg:gap-1.5 max-lg:rounded-3xl max-lg:bg-tint max-lg:p-5 lg:hover:bg-tint lg:hover:shadow-[-.8rem_0_0_var(--tint),.8rem_0_0_var(--tint)]">
+        <tr key={rowKey(r)} className="max-lg:grid max-lg:gap-1.5 max-lg:rounded-3xl max-lg:bg-tint max-lg:p-5 lg:hover:bg-tint/70 lg:hover:shadow-[-.8rem_0_0_color-mix(in_srgb,var(--tint)_70%,transparent),.8rem_0_0_color-mix(in_srgb,var(--tint)_70%,transparent)]">
           {columns.map((c, i) => (
             <td key={c.head} className={`min-w-0 align-middle max-lg:flex max-lg:gap-3 lg:border-b lg:border-line lg:py-4 lg:pr-6 lg:last:pr-0 ${i ? '' : 'max-lg:text-lg'} ${c.className ?? ''}`}>
               {i > 0 && c.head && <span className="w-24 shrink-0 text-sm text-quiet lg:hidden">{c.head}</span>}<div className="min-w-0 break-words [&_button]:whitespace-nowrap">{c.cell(r)}</div>
@@ -148,7 +151,7 @@ export function Toaster({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<{ text: string } | null>(null)
   const show = useCallback((text: string) => setMsg({ text }), [])
   useEffect(() => { if (msg) { const id = setTimeout(() => setMsg(null), 6000); return () => clearTimeout(id) } }, [msg])
-  return <ToastCtx value={show}>{children}<div role="status" className="toast pointer-events-none fixed inset-x-4 bottom-5 z-40 flex justify-center">{msg && <p key={msg.text} className="rise rounded-full bg-ink px-6 py-3.5 font-semibold text-ground shadow-xl">{msg.text}</p>}</div></ToastCtx>
+  return <ToastCtx value={show}>{children}<div role="status" className="toast pointer-events-none fixed inset-x-4 bottom-5 z-40 flex justify-center">{msg && <p key={msg.text} className="rise rounded-xl bg-ink px-6 py-3.5 font-semibold text-(--paper) shadow-xl">{msg.text}</p>}</div></ToastCtx>
 }
 
 /** Loads data, keeps the old rows visible while refreshing, and offers a retry when it fails. */

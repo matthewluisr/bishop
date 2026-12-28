@@ -3,7 +3,6 @@ import { Pencil, Plus } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, type DocPage } from '../../api'
 import { config } from '../../config'
-import { explained } from '../../data/how'
 import { firstDay } from '../../data/firstDay'
 import { categories, pathOf, type Place } from '../../data/services'
 import { useI18n } from '../../i18n'
@@ -33,7 +32,7 @@ export function DocsPage() {
     setBusy(false); setAsking(null)
   }
   const at = s?.id ?? page?.id ?? (ours ? firstDay.id : undefined), langOf = (p: DocPage) => (p.title[lang] ? undefined : readIn(p.title, lang))
-  const item = (to: string, text: string, inset = false, l?: string) => <Link key={to} to={`/docs/${to}`} lang={l} data-stop aria-current={to === at ? 'page' : undefined} className={`-mx-4 flex min-h-10 items-center rounded-full py-1.5 pr-4 transition-colors wrap-anywhere hover:text-strong ${inset ? 'pl-9' : 'pl-4'} ${to === at ? 'font-semibold text-strong' : 'text-quiet'}`}>{text}</Link>
+  const item = (to: string, text: string, inset = false, l?: string) => <Link key={to} to={`/docs/${to}`} lang={l} data-stop aria-current={to === at ? 'page' : undefined} className={`-mx-4 flex min-h-10 items-center rounded-xl py-1.5 pr-4 transition-colors wrap-anywhere hover:text-strong ${inset ? 'pl-9' : 'pl-4'} ${to === at ? 'font-semibold text-strong' : 'text-quiet'}`}>{text}</Link>
   const show = (id: TourId, main = false) => config.features.tour && <Button big variant={main ? 'primary' : 'light'} onClick={() => tour(id)}><ChessBishop className="h-[1.35rem]" />{t(tourOf(id))}</Button>
   return (
     <>
@@ -42,7 +41,7 @@ export function DocsPage() {
         <div className="lg:hidden"><SelectField label={t('docsPick')} value={at ?? ''} onChange={e => go(`/docs/${e.target.value}`)} options={[[firstDay.id, tx(firstDay.title)] as [string, string], ...general.map(p => [p.id, name(p)] as [string, string]), ...list.flatMap(x => [[x.id, tx(x.name)], ...under(x).map(p => [p.id, `${tx(x.name)}: ${name(p)}`])] as [string, string][])]} /></div>
         <Follow as="nav" data-ask="doc-list" hover rest plate="rounded-3xl bg-tint" aria-label={t('docsPick')} className="hidden min-w-0 self-start lg:block">
           <div className="mb-5"><h2 className="mb-1 text-sm font-semibold">{t('general')}</h2>{item(firstDay.id, tx(firstDay.title))}{general.map(p => item(p.id, name(p), false, langOf(p)))}</div>
-          {categories.filter(c => list.some(x => x.category === c.id)).map(c => <div key={c.id} className="mb-5"><h2 className="mb-1 text-sm font-semibold">{tx(c.name)}</h2>{list.filter(x => x.category === c.id).flatMap(x => [item(x.id, tx(x.name)), explained[x.id] && <Link key={explained[x.id]} to={explained[x.id]!} data-stop aria-label={`${t('howItWorks')}: ${tx(x.name)}`} className="-mx-4 flex min-h-10 items-center rounded-full py-1.5 pr-4 pl-9 text-quiet transition-colors hover:text-strong">{t('howItWorks')}</Link>, ...under(x).map(p => item(p.id, name(p), true, langOf(p)))])}</div>)}</Follow>
+          {categories.filter(c => list.some(x => x.category === c.id)).map(c => <div key={c.id} className="mb-5"><h2 className="mb-1 text-sm font-semibold">{tx(c.name)}</h2>{list.filter(x => x.category === c.id).flatMap(x => [item(x.id, tx(x.name)), ...under(x).map(p => item(p.id, name(p), true, langOf(p)))])}</div>)}</Follow>
         <div className="max-w-[52rem] min-w-0">
           {docs.error && s ? <div className="mb-10"><Loadable state={docs}>{null}</Loadable></div> : null}
           {s && <article><h2 className="say mid">{tx(s.name)}</h2><p className="mt-3 text-xl">{tx(s.description)}.</p>

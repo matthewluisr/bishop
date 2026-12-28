@@ -23,7 +23,7 @@ export const pause = (ms: number) => new Promise<void>(ok => setTimeout(ok, ms))
 /** Waits until something is so, but not forever. */
 export async function until(so: () => unknown, ms = 1500) { const end = performance.now() + ms; while (!so()) { if (performance.now() > end) return false; await pause(30) } return true }
 /** Waits until a change of page has been drawn. */
-export async function drawn() { await until(() => !('whole' in root.dataset), 1600) }
+export async function drawn() { await until(() => !('change' in root.dataset), 1600) }
 
 /** Types into a field as a person would, so the page notices. */
 export async function type(field: HTMLInputElement, text: string, go: () => boolean, slow: boolean) {

@@ -50,7 +50,7 @@ export function AskButton({ open, onClick }: { open: boolean; onClick: () => voi
     look(); seen.observe(row); document.fonts?.ready.then(look)
     return () => seen.disconnect()
   }, [lang, me])
-  return <button ref={ref} type="button" aria-expanded={open} aria-keyshortcuts="Control+K" aria-label={name} title={`${name} (Ctrl+K)`} onClick={onClick} className={`ask-button flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 font-semibold whitespace-nowrap hover:bg-tint data-short:px-0 ${open ? 'bg-tint' : ''}`}><ChessBishop className="h-[1.3rem]" /><span className="in-data-short:hidden">{name}</span></button>
+  return <button ref={ref} type="button" aria-expanded={open} aria-keyshortcuts="Control+K" aria-label={name} title={`${name} (Ctrl+K)`} onClick={onClick} className={`ask-button flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 font-semibold whitespace-nowrap hover:bg-tint data-short:px-0 ${open ? 'bg-tint' : ''}`}><ChessBishop className="h-[1.3rem]" /><span className="in-data-short:hidden">{name}</span></button>
 }
 
 const words = (p: Piece): string => (typeof p === 'string' ? p : 'bold' in p ? p.bold.map(words).join('') : p.text)
@@ -86,7 +86,7 @@ export function Assistant({ open, ready, onOpen, onAsk }: { open: boolean; /** W
   }, [open])
   const typed = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(q) } }
   const spoken = useMemo(() => (last && !last.busy ? last.parts.map(p => (p.kind === 'text' ? pieces(p.text).map(words).join('') : p.kind === 'act' ? p.text : p.kind === 'point' ? p.steps.map(s => s.note).join(' ') : p.kind === 'failed' ? t('as_failed') : '')).join(' ') : ''), [last, t])
-  const act = 'ml-2 textlink text-ink', small = 'flex size-10 items-center justify-center rounded-full hover:bg-tint'
+  const act = 'ml-2 textlink text-ink', small = 'flex size-10 items-center justify-center rounded-xl hover:bg-tint'
   const again = (place: PlaceId) => pointer.again([{ place, note: tx(places[place][1]) }])
   const said = (e: Entry) => e.parts.map((p, i) => {
     if (p.kind === 'text') return p.text.trim() ? <Say key={i} text={p.text} onPage={id => { talk.stop(); hands.open(id) }} onPlace={again} /> : null
@@ -113,8 +113,8 @@ export function Assistant({ open, ready, onOpen, onAsk }: { open: boolean; /** W
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(q) }} className="px-4 pb-3.5">
           <div className="flex items-end gap-1.5 rounded-3xl p-1.5 pl-4 ring-1 ring-edge ring-inset has-focus-visible:ring-2 has-focus-visible:ring-(--focus)">
             <textarea ref={field} rows={1} maxLength={1500} value={q} onChange={e => setQ(e.target.value)} onKeyDown={typed} placeholder={t('as_placeholder')} aria-label={t('as_field')} className="talk-field min-w-0 flex-1 resize-none bg-transparent py-1.5 leading-normal outline-none placeholder:text-quiet" />
-            {busy ? <button type="button" onClick={talk.stop} aria-label={t('as_stop')} title={t('as_stop')} className="grid size-9.5 shrink-0 place-items-center rounded-full bg-strong text-ground hover:bg-strong-soft"><Square size={13} fill="currentColor" aria-hidden="true" /></button>
-              : <button type="submit" disabled={!q.trim()} aria-label={t('as_send')} title={t('as_send')} className="grid size-9.5 shrink-0 place-items-center rounded-full bg-strong text-ground enabled:hover:bg-strong-soft disabled:opacity-30"><ArrowUp size={19} strokeWidth={2.4} aria-hidden="true" /></button>}
+            {busy ? <button type="button" onClick={talk.stop} aria-label={t('as_stop')} title={t('as_stop')} className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-strong text-ground hover:bg-strong-soft"><Square size={13} fill="currentColor" aria-hidden="true" /></button>
+              : <button type="submit" disabled={!q.trim()} aria-label={t('as_send')} title={t('as_send')} className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-strong text-ground enabled:hover:bg-strong-soft disabled:opacity-30"><ArrowUp size={19} strokeWidth={2.4} aria-hidden="true" /></button>}
           </div>
           <p className="mt-2 px-1 text-center text-sm text-balance text-quiet">{t(config.demo ? 'as_demo' : 'as_careful')}</p>
         </form>

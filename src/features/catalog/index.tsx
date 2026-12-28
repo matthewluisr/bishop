@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowRight, Lock, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { api, type AccessRequest, type Outcome, type RecentCheck } from '../../api'
-import type { Scene } from '../../art/scenes'
+import type { Scene } from '../../art/plates'
+import { finish, prepare } from '../../art/stage'
 import { config } from '../../config'
 import { firstDay } from '../../data/firstDay'
-import { categories, full, fullNeeds, openToAll, pathOf, serviceById, services, type CategoryId, type Service, type ServiceId } from '../../data/services'
+import { categories, full, fullNeeds, openToAll, pathOf, serviceById, services, type Service, type ServiceId } from '../../data/services'
 import { useI18n, type Key } from '../../i18n'
 import { useAnswers } from '../../lib/answers'
 import { calm, comesBack, glideTo, useArrival } from '../../lib/motion'
@@ -13,39 +14,36 @@ import { useTitle } from '../../lib/title'
 import { useMe, useSession } from '../../session'
 import { useLinks, useWaiting } from '../../Shell'
 import { Badge, buttonClass, Follow, Notice, Sign, type Tone } from '../../ui'
-import { Numbers, Still } from '../../ui/Numbers'
+import { Engraved } from '../../ui/Engraved'
+import { Picture, Still } from '../../ui/Picture'
 import { PageIcon, ServiceIcon } from '../../ui/ServiceIcon'
-import { Spell } from '../../ui/Settle'
 import { StatusMark } from '../status'
 import { useTouring } from '../tour'
 import { Offer, useOffer } from '../tour/Offer'
 import { FindBox, useAccess, usePlaces } from './find'
 import { RequestAccess } from './RequestAccess'
 
-export const levels = Array.from({ length: 56 }, (_, i) => Math.max(0.06, Math.abs(Math.sin(i * 0.47) * Math.sin(i * 0.13 + 0.5)) * (0.65 + 0.35 * Math.sin(i * 2.1))))
-export const Wave = ({ levels: list = levels, className, played = 1 }: { levels?: number[]; className?: string; played?: number }) => (
-  <svg viewBox={`0 0 ${list.length * 6} 120`} preserveAspectRatio="none" className={className} aria-hidden="true" fill="currentColor">{list.map((h, i) => <rect key={i} x={i * 6} y={60 - h * 58} width="3.4" height={h * 116} rx="1.7" opacity={i / list.length < played ? 1 : 0.35} />)}</svg>
-)
-
 const tone: Partial<Record<Outcome, Tone>> = { partial: 'info', rejected: 'info', failed: 'bad' }
-const spot = 'flex h-full w-full items-start gap-3.5 rounded-3xl px-4 py-3.5 text-left leading-snug'
+const entry = 'flex h-full w-full items-start gap-4 px-3 py-4 text-left leading-snug'
+/** Services one below the other, like in an index, under a double rule. */
+const Index = ({ children }: { children: ReactNode }) => <div className="index ruled mt-7 pt-[5px]"><Follow as="ul" hover className="-mx-3">{children}</Follow></div>
 
-/** The full check goes over the whole width, because it takes in several of the services below it. */
+/** The full check comes first, because it takes in several of the services below it. */
 function Whole() {
   const { t, tx } = useI18n(), me = useMe(), mine = fullNeeds.filter(id => me.services.includes(id)).length + 1 // Anyone can have the quality checked.
-  return <li className="col-span-full"><Link data-stop to={pathOf(full)} className={spot}><span data-icon={full.id} className="mt-[.1rem] shrink-0"><ServiceIcon id={full.id} className="size-[1.6rem]" /></span><span className="min-w-0 flex-1"><b data-service={full.id} className="block w-fit text-xl leading-snug font-semibold">{tx(full.name)}</b><span className="mt-0.5 block text-balance text-quiet">{tx(full.description)}</span>{mine <= fullNeeds.length && <span className="mt-1.5 flex w-fit items-center gap-1.5 text-sm font-semibold"><Lock size={15} strokeWidth={2.2} aria-hidden="true" />{t('full_open', { n: mine, total: fullNeeds.length + 1 })}</span>}</span></Link></li>
+  return <li className="whole"><Link data-stop to={pathOf(full)} className={entry}><span data-icon={full.id} className="shrink-0"><ServiceIcon id={full.id} className="size-8" /></span><span className="min-w-0 flex-1"><b data-service={full.id} className="block w-fit text-xl leading-snug font-semibold">{tx(full.name)}</b><span className="mt-0.5 block text-balance text-quiet">{tx(full.description)}</span>{mine <= fullNeeds.length && <span className="mt-1.5 flex w-fit items-center gap-1.5 text-sm font-semibold"><Lock size={15} strokeWidth={2.2} aria-hidden="true" />{t('full_open', { n: mine, total: fullNeeds.length + 1 })}</span>}</span></Link></li>
 }
 function Row({ s, onAsk }: { s: Service; onAsk: (s: Service) => void }) {
   const { t, tx, date } = useI18n(), { open, pending, can, until } = useAccess()(s), note = 'mt-1.5 flex w-fit items-center gap-1.5 text-sm font-semibold'
-  const body = (more: ReactNode) => <><span data-icon={s.id} className={`mt-[.1rem] shrink-0 ${open ? '' : 'opacity-60'}`}><ServiceIcon id={s.id} className="size-[1.6rem]" /></span><span className="min-w-0 flex-1"><b data-service={s.id} className="block w-fit text-xl leading-snug font-semibold">{tx(s.name)}</b><span className="mt-0.5 block text-pretty text-quiet">{tx(s.description)}</span>{more}</span></>
-  if (open) return <li><Link data-stop to={`/s/${s.id}`} className={spot}>{body(<>{until && <span className={note}>{t('until', { date: date(until) })}</span>}<StatusMark id={s.id} /></>)}</Link></li>
-  return <li><button type="button" data-stop={can || undefined} disabled={!can} onClick={() => onAsk(s)} className={spot}>{body(<span className={`${note} ${can ? 'text-strong' : 'text-quiet'}`}><Lock size={15} strokeWidth={2.2} aria-hidden="true" />{t(pending ? 'requested' : can ? 'requestAccess' : 'noAccess')}</span>)}</button></li>
+  const body = (more: ReactNode) => <><span data-icon={s.id} className={`shrink-0 ${open ? '' : 'opacity-55'}`}><ServiceIcon id={s.id} className="size-8" /></span><span className="min-w-0 flex-1"><b data-service={s.id} className="block w-fit text-xl leading-snug font-semibold">{tx(s.name)}</b><span className="mt-0.5 block text-pretty text-quiet">{tx(s.description)}</span>{more}</span></>
+  if (open) return <li><Link data-stop to={`/s/${s.id}`} className={entry}>{body(<>{until && <span className={note}>{t('until', { date: date(until) })}</span>}<StatusMark id={s.id} /></>)}</Link></li>
+  return <li><button type="button" data-stop={can || undefined} disabled={!can} onClick={() => onAsk(s)} className={entry}>{body(<span className={`${note} ${can ? 'text-strong' : 'text-quiet'}`}><Lock size={15} strokeWidth={2.2} aria-hidden="true" />{t(pending ? 'requested' : can ? 'requestAccess' : 'noAccess')}</span>)}</button></li>
 }
 
 /** What was decided about this person's own requests, until they've read it. Opening the service counts as reading it. `told` is what another window says already. */
 function Answers({ onAsk, told }: { onAsk: (s: Service) => void; told: ServiceId[] }) {
   const { t, tx, date } = useI18n(), { approved: every, declined, putAway } = useAnswers(), approved = every.filter(q => !told.includes(q.serviceId)), name = (q: AccessRequest) => tx(serviceById(q.serviceId)!.name)
-  const card = (tone: Tone, title: string, body: ReactNode, action: ReactNode, all: AccessRequest[]) => <div key={tone} className="fade flex items-center gap-3.5 rounded-3xl bg-tint py-3 pr-2.5 pl-5 leading-snug"><Sign tone={tone} className="size-[1.6em]" /><div className="min-w-0 flex-1 py-0.5"><b className="block text-lg leading-snug font-semibold">{title}</b>{body}</div>{action}<button type="button" onClick={() => putAway(...all)} aria-label={t('putAway')} title={t('putAway')} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-full text-quiet hover:bg-strong/8 hover:text-strong"><X size={19} aria-hidden="true" /></button></div>
+  const card = (tone: Tone, title: string, body: ReactNode, action: ReactNode, all: AccessRequest[]) => <div key={tone} className="fade flex items-center gap-3.5 rounded-xl bg-tint py-3 pr-2 pl-4 leading-snug"><Sign tone={tone} className="size-[1.6em]" /><div className="min-w-0 flex-1 py-0.5"><b className="block text-lg leading-snug font-semibold">{title}</b>{body}</div>{action}<button type="button" onClick={() => putAway(...all)} aria-label={t('putAway')} title={t('putAway')} className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-xl text-quiet hover:bg-strong/8 hover:text-strong"><X size={19} aria-hidden="true" /></button></div>
   const [one] = approved, [no] = declined, small = buttonClass('light')
   return <div role="status" className="grid gap-3 empty:hidden">
     {approved.length === 1 && card('good', t('nowOpen', { service: name(one) }), (one.decidedBy || one.expiresOn) && <span className="block text-quiet">{one.decidedBy ? one.expiresOn ? t('approvedByUntil', { name: one.decidedBy, date: date(one.expiresOn) }) : t('approvedBy', { name: one.decidedBy }) : t('until', { date: date(one.expiresOn!) })}</span>, <Link to={`/s/${one.serviceId}`} aria-label={t('openService', { service: name(one) })} className={small}>{t('open')}</Link>, approved)}
@@ -58,12 +56,12 @@ function Answers({ onAsk, told }: { onAsk: (s: Service) => void; told: ServiceId
 function News({ last, most, told, onAsk }: { last?: RecentCheck; most: Service[]; told: ServiceId[]; onAsk: (s: Service) => void }) {
   const { t, tx, time } = useI18n(), me = useMe(), waiting = useWaiting(), asked = me.requests.filter(r => r.status === 'pending').map(r => tx(serviceById(r.serviceId)!.name)), total = services.filter(s => me.available.includes(s.id)).length
   const names = [...new Set(waiting.map(q => q.userName))]
-  const line = (label: string, main: string, more?: string, to?: string) => { const body = <>{label && <span className="block text-quiet">{label}</span>}<b className="my-0.5 block text-lg leading-snug font-semibold group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">{main}</b>{more && <span className="block text-quiet">{more}</span>}</>; return to ? <Link to={to} className="group block max-w-full leading-snug">{body}</Link> : <div className="max-w-full leading-snug">{body}</div> }
-  return <div className="mt-7 grid gap-6">
+  const line = (label: string, main: string, more?: string, to?: string) => { const body = <>{label && <span className="label block">{label}</span>}<b className="mt-1.5 mb-0.5 block text-lg leading-snug font-semibold group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">{main}</b>{more && <span className="block text-quiet">{more}</span>}</>; return to ? <Link to={to} className="group block max-w-full leading-snug">{body}</Link> : <div className="max-w-full leading-snug">{body}</div> }
+  return <div className="mt-8 grid gap-7">
     <Answers onAsk={onAsk} told={told} />
-    {names.length > 0 && <Link to="/requests" className="group flex items-center justify-between gap-4 rounded-3xl bg-marker px-5 py-3.5 leading-snug text-ink"><span className="min-w-0"><b className="block text-lg font-semibold">{t('peopleWaiting', { n: names.length })}</b><span className="block truncate">{names.slice(0, 2).join(', ')}{names.length > 2 && ` +${names.length - 2}`}</span></span><ArrowRight size={21} className="shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Link>}
-    {most.length > 1 && <nav data-ask="most-used" aria-label={t('mostUsed')}><p className="mb-1 px-5 text-quiet">{t('mostUsed')}</p><Follow as="ul" hover plate="rounded-2xl bg-tint" className="grid grid-cols-2">{most.map(s => <li key={s.id}><Link data-stop to={`/s/${s.id}`} className="flex min-h-12 items-center gap-3 rounded-2xl px-5 py-2 text-lg leading-tight font-semibold"><span data-icon={s.id} className="shrink-0"><ServiceIcon id={s.id} className="size-[1.45rem]" /></span><span data-service={s.id}>{tx(s.name)}</span></Link></li>)}</Follow></nav>}
-    <div className="flex flex-wrap gap-x-12 gap-y-5 px-5 empty:hidden">
+    {names.length > 0 && <Link to="/requests" className="group flex items-center justify-between gap-4 rounded-xl bg-marker px-4.5 py-3 leading-snug text-ink"><span className="min-w-0"><b className="block text-lg font-semibold">{t('peopleWaiting', { n: names.length })}</b><span className="block truncate">{names.slice(0, 2).join(', ')}{names.length > 2 && ` +${names.length - 2}`}</span></span><ArrowRight size={21} strokeWidth={1.8} className="shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true" /></Link>}
+    {most.length > 1 && <nav data-ask="most-used" aria-label={t('mostUsed')}><div className="ruled pt-4"><p className="label">{t('mostUsed')}</p></div><Follow as="ul" hover className="-mx-3 mt-2 grid grid-cols-2">{most.map(s => <li key={s.id}><Link data-stop to={`/s/${s.id}`} className="flex min-h-14 items-center gap-3 px-3 py-2 text-lg leading-tight font-semibold"><span data-icon={s.id} className="shrink-0"><ServiceIcon id={s.id} className="size-[1.75rem]" /></span><span data-service={s.id}>{tx(s.name)}</span></Link></li>)}</Follow></nav>}
+    <div className={`flex flex-wrap gap-x-12 gap-y-5 empty:hidden ${most.length > 1 ? '' : 'ruled not-empty:pt-4'}`}>
       {last && most.length < 2 && line(t('yourLast'), tx(serviceById(last.serviceId)!.name), time(last.at), me.services.includes(last.serviceId) ? `/s/${last.serviceId}` : undefined)}
       {asked.length > 0 && line(t(asked.length > 1 ? 'yourRequests' : 'yourRequest', { n: asked.length }), asked.slice(0, 3).join(', ') + (asked.length > 3 ? ` +${asked.length - 3}` : ''), t('waiting'))}
       {!last && !asked.length && line('', t('youCanOpen', { n: me.services.length, total }), me.services.length < total && config.features.accessRequests ? t('askForMore') : undefined)}
@@ -72,8 +70,8 @@ function News({ last, most, told, onAsk }: { last?: RecentCheck; most: Service[]
   </div>
 }
 
-/** The parts at the end of the page, which have no picture of their own. The two faces come back for them. */
-const Last = ({ id, title, lead, children }: { id: string; title: string; lead: string; children: ReactNode }) => <section id={id} className="anchor last"><div className="glass"><header><h2 tabIndex={-1} data-ask={id === 'g-recent' ? 'recent-checks' : undefined} className="say mid w-fit outline-none">{title}</h2><p className="mt-3 text-lg text-quiet">{lead}</p></header><div className="mt-7">{children}</div></div></section>
+/** The parts at the end of the page. */
+const Last = ({ id, title, lead, children }: { id: string; title: string; lead: string; children: ReactNode }) => <section id={id} className="anchor last"><header><h2 tabIndex={-1} data-ask={id === 'g-recent' ? 'recent-checks' : undefined} className="say mid w-fit outline-none">{title}</h2><p className="mt-3 text-lg text-quiet">{lead}</p></header><Index>{children}</Index></section>
 
 interface Known { id: string; recent: RecentCheck[]; most: ServiceId[] }
 /** What the page last showed someone, so it's there at once when they come back. */
@@ -110,15 +108,15 @@ export function Catalog() {
   // Nobody has to wait for the opening: a click or a key shows everything at once. What follows the scrolling stays as it is.
   useEffect(() => {
     if (!arriving) return
-    const skip = () => root.current?.getAnimations({ subtree: true }).forEach(a => { if (a.timeline === document.timeline && a.effect?.getComputedTiming().endTime !== Infinity) a.finish() })
+    const skip = () => { root.current?.getAnimations({ subtree: true }).forEach(a => { if (a.timeline === document.timeline && a.effect?.getComputedTiming().endTime !== Infinity) a.finish() }); finish() }
     addEventListener('pointerdown', skip, { once: true }); addEventListener('keydown', skip, { once: true })
     return () => { removeEventListener('pointerdown', skip); removeEventListener('keydown', skip) }
   }, [arriving])
   useEffect(() => { refresh() }, [refresh]) // Picks up access that was approved while the person was elsewhere.
   const places = usePlaces(), shown = places.filter((s): s is Service => s.id !== full.id), whole = places.length > shown.length, groups = categories.map(c => ({ ...c, items: shown.filter(s => s.category === c.id) })).filter(g => g.items.length)
-  // The picture goes with the part of the page someone is at. The start and the end have the two faces.
-  const order = ['', ...groups.map(g => g.id)], at = peek || now, was = useRef(0), place = Math.max(0, order.indexOf(at)), up = place >= was.current, scene: Scene = place ? (at as CategoryId) : 'faces'
-  useEffect(() => { was.current = place }, [place])
+  // The picture goes with the part of the page someone is at. The start and the recent checks have the bishop.
+  const at = peek || now, scene: Scene = at === 'manage' || groups.some(g => g.id === at) ? (at as Scene) : 'bishop'
+  useEffect(() => { if (settled) prepare([...groups.map(g => g.id), 'manage']) }, [settled]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { left = now }, [now])
   useEffect(() => {
     let frame = 0
@@ -131,7 +129,7 @@ export function Catalog() {
     // Not at once: someone who comes back is only taken to their place after this.
     later(); addEventListener('scroll', later, { passive: true }); addEventListener('resize', later)
     return () => { cancelAnimationFrame(frame); removeEventListener('scroll', later); removeEventListener('resize', later) }
-  }, [order.length, recent.length])
+  }, [groups.length, recent.length])
   // The one that was picked is marked at once, not whatever goes by on the way.
   const heading = useRef<string | null>(null), jump = (id: string) => { const el = document.getElementById(`g-${id}`)!; heading.current = id; setPeek(''); setNow(id); glideTo(el, () => { heading.current = null }); el.querySelector('h2')?.focus({ preventScroll: true }) }
   // Pointing at a name shows its picture already, once the pointer rests there for a moment.
@@ -139,21 +137,21 @@ export function Catalog() {
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <div ref={root} className={`two ${arriving ? 'arrive' : ''}`}>
-      <Numbers full scene={scene} up={up} />
-      <section className="open"><div className={`glass ${held ? ready ? 'fade' : 'invisible' : ''}`}>
-        <h1 className="say big">{arriving ? <Spell>{t('ask')}</Spell> : t('ask')}</h1><FindBox onAsk={ask} /><News last={recent[0]} most={most.filter(x => me.services.includes(x)).map(x => serviceById(x)!)} told={told} onAsk={ask} />
-        <button type="button" onClick={() => jump(groups[0].id)} className="down mt-8 flex min-h-11 w-fit items-center gap-2 rounded-full px-5 font-semibold whitespace-nowrap hover:bg-tint">{t('allCount', { n: shown.length })}<ArrowDown size={18} strokeWidth={2.1} aria-hidden="true" /></button>
+      <Picture full scene={scene} opening={arriving} />
+      <section data-clear="left up down" className="words open"><div className={held ? ready ? 'fade' : 'invisible' : undefined}>
+        <h1 className="say big">{arriving ? <Engraved>{t('ask')}</Engraved> : t('ask')}</h1><FindBox onAsk={ask} /><News last={recent[0]} most={most.filter(x => me.services.includes(x)).map(x => serviceById(x)!)} told={told} onAsk={ask} />
+        <button type="button" onClick={() => jump(groups[0].id)} className="down textlink mt-7 flex min-h-11 w-fit items-center gap-2 whitespace-nowrap">{t('allCount', { n: shown.length })}<ArrowDown size={18} strokeWidth={1.9} aria-hidden="true" /></button>
       </div></section>
       <div className="side"><div>
         {offered && <Offer offer={offered} onClose={() => close(true)} />}
-        <nav data-ask="groups" aria-label={t('jumpTo')} className="glass"><Follow as="ul" hover rest plate="rounded-full bg-tint" onPointerLeave={() => look('')} className="flex">{groups.map(g => <li key={g.id}><button type="button" data-stop aria-current={now === g.id || undefined} onClick={() => jump(g.id)} onPointerEnter={() => look(g.id)} className="min-h-10 rounded-full px-[clamp(.6rem,.85vw,.95rem)] whitespace-nowrap text-quiet transition-colors hover:text-strong aria-[current]:font-semibold aria-[current]:text-strong">{tx(g.name)}</button></li>)}</Follow></nav>
+        <nav data-ask="groups" data-clear="left right down" aria-label={t('jumpTo')} className="groups"><Follow as="ul" hover rest plate="" onPointerLeave={() => look('')} className="flex">{groups.map(g => <li key={g.id}><button type="button" data-stop aria-current={now === g.id || undefined} onClick={() => jump(g.id)} onPointerEnter={() => look(g.id)}>{tx(g.name)}</button></li>)}</Follow></nav>
       </div></div>
       <div className="pb-16">
-        {me.services.every(s => openToAll.includes(s)) && <div className="glass"><Notice title={t('emptyCatalog')}>{config.features.accessRequests ? t('emptyCatalogBody') : t('emptyCatalogAsk')}</Notice></div>}
-        {groups.map(g => <section key={g.id} id={`g-${g.id}`} className="room anchor"><div className="glass"><header><h2 tabIndex={-1} className="say mid outline-none">{tx(g.name)}</h2><p className="mt-3 max-w-[34em] text-lg text-pretty text-quiet">{tx(g.about)}</p></header><Follow as="ul" hover plate="rounded-3xl bg-tint" className="roomy -mx-4 mt-7">{whole && g.id === full.category && <Whole />}{g.items.map(s => <Row key={s.id} s={s} onAsk={ask} />)}</Follow></div></section>)}
-        {recent.length > 0 && <Last id="g-recent" title={t('recent')} lead={t('recentLead')}><Follow as="ul" hover plate="rounded-2xl bg-tint" className="-mx-4">{recent.map(r => { const s = serviceById(r.serviceId)!, usable = me.services.includes(s.id), body = <><span className="flex min-w-0 items-center gap-3.5"><ServiceIcon id={s.id} className="size-[1.4rem]" /><b className="min-w-0 font-semibold">{tx(s.name)}{r.action !== 'run' && <span className="font-normal text-quiet"> ({t(`act_${r.action}`, { n: r.subject ?? '' })})</span>}</b></span><span>{tone[r.outcome] ? <Badge tone={tone[r.outcome]}>{t(`o_${r.outcome}` as Key)}</Badge> : t(`o_${r.outcome}` as Key)}</span><time dateTime={r.at} className="text-right text-quiet">{time(r.at)}</time></>, row = 'grid min-h-14 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] items-center gap-x-5 rounded-2xl px-4 py-2 leading-snug'
-          return <li key={r.id}>{usable ? <Link data-stop to={`/s/${s.id}`} className={row}>{body}</Link> : <div className={row}>{body}</div>}</li> })}</Follow></Last>}
-        {links.length > 1 && <Last id="g-manage" title={t('manage')} lead={t('manageLead')}><Follow as="ul" hover plate="rounded-3xl bg-tint" className="roomy -mx-4">{links.map(l => <li key={l.to}><Link data-stop to={l.to} className={spot}><PageIcon to={l.to} className="mt-[.1rem] size-[1.6rem]" /><span className="min-w-0 flex-1"><b className="block w-fit text-xl font-semibold">{t(l.key)}</b><span className="mt-0.5 block text-quiet">{t(l.lead)}</span></span></Link></li>)}</Follow></Last>}
+        {me.services.every(s => openToAll.includes(s)) && <Notice title={t('emptyCatalog')}>{config.features.accessRequests ? t('emptyCatalogBody') : t('emptyCatalogAsk')}</Notice>}
+        {groups.map(g => <section key={g.id} id={`g-${g.id}`} className="room anchor"><header><h2 tabIndex={-1} className="say mid outline-none">{tx(g.name)}</h2><p className="mt-3 max-w-[34em] text-lg text-pretty text-quiet">{tx(g.about)}</p></header><Index>{whole && g.id === full.category && <Whole />}{g.items.map(s => <Row key={s.id} s={s} onAsk={ask} />)}</Index></section>)}
+        {recent.length > 0 && <Last id="g-recent" title={t('recent')} lead={t('recentLead')}>{recent.map(r => { const s = serviceById(r.serviceId)!, usable = me.services.includes(s.id), said = t(`o_${r.outcome}` as Key), body = <><ServiceIcon id={s.id} className="size-8 shrink-0" /><span className="min-w-0 flex-1"><b className="block font-semibold">{tx(s.name)}{r.action !== 'run' && <span className="font-normal text-quiet"> ({t(`act_${r.action}`, { n: r.subject ?? '' })})</span>}</b>{tone[r.outcome] ? <Badge tone={tone[r.outcome]}>{said}</Badge> : <span className="text-quiet">{said}</span>}</span><time dateTime={r.at} className="text-right text-quiet tabular-nums">{time(r.at)}</time></>, row = 'flex items-center gap-4 px-3 py-3 leading-snug'
+          return <li key={r.id}>{usable ? <Link data-stop to={`/s/${s.id}`} className={row}>{body}</Link> : <div className={row}>{body}</div>}</li> })}</Last>}
+        {links.length > 1 && <Last id="g-manage" title={t('manage')} lead={t('manageLead')}>{links.map(l => <li key={l.to}><Link data-stop to={l.to} className={entry}><PageIcon to={l.to} className="size-8 shrink-0" /><span className="min-w-0 flex-1"><b className="block w-fit text-xl font-semibold">{t(l.key)}</b><span className="mt-0.5 block text-quiet">{t(l.lead)}</span></span></Link></li>)}</Last>}
       </div>
       <Still />
       {asking && <RequestAccess service={asking} onClose={() => setAsking(null)} />}

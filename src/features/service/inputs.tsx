@@ -4,9 +4,8 @@ import type { Sample } from '../../api'
 import { config } from '../../config'
 import { useI18n } from '../../i18n'
 import { imagesInZip, toWav } from '../../lib/media'
-import { Button, buttonClass, Dialog, Segmented } from '../../ui'
-import { Reading } from '../../ui/Reading'
-import { Wave } from '../catalog'
+import { Button, buttonClass, Dialog, ring as around, Segmented } from '../../ui'
+import { Reading, Wave } from '../../ui/Reading'
 
 type Kind = Sample['kind']
 const limitsFor = (k: Kind) => config.limits[k === 'audio' || k === 'media' ? k : 'image']
@@ -37,9 +36,7 @@ export function useImages(max: number, kind: Kind = 'photo', first?: Sample) {
       if (!isZip(f)) { images.push(f); continue }
       if (f.size > config.limits.zipMb * 1048576) { problems.push(`${f.name}: ${t('tooBig', { mb: config.limits.zipMb })}`); continue }
       const inside = await imagesInZip(f, max + 1).catch(() => null)
-      if (!inside) { problems.push(`${f.name}: ${t('e_invalidFile')}.`); continue }
-      images.push(...inside.images); problems.push(...inside.tooBig.map(n => `${n}: ${t('tooBig', { mb: config.limits.image.maxMb })}`))
-      if (!inside.images.length && !inside.tooBig.length) problems.push(`${f.name}: ${t('zipEmpty')}.`)
+      if (inside?.length) images.push(...inside); else problems.push(`${f.name}: ${t(inside ? 'zipEmpty' : 'e_invalidFile')}.`)
     }
     const good: Sample[] = []
     for (const f of images) { const r = check(f, kind); if (typeof r === 'string') problems.push(`${f.name}: ${r}`); else good.push(r) }
@@ -50,8 +47,8 @@ export function useImages(max: number, kind: Kind = 'photo', first?: Sample) {
 /** The chosen photos, before a check runs. */
 export function Thumbs({ items, onRemove, locked, reading }: { items: Item[]; onRemove: (id: number) => void; locked?: boolean; /** The one an engine has right now. */ reading?: (index: number) => boolean }) {
   const { t } = useI18n()
-  return <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.2rem,1fr))] gap-x-4 gap-y-5">{items.map((x, i) => <li key={x.id} className="relative min-w-0"><span className="photo relative block overflow-hidden"><img src={x.sample.url} alt="" className="aspect-[4/5] w-full bg-tint object-cover" /><Reading on={!!reading?.(i)} src={x.sample.url} /></span><p className="mt-1 truncate text-sm">{x.sample.name}</p>
-    {!locked && <button type="button" aria-label={`${t('remove')} ${x.sample.name}`} onClick={() => onRemove(x.id)} className="absolute top-1.5 right-1.5 flex size-11 items-center justify-center rounded-full bg-paper hover:bg-tint"><X size={18} /></button>}</li>)}</ul>
+  return <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.2rem,1fr))] gap-x-4 gap-y-5">{items.map((x, i) => <li key={x.id} className="relative min-w-0"><span className="photo relative block overflow-hidden"><img src={x.sample.url} alt="" className="aspect-[4/5] w-full bg-tint object-cover" /><Reading on={!!reading?.(i)} /></span><p className="mt-1 truncate text-sm">{x.sample.name}</p>
+    {!locked && <button type="button" aria-label={`${t('remove')} ${x.sample.name}`} onClick={() => onRemove(x.id)} className="absolute top-1.5 right-1.5 flex size-11 items-center justify-center rounded-xl bg-paper hover:bg-tint"><X size={18} /></button>}</li>)}</ul>
 }
 /**
  * Files dropped anywhere on the page, or pasted, count as chosen. A drop area takes its own first, and a text field keeps what's pasted into it.
@@ -73,17 +70,17 @@ export function useAnywhere(onFiles: (f: File[]) => void, on = true) {
   return over
 }
 /** Shows that the whole page takes the files. */
-export const DropSign = ({ on }: { on: boolean }) => { const { t } = useI18n(); return on && <div aria-hidden="true" className="pointer-events-none fixed inset-3 z-30 grid place-items-center rounded-3xl border-3 border-dashed border-yes bg-paper/60"><p className="rounded-full bg-ink px-7 py-4 text-xl font-semibold text-ground shadow-xl">{t('dropAnywhere')}</p></div> }
+export const DropSign = ({ on }: { on: boolean }) => { const { t } = useI18n(); return on && <div aria-hidden="true" className="pointer-events-none fixed inset-3 z-30 grid place-items-center rounded-3xl border-2 border-dashed border-strong bg-paper/60"><p className="rounded-xl bg-ink px-7 py-4 text-xl font-semibold text-(--paper) shadow-xl">{t('dropAnywhere')}</p></div> }
 export function FileLabel({ onFiles, kind = 'media', types, multiple, className, label, children }: { onFiles: (f: File[]) => void; kind?: Kind; types?: string; multiple?: boolean; className?: string; label: string; children: ReactNode }) {
-  return <label className={`cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) ${className}`}><input type="file" accept={types ?? accept(kind, multiple)} multiple={multiple} aria-label={label} className="sr-only" onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onFiles(f) }} />{children}</label>
+  return <label className={`cursor-pointer ${around} ${className}`}><input type="file" accept={types ?? accept(kind, multiple)} multiple={multiple} aria-label={label} className="sr-only" onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onFiles(f) }} />{children}</label>
 }
 export function DropArea({ onFiles, kind, multiple, narrow, className = '', label, hint, ask = 'file', children }: { onFiles: (f: File[]) => void; /** What the assistant calls it. */ ask?: string; kind: Kind; multiple?: boolean; /** Only the most needed words, where there's little room. */ narrow?: boolean; className?: string; label: string; hint?: string; children?: ReactNode }) {
   const { t } = useI18n(), [over, setOver] = useState(false), l = limitsFor(kind)
   const Icon = { photo: ImagePlus, audio: AudioLines, signature: SignIcon, document: FileText, media: Paperclip }[kind]
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); const f = [...e.dataTransfer.files]; if (f.length) onFiles(multiple ? f : f.slice(0, 1)) }
   return (
-    <div data-ask={ask} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={drop} className={`relative flex flex-col items-center justify-center rounded-2xl border border-dashed bg-tint text-center transition ${narrow ? 'p-2' : 'p-5'} ${over ? 'scale-[1.02] border-yes ring-3 ring-yes/30' : 'border-edge hover:border-strong'} ${className}`}>
-      <FileLabel onFiles={onFiles} kind={kind} multiple={multiple} label={label} className="flex flex-col items-center gap-1.5 rounded-2xl p-2"><Icon size={36} strokeWidth={1.4} className="text-yes" aria-hidden="true" /><span className="mt-1 text-lg leading-tight textlink">{label}</span>{!narrow && <span className="text-balance max-sm:hidden">{t(multiple ? 'orDropMany' : 'orDrop')}</span>}</FileLabel>
+    <div data-ask={ask} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={drop} className={`relative flex flex-col items-center justify-center rounded-lg border border-dashed bg-paper text-center transition ${narrow ? 'p-2' : 'p-5'} ${over ? 'border-strong ring-3 ring-strong/25' : 'border-edge hover:border-strong'} ${className}`}>
+      <FileLabel onFiles={onFiles} kind={kind} multiple={multiple} label={label} className="flex flex-col items-center gap-1.5 rounded-2xl p-2"><Icon size={38} strokeWidth={1.1} className="text-strong" aria-hidden="true" /><span className="mt-1 text-lg leading-tight textlink">{label}</span>{!narrow && <span className="text-balance max-sm:hidden">{t(multiple ? 'orDropMany' : 'orDrop')}</span>}</FileLabel>
       <p className="mt-1 text-sm text-balance text-quiet">{hint ?? t('fileHint', { types: l.label, mb: l.maxMb })}</p>{children}
     </div>
   )
@@ -101,24 +98,24 @@ export function ImageSlot({ ask = 'file', sample, onChange, onRemove, label, bad
   return (
     <figure className="min-w-0">
       {sample ? (
-        <div key={sample.url} data-ask={ask} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length && !locked) take(f) }} className={`fade relative overflow-hidden rounded-2xl ${height} ${points?.length ? 'w-fit' : whole ? 'flex items-center justify-center bg-white ring-1 ring-line ring-inset' : ''} ${ring}`}>
+        <div key={sample.url} data-ask={ask} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (f.length && !locked) take(f) }} className={`fade mounted relative overflow-hidden ${height} ${points?.length ? 'w-fit' : whole ? 'flex items-center justify-center bg-white ring-1 ring-line ring-inset' : ''} ${ring}`}>
           <div className={whole ? 'relative max-h-full' : 'size-full'}>
             <img src={sample.url} alt={hide ? '' : `${label}: ${sample.name}`} className={`block ${whole ? 'mx-auto max-w-full object-contain' : 'size-full object-cover'} ${hide ? 'scale-110 blur-2xl' : ''}`} style={whole ? { maxHeight: 'calc(84 * var(--u))' } : undefined} />
-            {!hide && points?.map((p, i) => <i key={i} className="pop absolute size-3 -translate-1/2 rounded-full bg-white shadow-[0_0_0_2.5px_#2b5cff]" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, animationDelay: `${i * 80}ms` }} />)}
-            {whole && <Reading on={reading} src={hide ? undefined : sample.url} kind="page" toward={toward} />}
+            {!hide && points?.map((p, i) => <i key={i} className="pop absolute size-3 -translate-1/2 rounded-full bg-white shadow-[0_0_0_2.5px_#3d2069]" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, animationDelay: `${i * 80}ms` }} />)}
+            {whole && <Reading on={reading} toward={toward} />}
           </div>
-          {!locked && onRemove && <button type="button" onClick={onRemove} aria-label={`${t('remove')}: ${label}`} title={t('remove')} className="on-light absolute top-2 right-2 z-1 flex size-11 items-center justify-center rounded-full bg-white ring-1 ring-black/15 hover:ring-black"><X size={18} /></button>}
+          {!locked && onRemove && <button type="button" onClick={onRemove} aria-label={`${t('remove')}: ${label}`} title={t('remove')} className="on-light absolute top-2 right-2 z-1 flex size-11 items-center justify-center rounded-xl bg-white ring-1 ring-black/15 hover:ring-black"><X size={18} /></button>}
           {hide && <div className="absolute inset-0 bg-tint/85" />}
-          {!whole && <Reading on={reading} src={hide ? undefined : sample.url} toward={toward} />}
+          {!whole && <Reading on={reading} toward={toward} />}
           {paired && <span aria-hidden="true" className="on-light absolute bottom-3 left-3 rounded-md bg-white px-3 py-1 text-sm font-semibold ring-1 ring-black/15">{label}</span>}
           {hide && <div className="absolute inset-0 flex items-center justify-center text-center font-semibold"><span className="flex flex-col items-center gap-2 rounded-3xl bg-paper/90 px-6 py-5"><EyeOff size={32} strokeWidth={1.6} aria-hidden="true" />{t('hidden')}</span></div>}
         </div>
-      ) : locked ? <div className={`rounded-2xl bg-tint ${height}`} /> : <DropArea ask={ask} kind={kind} onFiles={take} label={t(kind === 'photo' ? 'choosePhoto' : kind === 'document' ? 'chooseDocument' : 'chooseImage')} className={`${height} ${ring}`} />}
-      <figcaption className="mt-2">
+      ) : locked ? <div className={`mounted bg-tint ${height}`} /> : <DropArea ask={ask} kind={kind} onFiles={take} label={t(kind === 'photo' ? 'choosePhoto' : kind === 'document' ? 'chooseDocument' : 'chooseImage')} className={`mounted ${height} ${ring}`} />}
+      <figcaption data-clear="">
         <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">{!(paired && sample) && <span className="font-semibold">{label}</span>}
           {sample && <>
             {concealed && <Button variant="light" onClick={() => setShown(!shown)}>{shown ? t('hide') : t('reveal')}</Button>}
-            {!hide && <button type="button" onClick={() => setFull(true)} aria-label={`${t('viewFull')}: ${label}`} title={t('viewFull')} className="flex size-11 items-center justify-center rounded-full text-strong ring-1 ring-edge ring-inset hover:bg-strong/7 hover:ring-strong"><Maximize2 size={17} /></button>}
+            {!hide && <button type="button" onClick={() => setFull(true)} aria-label={`${t('viewFull')}: ${label}`} title={t('viewFull')} className="btn edged filled size-11 p-0!"><Maximize2 size={17} strokeWidth={1.8} /></button>}
             {!locked && <FileLabel kind={kind} onFiles={take} label={`${t('replace')}: ${label}`} className={buttonClass('light')}>{t('replace')}</FileLabel>}
           </>}
         </div>
@@ -166,13 +163,13 @@ export function AudioSlot({ ask = 'file', sample, onChange, label, bad, locked, 
   return (
     <figure className="min-w-0">
       {sample ? (
-        <div data-ask={ask} className={`slot flex min-h-80 flex-col justify-between gap-6 rounded-2xl bg-tint p-6 sm:p-8 ${ring}`}>
-          <div className="relative min-h-32 w-full flex-1"><Wave levels={levels} played={length ? Math.max(at / length, playing ? 0 : at ? 0 : 1) : 1} className={`absolute inset-0 size-full transition-opacity duration-300 ${reading ? 'opacity-0' : ''}`} /><Reading on={reading} kind="voice" levels={levels} /></div>
-          <div className="flex items-center gap-4"><button type="button" onClick={() => (playing ? audio.current?.pause() : audio.current?.play())} aria-label={t(playing ? 'pause' : 'play')} className="flex size-14 shrink-0 items-center justify-center rounded-full bg-strong text-ground hover:bg-strong-soft">{playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</button><span className="min-w-0 flex-1 leading-snug"><b className="block truncate font-semibold" title={sample.name}>{sample.name}</b>{length > 0 && <span className="text-sm text-quiet tabular-nums">{t('seconds', { n: num(length, 1) })}</span>}</span></div>
+        <div data-ask={ask} className={`mounted slot flex min-h-80 flex-col justify-between gap-6 bg-paper p-6 sm:p-8 ${ring}`}>
+          <div className="relative min-h-32 w-full flex-1"><Wave levels={levels} played={length ? Math.max(at / length, playing ? 0 : at ? 0 : 1) : 1} className={`absolute inset-0 size-full text-strong transition-opacity duration-300 ${reading ? 'opacity-0' : ''}`} /><Reading on={reading} kind="voice" levels={levels} /></div>
+          <div className="flex items-center gap-4"><button type="button" onClick={() => (playing ? audio.current?.pause() : audio.current?.play())} aria-label={t(playing ? 'pause' : 'play')} className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-strong text-ground hover:bg-strong-soft">{playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</button><span className="min-w-0 flex-1 leading-snug"><b className="block truncate font-semibold" title={sample.name}>{sample.name}</b>{length > 0 && <span className="text-sm text-quiet tabular-nums">{t('seconds', { n: num(length, 1) })}</span>}</span></div>
           <audio ref={audio} src={sample.url} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setAt(0)} onTimeUpdate={e => setAt(e.currentTarget.currentTime)} />
         </div>
-      ) : <DropArea ask={ask} kind="audio" onFiles={take} label={t('chooseAudio')} className={`slot min-h-80 ${ring}`}><div className="mt-4">{recordButton}</div></DropArea>}
-      <figcaption className="mt-2"><div className="flex min-h-11 flex-wrap items-center gap-3"><span className="font-semibold">{label}</span>{sample && !locked && <><FileLabel kind="audio" onFiles={take} label={`${t('replace')}: ${label}`} className={buttonClass('light')}>{t('replace')}</FileLabel>{recordButton}</>}</div>{error && <p role="alert" className="mt-1 font-semibold text-danger">{error}</p>}</figcaption>
+      ) : <DropArea ask={ask} kind="audio" onFiles={take} label={t('chooseAudio')} className={`mounted slot min-h-80 ${ring}`}><div className="mt-4">{recordButton}</div></DropArea>}
+      <figcaption data-clear=""><div className="flex min-h-11 flex-wrap items-center gap-3"><span className="font-semibold">{label}</span>{sample && !locked && <><FileLabel kind="audio" onFiles={take} label={`${t('replace')}: ${label}`} className={buttonClass('light')}>{t('replace')}</FileLabel>{recordButton}</>}</div>{error && <p role="alert" className="mt-1 font-semibold text-danger">{error}</p>}</figcaption>
     </figure>
   )
 }
@@ -181,7 +178,7 @@ export function AudioSlot({ ask = 'file', sample, onChange, label, bad, locked, 
 export function SplitView({ a, b, labelA, labelB, height }: { a: string; b: string; labelA: string; labelB: string; height: string }) {
   const { t } = useI18n(), [at, setAt] = useState(50), tag = 'on-light absolute bottom-3 rounded-md bg-white px-3 py-1 text-sm font-semibold ring-1 ring-black/15'
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-tint has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) ${height}`}>
+    <div className={`relative overflow-hidden rounded-2xl bg-tint ${around} ${height}`}>
       <img src={b} alt={labelB} className="absolute inset-0 size-full object-contain" />
       <div className="absolute inset-0 bg-tint" style={{ clipPath: `inset(0 ${100 - at}% 0 0)` }}><img src={a} alt={labelA} className="size-full object-contain" /></div>
       <span className={`${tag} left-3`}>{labelA}</span><span className={`${tag} right-3`}>{labelB}</span>

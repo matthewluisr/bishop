@@ -16,9 +16,6 @@ import { Catalog } from './features/catalog'
 import { DemoPanel } from './features/DemoPanel'
 import { DesignPage } from './features/design'
 import { DocsPage } from './features/docs'
-import { HowMatching } from './features/how'
-import { HowSearch } from './features/how/search'
-import { HowSpoof } from './features/how/live'
 import { FullCheck } from './features/full'
 import { Forbidden, NotFound, ServicePage } from './features/service'
 import { Tours } from './features/tour'
@@ -27,10 +24,10 @@ import './index.css'
 import { Leaving, useLeaving } from './leaving'
 import { travel } from './lib/motion'
 import { showsPage } from './lib/places'
-import { Safe } from './safe'
 import { Session, useSession } from './session'
 import { Shell } from './Shell'
 import { Toaster } from './ui'
+import { Inks } from './ui/ServiceIcon'
 
 function Pages() {
   const { me, ended, early } = useSession(), location = useLocation(), [shown, setShown] = useState(location), { leave, settle } = useLeaving(), go = useNavigate(), at = useRef(0), latest = useRef(location)
@@ -50,17 +47,17 @@ function Pages() {
   if (!me.termsAccepted) return <Terms />
   const need = (p: Permission, page: ReactElement) => (me.permissions.includes(p) ? page : <Forbidden />)
   return (
-    <><Tours key={me.id}><Shell><Safe page={shown.pathname}><Routes location={shown}>
-      <Route path="/" element={<Catalog />} /><Route path="/s/:id" element={<ServicePage />} /><Route path="/full-check" element={<FullCheck />} /><Route path="/docs/:id?" element={<DocsPage />} /><Route path="/how/face-matching" element={<HowMatching />} /><Route path="/how/face-search" element={<HowSearch />} /><Route path="/how/spoof-detection" element={<HowSpoof />} /><Route path="/about" element={<AboutPage />} />
+    <><Tours key={me.id}><Shell><Routes location={shown}>
+      <Route path="/" element={<Catalog />} /><Route path="/s/:id" element={<ServicePage />} /><Route path="/full-check" element={<FullCheck />} /><Route path="/docs/:id?" element={<DocsPage />} /><Route path="/about" element={<AboutPage />} />
       <Route path="/users" element={need('manage-users', <UsersPage />)} /><Route path="/users/review" element={need('manage-users', <ReviewPage />)} /><Route path="/roles" element={need('manage-users', <RolesPage />)} />
       {config.features.accessRequests && <Route path="/requests" element={need('review-requests', <RequestsPage />)} />}
       <Route path="/activity" element={need('view-activity', <ActivityPage />)} /><Route path="/activity/usage" element={need('view-activity', <UsagePage />)} />
       {config.demo && <Route path="/design" element={<DesignPage />} />}
       <Route path="*" element={<NotFound />} />
-    </Routes></Safe></Shell></Tours>{(ended || early) && <Again />}</>
+    </Routes></Shell></Tours>{(ended || early) && <Again />}</>
   )
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><I18n><HashRouter><Session><Toaster><Leaving><Safe bare><Pages /></Safe>{config.demo && <DemoPanel />}</Leaving></Toaster></Session></HashRouter></I18n></StrictMode>,
+  <StrictMode><I18n><HashRouter><Session><Toaster><Leaving><Inks /><Pages />{config.demo && <DemoPanel />}</Leaving></Toaster></Session></HashRouter></I18n></StrictMode>,
 )

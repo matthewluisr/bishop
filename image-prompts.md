@@ -1,13 +1,13 @@
 # Pictures to generate
 
-The start page uses three photos. They're already in place, so this is only for replacing one.
+The start page needs none: its pictures are made of lines, worked out in the browser. Only the examples use photos, and those are already in place. So this is only for replacing one.
 
 The prompts don't mention the product or the company, so they're safe to paste into any image generator. Please don't add either.
 
 ## How to use this
 
 1. Generate the picture, and pick the best of about four tries.
-2. Put it in place as `src/art/pictures/README.md` describes. It also needs a copy without its background.
+2. Put it in place as `src/art/examples/README.md` describes.
 3. Build the site again.
 
 ## Rules for all of them
@@ -24,40 +24,11 @@ text, letters, watermark, logo, border, frame, uniform, badge, ID card, extra fi
 
 ---
 
-## 1. `face-1`: a face
-
-Used for: the Face group on the start page, drawn in digits, with the photo behind them.
-Shape: portrait, 4:5, at least 1024 × 1280.
-
-```
-Realistic ID-style portrait photo of an invented Indonesian woman in her mid thirties, straight black shoulder-length hair, calm neutral expression, mouth closed, looking straight into the camera. Plain white collared shirt. Head and shoulders, head centered and filling about 45 percent of the picture width, a little space above the hair. Plain, smooth, warm terracotta pink background. Soft, even front lighting, natural skin texture with visible pores, 85mm lens, sharp focus on the eyes.
-```
-
-## 2. `screening`: a photo to edit
-
-Used for: the Content screening group. The site shifts and marks one part of the face, to show an edited picture.
-Shape: portrait, 4:5, at least 1024 × 1280.
-
-```
-Realistic portrait photo of an invented Indonesian woman in her fifties, wearing a plain sand-colored hijab and a dark blouse, warm neutral expression, looking straight into the camera. Head and shoulders, head centered and filling about 45 percent of the picture width. Plain, smooth, pale blue-gray background. Soft even lighting, natural skin texture, 85mm lens, sharp focus.
-```
-
-## 3. `file-tools`: a clear, sharp photo
-
-Used for: the File tools group. The site draws it from coarse to fine, to show before and after.
-Shape: portrait, 4:5, at least 1024 × 1280.
-
-```
-Realistic portrait photo of an invented Indonesian man in his late twenties, short neat black hair, light stubble, friendly neutral expression, looking straight into the camera. Navy blue collared shirt. Head and shoulders, head centered and filling about 45 percent of the picture width. Plain, smooth, muted olive green background. Very sharp and detailed, crisp hair strands and fabric texture, soft even lighting, 85mm lens.
-```
-
----
-
 ## The examples
 
 The tour and the button **Use an example** have pictures of their own, in `src/art/examples`. They're in place too. Nobody in them exists: they were made with AI on 25 December 2026, with the prompts below, and the same rules apply to them. `src/art/examples/README.md` says how to replace one.
 
-## 4. The ID photos
+## 1. The ID photos
 
 Six people on one sheet, so everyone has the same light and the same size of head. Five of them are in use.
 Shape: 5:4, about 4000 pixels wide.
@@ -79,7 +50,7 @@ Bottom row, left to right:
 No text, no numbers, no labels, no logos, no badges, no frames apart from the white gaps.
 ```
 
-## 5. The same people on an ordinary day
+## 2. The same people on an ordinary day
 
 Give the first sheet as the reference, so they stay the same people.
 Shape: 5:4, about 2000 pixels wide.
@@ -102,7 +73,7 @@ The same head size in every cell. The face takes up about a third of the cell's 
 No text, no numbers, no labels, no logos, no watermarks.
 ```
 
-## 6. A whole photo with a face in it
+## 3. A whole photo with a face in it
 
 The reference is the first person from the first sheet.
 Shape: 5:4, about 1000 pixels wide.
@@ -112,7 +83,7 @@ The invented woman from the reference photo takes a selfie at home, at arm's len
 No text, no numbers, no labels, no logos, no watermarks.
 ```
 
-## 7. A photo of a phone
+## 4. A photo of a phone
 
 For showing what a copy looks like. The reference is the first person in her everyday photo.
 Shape: 5:4, about 1000 pixels wide.
@@ -122,7 +93,7 @@ A photo taken from above: a black smartphone lies upright on a light wooden desk
 No text, no numbers, no labels, no logos, no watermarks.
 ```
 
-## 8. Photos of screens and prints
+## 5. Photos of screens and prints
 
 For checking many photos at once. The reference is the first sheet.
 Shape: 5:4, about 2000 pixels wide.
@@ -145,7 +116,7 @@ In every cell, the copied face is large, upright, straight to the camera, in the
 No text, no numbers, no labels, no logos, no watermarks, no icons or bars on the screens, no brand on any device.
 ```
 
-## 9. Signatures
+## 6. Signatures
 
 One hand twice, and another hand. The other two tries are the first two, tilted and stretched a little.
 Shape: 21:9, about 1500 pixels wide.
@@ -162,7 +133,7 @@ Clean white background without shadows, without lines, without frames, without a
 No text, no numbers, no labels, no logos, no watermarks.
 ```
 
-## 10. A room without anyone in it
+## 7. A room without anyone in it
 
 For showing what happens when there is no face.
 Shape: 4:5, about 1000 pixels high.
@@ -175,7 +146,6 @@ A photo of an empty meeting room without any people: a window with daylight and 
 
 ## Pictures I would not generate
 
-- **Voice.** A sound wave explains the idea better than a photo of a microphone.
-- **Model tools.** Generated "AI" pictures all look alike, and would make the site look like everyone else's.
+- **The start page.** Its pictures are made of the same lines as everything else, and they're worked out for every size of screen.
 - **The logo.** It has to stay a precise shape that works at every size.
 - **Photos for testing the engines.** Real engines may treat generated faces as fakes, so test those with real photos taken with permission. The examples never reach an engine.

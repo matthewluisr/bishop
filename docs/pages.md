@@ -2,7 +2,7 @@
 
 The details behind the pages: their design, their behavior and the reasons for both. Paths are from the project's main folder. Start with the [README](../README.md).
 
-This is the look that was chosen to go live, in which the pictures are made of signs and digits. The oak and walnut version stays a project of its own, as it was at 0.10.1.
+This is the engraved look: everything is made of fine lines, like the print on banknotes, and the dark mode is a lamp under which hidden lines light up. The other looks are projects of their own, with the same functions and the same server.
 
 There are two builds of the same pages.
 
@@ -34,28 +34,31 @@ Bishop starts in the mode the person's computer uses, and the sun or moon in the
 
 - `src/index.css` holds the colors. A part of the page takes them from what it stands on: paper, a yellow box or black. So use `--ink`, `--paper` or `--strong` in new pages rather than a fixed color, and both modes follow.
 - `src/first-paint.js` sets the mode before anything is drawn, so a dark screen never flashes white. The server build loads it as a file, because the server allows no scripts inside the page.
-- The meanings are the same in both: blue is yes, orange is no, and yellow only ever means that a person needs to look.
-- Everything people read is in Hanken Grotesk. What comes out of an engine is in Azeret Mono: scores, and the digits in the pictures. Usernames are in it too, because a capital I and a small l look alike in the other one. Both are part of the build, so nothing is fetched from outside.
+- The meanings are the same in both: violet is yes, red is no, and yellow only ever means that a person needs to look.
+- Everything people read is in Hanken Grotesk, and headings are in Marcellus SC. What comes out of an engine is in Azeret Mono, and so are usernames, because a capital I and a small l look alike in the first one. All three are part of the build, so nothing is fetched from outside.
 
-## Pictures made of signs and digits
+## Pictures made of lines
 
-An engine gets a photo as a table of numbers. So what's being checked is drawn in digits, in the colors of the photo: 0 is thin and pale, 9 is heavy. Everything around it is a field of signs, `. : - + * ◦ •`, which gathers around its outline and thins out in slow waves. Every picture is made that way: one outline, with signs outside it and digits inside.
+One field of fine lines runs over the page, and nothing in it is drawn as a shape. A form shows only because the lines go over it and swell in its shade. Around it they part, as water does around a stone. The forms are height maps, worked out in the browser when they're needed, so there's no picture file for any of them.
 
 | File | Does |
 |---|---|
-| `src/art/numbers.ts` | Turns a photo or a drawing into digits, and draws signs on a canvas |
-| `src/art/field.ts` | The field: its signs, its colors, its waves, and how far every place is from the outline |
-| `src/art/scenes.ts` | The picture for each group on the start page: its outline and its digits |
-| `src/art/plate.ts`, `src/ui/Numbers.tsx` | A picture on a page or in a card: its size, the change from one to the next, and what happens where someone points |
-| `src/ui/Half.tsx` | The faces beside a photo that's being checked |
+| `src/art/relief.ts` | What a height map is. It takes the bishop's outline from the logo in `src/ui/Brand.tsx`, so a new logo changes every picture |
+| `src/art/plates.ts` | The picture for each group on the start page, as a height map |
+| `src/art/press.ts` | Prints the lines over a height map, on the graphics card or without one |
+| `src/art/stage.ts` | The one large picture a page can have: where it stands, how it moves, and what stays bare for words |
+| `src/art/workshop.ts` | Works out the height maps a little at a time, so nothing has to wait for them |
+| `src/ui/Picture.tsx` | Puts the large picture on a page, or a small still one in a card |
 | `src/ui/Reading.tsx` | An engine at work |
 
-- The space between the two faces is the bishop. The logo has a cut in the bishop's head. The large picture leaves it out.
-- On the start page and the sign-in page the picture covers the whole page. The words stand on see-through paper on top of it (`.glass` in `src/index.css`). `--veil` sets how much the paper covers. At 79% the text stays readable over even the strongest sign, so check the contrast again before lowering it.
-- The field is blue on the left and orange on the right, and the two run into each other where the faces meet. While only one face is there, on the sign-in page, it's all blue.
-- The picture on those two pages changes slowly, in soft patches that wander about. That's decoration, not an engine at work: running digits on a check are quick and lie on the file being checked. A small button in the bottom right corner stops the movement (`src/lib/still.ts`), and the choice stays on that computer. A computer that can't keep up gets fewer steps, and in the end none.
+- The bishop is the space between the two faces in the logo, and that outline is the only place where they show. No picture shows a face or a part of one. Photos of people appear only where someone checks them, and there nothing is done to them.
+- The lines thin out around everything that has `data-clear`, so words stand on bare paper. `--clear` in `src/index.css` sets how softly, and `--firm` does the same for the bishop, which may come closer.
+- The ink goes from violet on the left to ochre on the right. Where something is checked, the lines are gray until there's an answer, and then they take its color.
+- In the dark, lemon yellow lines light up around the bishop, like the contour lines on a map.
+- On the start page and the sign-in page the pointer is a loupe over the picture: some of the lines are words.
+- The slow drift of the lines is decoration, not an engine at work. A small button in the bottom right corner stops it (`src/lib/still.ts`), and the choice stays on that computer. On a computer that can't keep up, the lines stand still by themselves. Nothing is drawn while nothing changes.
+- Without a graphics card, the processor prints the same picture once, and it stands still. That's also so where a program only imitates one, because the page would stop for a second or two otherwise.
 - A page that isn't there, a service someone can't use or that's turned off, and a list with nothing in it have the same picture in gray, and it stands still (`src/ui/Quiet.tsx`). Color comes with the services themselves.
-- Every sign and digit is copied from a sheet that's drawn once, and only what's different is drawn again. A large screen gets larger ones, not more of them, so it stays quick without a graphics card.
 - The pictures are decoration. They aren't read out, and no page needs them to make sense.
 
 ## Where things are
@@ -63,8 +66,8 @@ An engine gets a photo as a table of numbers. So what's being checked is drawn i
 | Path | Holds |
 |---|---|
 | `src/config.ts` | Upload limits, engine and liveness setting names, suggested search categories, thresholds, product name, time zone, the access request switch |
-| `src/index.css` | Design tokens: colors, type, and the two faces |
-| `src/art/pictures/`, `src/art/cutouts/` | The three photos on the start page, and the same people cut out of their backgrounds. How to replace them is in `src/art/pictures/README.md` |
+| `src/index.css` | Design tokens: colors, type, and where the picture stands |
+| `src/art/examples/` | The photos, documents and recording that the examples use. How to replace them is in `src/art/examples/README.md` |
 | `src/data/keywords.ts` | Extra words people can search for, in both languages. Small words such as "is this a" are ignored (`src/features/catalog/find.tsx`) |
 | `src/ui/` | Reusable components and the logo (`Brand.tsx`) |
 | `brand/` | The logo as files, for documents and slides. Use the `small` ones below about 48 pixels. If you change it, change `Brand.tsx` and the tab icon in `index.html` too |
@@ -90,39 +93,15 @@ Under the search stands what matters to this person right now, in this order:
 One photo goes through four steps in a row, and each step gets what it needs from the ones before it (`src/features/full/`, at `/full-check`):
 
 1. **Find the face** and crop it, with face detection.
-2. **Check the quality** of the cropped face. The decision model answers a few yes-or-no questions about it, for everyone who can use that model, and the size is measured on the person's own computer. For the others, sharpness and brightness are measured there too. Someone can change the questions under **Settings**, or have the photo measured.
+2. **Check the quality.** It's measured on the person's own computer: size, sharpness and brightness. Someone can also have the decision model answer their own yes-or-no questions about the photo.
 3. **Check for a live person,** with spoof detection. This step gets the whole photo, because the edges of a print or a screen give it away.
 4. **Compare the faces,** with face matching, if there's a second photo.
 
 It stops at the first step that doesn't pass, and says what to do about it. Someone can still go on from there, leave a step out, or change what each step gets under **Settings**. The standard is `full` in `src/config.ts`.
 
 - Each step is an ordinary check of its own service, so the server needs nothing new, the same permissions count, and each step has its own line in the activity log. A step someone has no access to is left out, and the page says so.
-- The photos stand in one line in the field of signs (`Way.tsx`), and the field takes the color of each answer from left to right as it comes in: blue passed, orange didn't, and yellow needs a person to look.
+- One line runs behind the photos (`Way.tsx`). Where a step still waits for a photo, the line draws what that step does. It takes the color of each answer from left to right as it comes in: violet passed, red didn't, and yellow needs a person to look.
 - The live-person step comes before matching, so a photo of a screen stops there instead of being called the same person.
-
-## The quality check
-
-The page and step 2 of the full check judge a photo the same way (`src/lib/quality.ts`). What counts is the face, not the room behind it:
-
-1. **Face detection** finds the face, and only the cut-out is judged. A photo without a face, such as a scan, is measured as a whole, and the page says that no face was found.
-2. **The decision model** answers the questions in `full.questions` in `src/config.ts`. Yes has to mean that the photo is good, and `fix` is the advice that goes with a no. They always go to the model in the language of `full.askIn`, so the same photo gets the same answer whichever language the page is in. How large the face is gets measured in the browser, because a model sees a resized copy.
-3. **Size, sharpness and brightness** are measured in the browser instead for people without access to the decision model, and when it doesn't answer. The page says so in the second case. The model's failure is in the activity log either way.
-
-- The service is still open to everyone. Face detection and the decision model are ordinary checks with their own access and their own lines in the activity log, so the server needs nothing new.
-- So a photo only stays on the computer for people who can use neither of the two. The line above the button says where the photo goes.
-- To measure for everyone and leave the decision model out, set `full.quality` to `measure`.
-
-## How it works
-
-Pages that show what a model does, in six steps with one picture that changes along with them, and then something to try (`src/features/how/`, words in `src/data/how.ts`):
-
-- `/how/face-matching`: what happens between two photos and a score, and where to draw the line.
-- `/how/face-search`: how one photo finds a person among everyone on file, why a long list isn't searched one by one, and why it goes wrong more often the longer the list gets.
-- `/how/spoof-detection`: how a live person is told from a copy held up to the camera. The small add-on on this page really learns in the browser (`live/learn.ts`), so people can leave out kinds of copies and see what slips through.
-
-They open from the documentation of the service and from **How to read this result**. A service gets such a link as soon as it has a line in `explained` in `src/data/how.ts`. A new page needs its words there, a picture that extends `Scene` (`scene.ts`) and its steps in `Story` (`Story.tsx`).
-
-The people in them are invented, and the numbers are measured with two open models, an ArcFace one and DINOv2, not with Bishop's own engines. The pages say so. How they were measured is in `src/features/how/people/README.md`. Nothing on these pages asks an engine or the server for anything.
 
 ## Showing people around
 
@@ -216,18 +195,18 @@ Super administrators (anyone who can manage users) see **Add page** on the Docum
 
 ## Motion
 
-The movement follows the mark: two faces meet. The large opening plays once after signing in: the second face arrives over a page with nothing but the picture, and then the box with the words comes in, the headline letter by letter. A click or a key skips it. While someone scrolls, the picture stays in one piece and changes, from the foot up, into the one for the group they're at: its outline turns into the next one. Pointing at a group's name shows its picture right away. When two photos are compared, the faces stop as far apart as the photos are unlike. It's CSS plus `src/lib/motion.ts`, with no animation library. `--pace` in `src/index.css` sets the speed of all of it.
+The movement follows the lines. On the sign-in page they're calm. Once someone is in, they part, and on the start page the bishop rises in that place. Only then do the words come. This opening plays once after signing in, and a click or a key skips it. While someone scrolls, the picture stays in one piece and changes into the one for the group they're at: one form sinks into the lines, and the next one rises. Pointing at a group's name shows its picture right away. It's CSS plus `src/lib/motion.ts` and `src/art/stage.ts`, with no animation library. `--pace` in `src/index.css` sets the speed of everything but the lines.
 
 - Nothing waits for an animation. Results and buttons work at once. The one exception is a change of page, which ignores clicks for a fifth of a second while one page blends into the next.
-- Signing in and out blend more slowly, in just under half a second. After signing in, by password or by face, Bishop greets the person by name for just over a second ("Welcome, Sari"), in digits that settle into letters. A click or a key goes straight on. Change `HOLD` in `src/features/auth/welcome.ts` to make it longer or shorter.
-- What passes under the top bar goes out of focus there (`.topbar::after` in `src/index.css`). On the start page and the sign-in page the bar is see-through, and the field fades into it. People who have asked for less motion get a line under the bar instead.
+- Signing in and out blend more slowly, in just under half a second. After signing in, by password or by face, Bishop greets the person by name for just over a second ("Welcome, Sari"), in letters that fine lines fill. A click or a key goes straight on. Change `HOLD` in `src/features/auth/welcome.ts` to make it longer or shorter.
+- What passes under the top bar goes out of focus there (`.topbar::after` in `src/index.css`). On the start page and the sign-in page the bar is see-through, and the lines thin out under it. People who have asked for less motion get a line under the bar instead.
 - A window that closes fades out together with the dimmed page behind it, while the page is already in use. Inside a window, use `inWindow` when a change makes it taller or shorter.
-- Running digits on a check mean one thing: an engine is working right now (`src/ui/Reading.tsx`). They start once the file has reached the engine and stop when it answers. On photos a band of them moves toward the answer and shows the photo in digits, on documents it reads down the page, on recordings it follows the sound, and in bulk checks it's at the end of the progress bar. A photo that's hidden stays hidden: its digits are made up. Tools that run in the browser don't use them.
-- The two faces beside a photo turn blue for yes and orange for no. When the answer isn't clear they stay gray, and the space between them turns yellow.
-- In a list or a menu, one plate glides to whatever someone points at (`src/ui/Follow.tsx`). A service's icon and name move from the start page to the top of its own page.
+- A line that runs means one thing: an engine is working right now (`src/ui/Reading.tsx`). It starts once the file has reached the engine and stops when it answers. On a photo it passes over toward the answer and leaves the photo as it is, a recording runs past the engine as waves, and in bulk checks it's at the end of the progress bar. Tools that run in the browser don't use it.
+- With the answer, the lines turn violet for yes and red for no. Between two photos of what's likely the same person, the bishop rises. If they're likely different people, its place stays empty. When it isn't clear, they stay gray and the bishop's place turns yellow. Beside a single photo, a no breaks the lines up into the dots of a printed picture.
+- In a list or a menu, one frame of double rules glides to whatever someone points at (`src/ui/Follow.tsx`). A service's icon and name move from the start page to the top of its own page.
 - A score never counts up, because a half-counted score is a wrong one. Only its bar moves.
 - Entrances play once each time the site is opened, since people do many checks a day.
-- People who have asked their computer for less motion get none. The digits stand still for them. Browsers without page transitions change page at once.
+- People who have asked their computer for less motion get none. The lines stand still for them. Browsers without page transitions change page at once.
 
 ## Services that aren't shown
 

@@ -7,8 +7,7 @@ import { useI18n, type Key } from '../../i18n'
 import { Button, buttonClass, ScoreBar, Scored, SelectField, TextArea, TextField, useToast } from '../../ui'
 import { DropSign, FileLabel, ImageSlot, useAnywhere, useFileCheck } from './inputs'
 import { SendOn } from './SendOn'
-import { answerName } from './results'
-import { Sheet } from './Sheet'
+import { answerName, Sheet } from './Sheet'
 import { useJob } from './useJob'
 import { Bench, useSamples } from './Workbench'
 
@@ -48,7 +47,7 @@ export function AskPage({ service }: { service: Service }) {
       {job.done?.result.kind === 'answers' ? <Answers items={job.done.result.items} /> : !job.running && <>
         <ol data-ask="questions" className="grid gap-3">{asked.map((d, i) => { const problem = tried ? wrong(d) : null; return (
           <li key={d.id} data-place={i ? undefined : 'questions'} className="grid gap-4 card p-6">
-            <div className="flex items-center justify-between gap-4"><h2 className="text-lg font-semibold">{t('questionN', { n: i + 1 })}</h2>{asked.length > 1 && <button type="button" aria-label={t('removeQuestion', { n: i + 1 })} onClick={() => setAsked(a => a.filter(x => x.id !== d.id))} className="-m-2 flex size-11 items-center justify-center rounded-full hover:bg-paper"><Trash2 size={18} aria-hidden="true" /></button>}</div>
+            <div className="flex items-center justify-between gap-4"><h2 className="text-lg font-semibold">{t('questionN', { n: i + 1 })}</h2>{asked.length > 1 && <button type="button" aria-label={t('removeQuestion', { n: i + 1 })} onClick={() => setAsked(a => a.filter(x => x.id !== d.id))} className="-m-2 flex size-11 items-center justify-center rounded-xl hover:bg-paper"><Trash2 size={18} aria-hidden="true" /></button>}</div>
             <TextField label={t('question')} maxLength={500} value={d.text} onChange={e => change(d.id, { text: e.target.value })} error={tried && !d.text.trim() ? t('questionMissing') : ''} />
             <SelectField label={t('answerKind')} value={d.kind} onChange={e => change(d.id, { kind: e.target.value as Draft['kind'] })} options={kinds.map(k => [k, t(`ask_${k}`)] as [string, string])} />
             {d.kind === 'choice' && <TextArea label={t('answerOptions')} hint={t('answerOptionsHint')} rows={3} value={d.options} onChange={e => change(d.id, { options: e.target.value })} error={problem ? t(problem, { n: mostOptions }) : ''} />}
