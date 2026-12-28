@@ -17,13 +17,6 @@ router = APIRouter()
 MAX_TRIES, WINDOW_MINUTES = 5, 5
 # Far more than the site has to tell anyone, so nobody can fill the table.
 MAX_SEEN = 400
-# Someone's own checks, by their number, so a new username keeps them. Older entries have no number and go by name, but only since this account exists: someone else may have had the name earlier.
-OWN = """(user_id = %(id)s OR (user_id IS NULL AND lower(username) = lower(%(name)s) AND at >= %(since)s))
-         AND action IN ('run', 'batch', 'pairs') AND service_id = ANY(%(services)s)"""
-
-
-def own(me: Me, services: list[str]) -> dict:
-    return {"id": me.id, "name": me.username, "since": me.view["createdAt"], "services": services}
 
 
 class SignIn(BaseModel):
@@ -108,18 +101,20 @@ async def accept_terms(request: Request, me: Me = Depends(session)):
 
 @router.get("/session/recent")
 async def recent_checks(request: Request, me: Me = Depends(signed_in)):
-    """The person's own last checks, so they can go back to one."""
+    """The person's own last checks, so they can go back to one. The log is by username, so nothing from before this account existed is shown."""
     async with request.app.state.pool.connection() as conn:
-        return await many(conn, f"""SELECT id::text, at, action, service_id AS "serviceId", subject, outcome FROM activity_log
-                                    WHERE {OWN} ORDER BY at DESC, id DESC LIMIT 5""", own(me, list(CATEGORY)))
+        return await many(conn, """SELECT id::text, at, action, service_id AS "serviceId", subject, outcome FROM activity_log
+                                   WHERE lower(username) = lower(%s) AND action IN ('run', 'batch', 'pairs') AND service_id = ANY(%s) AND at >= %s ORDER BY at DESC, id DESC LIMIT 5""",
+                          [me.username, list(CATEGORY), me.view["createdAt"]])
 
 
 @router.get("/session/most-used")
 async def most_used(request: Request, me: Me = Depends(signed_in)):
     """The services this person uses most, out of the ones they can open now. Only the last 90 days count, so what someone used to do makes room for what they do now."""
     async with request.app.state.pool.connection() as conn:
-        rows = await many(conn, f"""SELECT service_id FROM activity_log WHERE {OWN} AND at >= now() - interval '90 days'
-                                    GROUP BY service_id ORDER BY count(*) DESC, max(at) DESC LIMIT 4""", own(me, me.services))
+        rows = await many(conn, """SELECT service_id FROM activity_log
+                                   WHERE lower(username) = lower(%s) AND action IN ('run', 'batch', 'pairs') AND service_id = ANY(%s) AND at >= greatest(%s, now() - interval '90 days')
+                                   GROUP BY service_id ORDER BY count(*) DESC, max(at) DESC LIMIT 4""", [me.username, me.services, me.view["createdAt"]])
     return [r["service_id"] for r in rows]
 
 

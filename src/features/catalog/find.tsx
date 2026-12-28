@@ -55,13 +55,13 @@ export function FindBox({ onAsk }: { onAsk: (s: Service) => void }) {
   }
   const row = 'flex w-full items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-left leading-snug hover:bg-tint focus-visible:bg-tint'
   return (
-    <div ref={box} className="relative mt-8" onKeyDown={keys}>
+    <div ref={box} className="relative mx-auto mt-5 w-full max-w-[39.5rem]" onKeyDown={keys}>
       <form role="search" onSubmit={e => { e.preventDefault(); if (q.trim()) { setOpen(true); (box.current?.querySelector<HTMLElement>('[data-found]'))?.click() } }}>
-        <label data-ask="search" data-place="search" className="flex h-[3.9rem] items-center gap-3.5 rounded-full bg-tint px-6 ring-1 ring-transparent transition-shadow ring-inset hover:ring-line has-focus-visible:ring-2 has-focus-visible:ring-(--focus)"><Search size={20} strokeWidth={2.2} aria-hidden="true" />
-          <input ref={field} type="search" autoComplete="off" value={q} onChange={e => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} placeholder={t('findService')} aria-label={t('search')} aria-controls={id} className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-quiet" /></label>
+        <label data-ask="search" data-place="search" className="wet flex h-[3.4rem] items-center gap-3.5 px-2"><Search className="size-[1.4rem] shrink-0" strokeWidth={1.7} aria-hidden="true" />
+          <input ref={field} type="search" autoComplete="off" value={q} onChange={e => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} placeholder={t('findService')} aria-label={t('search')} aria-controls={id} className="min-w-0 flex-1 bg-transparent text-xl outline-none placeholder:text-quiet" /></label>
       </form>
       <p role="status" className="sr-only">{show && t('foundCount', { n: found.length })}</p>
-      <div id={id} hidden={!show} className="raised lifted fade absolute inset-x-0 top-full z-10 mt-2 rounded-3xl p-2">
+      <div id={id} hidden={!show} className="raised lifted fade absolute inset-x-0 top-full z-10 mt-3 rounded-3xl p-2 text-left">
         {shown.map((s, i) => { const a = access(s), place = i ? undefined : 'found', text = <><ServiceIcon id={s.id} className={`size-6 ${a.open ? '' : 'opacity-60'}`} /><span className="min-w-0 flex-1"><b className="block font-semibold">{tx(s.name)}</b><span className="text-sm text-quiet">{tx(s.description)}</span></span></>
           return a.open ? <Link key={s.id} data-found data-place={place} to={pathOf(s)} className={row}>{text}</Link> : <button key={s.id} data-found data-place={place} type="button" aria-disabled={!a.can} onClick={() => a.can && onAsk(s as Service)} className={row}>{text}<span className="flex shrink-0 items-center gap-1.5 text-sm text-quiet"><Lock size={14} aria-hidden="true" />{t(a.pending ? 'requested' : a.can ? 'requestAccess' : 'noAccess')}</span></button> })}
         {!shown.length && <div className="px-3.5 py-3"><p>{t('noResults', { q: q.trim() })} <span className="text-quiet">{t('findTip')}</span></p>{canAsk && <button type="button" data-found onClick={() => { setOpen(false); wish('question', q.trim()) }} className="textlink mt-2 flex h-10 items-center gap-2"><ChessBishop className="h-5" />{t('as_offer', { name: config.productName })}</button>}</div>}

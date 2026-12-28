@@ -44,7 +44,7 @@ export function Answer({ answers, r, name, threshold, w }: { answers: Answers; r
   return <span className="flex flex-wrap items-center gap-2"><span className="w-52 max-lg:w-full"><SelectField hideLabel label={t('answerFor', { name })} value={v === undefined ? '' : v ? 'yes' : 'no'} onChange={e => answers.mark(r.key, e.target.value ? e.target.value === 'yes' : undefined)} options={[['', t('notSet')], ['yes', t(w.yes)], ['no', t(w.no)]]} /></span>{threshold !== undefined && isWrong(r, threshold) && <Badge tone="alert">{t('mistake')}</Badge>}</span>
 }
 /** Marks a score close enough to the threshold for a person to look at. */
-export const Close = () => { const { t } = useI18n(); return <span className="rounded-md bg-marker px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap">{t('closeCall')}</span> }
+export const Close = () => { const { t } = useI18n(); return <span className="rounded-md bg-look px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap">{t('closeCall')}</span> }
 export function ViewField({ view, onChange, w, known, picked }: { view: View; onChange: (v: View) => void; w: Words; known: boolean; /** The answer chosen in the row above, which has buttons of its own. */ picked?: string }) {
   const { t, num } = useI18n(), bin = typeof view === 'object' ? view.bin : -1
   return <SelectField label={t('show')} value={bin >= 0 ? 'bin' : (view as string)} onChange={e => e.target.value !== 'bin' && onChange(e.target.value as View)} options={[
@@ -80,7 +80,7 @@ export function Insights({ file, w, rows, threshold, onThreshold, view, onView, 
         <div className="mt-4 pr-3.5 pl-12">
           <div className="flex justify-between gap-4 pb-2 font-semibold tabular-nums"><span><span className="max-sm:hidden">← </span>{t(w.below)} {num(rows.length - above)}</span><span className="text-right">{t(w.above)} {num(above)}<span className="max-sm:hidden"> →</span></span></div>
           <div className="relative h-[clamp(8.5rem,19vh,15rem)]" onPointerLeave={() => setOver(null)}>
-            <div aria-hidden="true" className="absolute inset-y-0 bg-marker/40" style={{ left: `${Math.max(0, threshold - NEAR) * 100}%`, right: `${Math.max(0, 1 - threshold - NEAR) * 100}%` }} />
+            <div aria-hidden="true" className="absolute inset-y-0 bg-look/40" style={{ left: `${Math.max(0, threshold - NEAR) * 100}%`, right: `${Math.max(0, 1 - threshold - NEAR) * 100}%` }} />
             {[1, 0.5, 0].map(y => <div key={y} aria-hidden="true" className={`absolute inset-x-0 border-t ${y ? 'border-line' : 'border-edge'}`} style={{ bottom: `${y * 100}%` }}><span className="absolute right-full -translate-y-1/2 pr-2 text-sm text-quiet tabular-nums">{num(y * top)}</span></div>)}
             <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${BINS}, minmax(0, 1fr))` }}>{bins.map((b, i) => {
               const parts = known ? [['bg-edge/70', b.all - b.yes - b.no], [green(false) ? 'bg-yes' : 'bg-no', b.no], [green(true) ? 'bg-yes' : 'bg-no', b.yes]] as const : [['bg-quiet', b.all]] as const, on = typeof view === 'object' && view.bin === i, name = t('scoresBetween', { from: num(i / BINS, 2), to: num((i + 1) / BINS, 2) })
@@ -112,7 +112,7 @@ export function Insights({ file, w, rows, threshold, onThreshold, view, onView, 
         </div>}
       </div>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5">
-        <div className={`rounded-3xl p-6 ${near ? 'bg-marker' : 'bg-tint'}`}><p className="flex items-baseline gap-3"><span className="say mid">{num(near)}</span><span className="text-lg font-semibold">{t('nearMark', { count: near })}</span></p><p className="mt-1.5">{t(near ? 'nearBody' : 'nearNone', { n: num(NEAR, 2), count: near })}</p>
+        <div className={`rounded-3xl p-6 ${near ? 'bg-look' : 'bg-tint'}`}><p className="flex items-baseline gap-3"><span className="say mid">{num(near)}</span><span className="text-lg font-semibold">{t('nearMark', { count: near })}</span></p><p className="mt-1.5">{t(near ? 'nearBody' : 'nearNone', { n: num(NEAR, 2), count: near })}</p>
           {near > 0 && <Button variant="outline" className="mt-3" aria-pressed={view === 'near'} onClick={() => onView(view === 'near' ? 'all' : 'near')}>{view === 'near' ? t('showEverything') : t('showThese', { count: near })}</Button>}</div>
         <div data-ask="right-answers" className="card p-6">
           <h3 className="say text-xl">{t(answers.mode === 'off' ? 'testMark' : 'rightAnswers')}</h3>

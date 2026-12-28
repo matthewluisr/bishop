@@ -7,16 +7,25 @@ import { Follow } from './Follow'
 export * from './Brand'
 export * from './fields'
 export * from './Follow'
-export * from './Half'
+export * from './Pool'
 export * from './Quiet'
+export * from './Water'
 
 type Variant = 'primary' | 'outline' | 'light' | 'quiet' | 'danger'
 const variants: Record<Variant, string> = {
-  primary: 'bg-strong text-ground hover:bg-strong-soft', outline: 'text-strong ring-1 ring-edge ring-inset hover:bg-strong/7 hover:ring-strong',
-  light: 'bg-paper text-strong ring-1 ring-edge ring-inset hover:bg-tint hover:ring-strong', quiet: 'textlink px-1!', danger: 'bg-brick text-white hover:brightness-88',
+  primary: 'pour bg-strong text-ground', outline: 'pour thin text-strong ring-1 ring-edge ring-inset hover:ring-strong',
+  light: 'pour thin bg-paper text-strong ring-1 ring-edge ring-inset hover:ring-strong', quiet: 'textlink px-1!', danger: 'pour bg-stop text-white [--fill:color-mix(in_srgb,var(--stop)_78%,#000)]',
 }
+/** Tells a button where the pointer comes in and where it leaves, so it fills from there. See `.pour` in `index.css`. */
+const spot = (e: PointerEvent) => {
+  const b = (e.target as Element).closest?.<HTMLElement>('.pour')
+  if (!b || b.contains(e.relatedTarget as Node | null)) return
+  const r = b.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, far = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y))
+  for (const [name, v] of [['--x', x], ['--y', y], ['--w', far * 2.3]] as const) b.style.setProperty(name, `${v.toFixed(1)}px`)
+}
+addEventListener('pointerover', spot, { passive: true }); addEventListener('pointerout', spot, { passive: true })
 export const buttonClass = (variant: Variant = 'primary', big = false) =>
-  `inline-flex items-center justify-center gap-2 rounded-full font-semibold leading-tight transition enabled:active:scale-97 disabled:opacity-40 ${big ? 'min-h-13 px-7 py-2 text-lg' : 'min-h-11 px-5 py-2 text-base'} ${variants[variant]}`
+  `inline-flex items-center justify-center gap-2 rounded-full font-semibold leading-tight transition-[scale,box-shadow,color] duration-200 enabled:active:scale-97 disabled:opacity-40 ${big ? 'min-h-13 px-7 py-2 text-lg' : 'min-h-11 px-5 py-2 text-base'} ${variants[variant]}`
 export const Button = ({ variant, big, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; big?: boolean; ref?: Ref<HTMLButtonElement> }) =>
   <button type="button" {...p} className={`${buttonClass(variant, big)} ${className}`} />
 
@@ -33,7 +42,7 @@ export function Switch({ children, on, note, disabled, onChange }: { children: R
   return (
     <label className={`flex min-h-12 items-center gap-3 py-1.5 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) ${disabled ? 'opacity-60' : 'cursor-pointer'}`}>
       <input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={onChange} className="sr-only" />
-      <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 items-center rounded-full border-2 px-0.5 transition-colors ${on ? 'border-strong bg-strong' : 'border-edge'}`}><i className={`size-5 rounded-full transition-transform ${on ? 'translate-x-5 bg-ground' : 'bg-edge'}`} /></span>
+      <span aria-hidden="true" data-on={on || undefined} className={`channel ${on ? 'border-strong bg-strong' : 'border-edge'}`}><i className={on ? 'bg-ground' : 'bg-edge'} /></span>
       <span className="flex-1 leading-snug">{children}</span><span className="text-sm text-quiet">{note}</span>
     </label>
   )
@@ -41,18 +50,18 @@ export function Switch({ children, on, note, disabled, onChange }: { children: R
 
 export function Segmented<T extends string>({ label, value, onChange, options, moving, ask }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][]; /** Only for the one at the top of a page. The rest of the page changes with it, so the plate has to be carried over to the new one, and `moving` may ask first. */ moving?: (go: () => void) => void; /** What the assistant calls it. */ ask?: string }) {
   return (
-    <Follow rest role="group" aria-label={label} data-ask={ask} plate="rounded-full bg-strong" name={moving ? 'pill' : undefined} className="inline-flex w-fit max-w-full flex-wrap rounded-3xl bg-tint p-1">
-      {options.map(([v, n]) => <button key={v} type="button" data-stop data-option={v} aria-pressed={v === value} onClick={() => (moving && v !== value ? moving(() => glide(() => onChange(v), { parts: { pill: '[data-plate="pill"]' } })) : onChange(v))} className={`min-h-10 rounded-full px-4.5 font-semibold transition-colors ${v === value ? 'text-ground' : 'text-quiet hover:text-strong'}`}>{n}</button>)}
+    <Follow rest role="group" aria-label={label} data-ask={ask} plate="line" name={moving ? 'pill' : undefined} className="inline-flex w-fit max-w-full flex-wrap">
+      {options.map(([v, n]) => <button key={v} type="button" data-stop data-option={v} aria-pressed={v === value} onClick={() => (moving && v !== value ? moving(() => glide(() => onChange(v), { parts: { pill: '[data-plate="pill"]' } })) : onChange(v))} className={`min-h-11 rounded-full px-4 font-semibold transition-colors ${v === value ? 'text-strong' : 'text-quiet hover:text-strong'}`}>{n}</button>)}
     </Follow>
   )
 }
 
 export type Tone = 'good' | 'info' | 'warn' | 'alert' | 'bad' | 'plain'
-const tones: Partial<Record<Tone, [string, typeof Tick]>> = { good: ['bg-yes text-ground', Tick], alert: ['bg-no text-ground', X], warn: ['bg-marker text-ink ring-1 ring-ink/50', Eye], bad: ['bg-ink text-ground', TriangleAlert], info: ['bg-quiet text-ground', Minus] }
+const tones: Partial<Record<Tone, [string, typeof Tick]>> = { good: ['bg-yes text-ground', Tick], alert: ['bg-no text-ground', X], warn: ['bg-look text-ink ring-1 ring-ink/50', Eye], bad: ['bg-ink text-ground', TriangleAlert], info: ['bg-quiet text-ground', Minus] }
 /** The sign for a result. It always stands next to the words. */
-export const Sign = ({ tone, className = 'size-[1.4em]' }: { tone: Tone; className?: string }) => { const [color, Icon] = tones[tone] ?? tones.info!; return <span aria-hidden="true" className={`inline-grid shrink-0 place-items-center rounded-full ${color} ${className}`}><Icon className="size-[62%]" strokeWidth={3.4} /></span> }
+export const Sign = ({ tone, className = 'size-[1.4em]' }: { tone: Tone; className?: string }) => { const [color, Icon] = tones[tone] ?? tones.info!; return <span aria-hidden="true" className={`inline-grid shrink-0 place-items-center rounded-full ${color} ${className}`}><Icon className="size-[58%]" strokeWidth={3} /></span> }
 /** Something to read, not to press: only what can be pressed has round ends. */
-export const Tag = ({ className = '', children }: { className?: string; children: ReactNode }) => <span className={`inline-block rounded-md bg-strong/8 px-2.5 py-1 text-sm leading-tight ${className}`}>{children}</span>
+export const Tag = ({ className = '', children }: { className?: string; children: ReactNode }) => <span className={`inline-block rounded-lg bg-tint px-2.5 py-1 text-sm leading-tight ${className}`}>{children}</span>
 /** A result or state in a list. `plain` is a label without a judgment. `wrap` is for one with a name in it, which can be too long for one line. */
 export const Badge = ({ tone = 'plain', wrap, children }: { tone?: Tone; wrap?: boolean; children: ReactNode }) => tone === 'plain' ? <Tag className={wrap ? '' : 'whitespace-nowrap'}>{children}</Tag>
   : <span className={`inline-flex items-center gap-2 leading-tight font-semibold ${wrap ? '' : 'whitespace-nowrap'}`}><Sign tone={tone} />{children}</span>
@@ -99,7 +108,7 @@ export function Dialog({ title, onClose, children, side, wide, full, changed }: 
         <div className={`flex items-start justify-between gap-4 ${full ? 'mb-3' : 'mb-6'}`}><h2 id={id} className="min-w-0 pt-1.5 say text-2xl leading-tight break-words">{title}</h2>
           <button type="button" onClick={leave} aria-label={t('close')} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-tint"><X /></button></div>
         <Leave value={leave}>{children}</Leave>
-        {asking && <div role="alert" className="fade sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center gap-3 bg-marker px-6 py-5 sm:-mx-9 sm:-mb-9 sm:px-9"><p className="w-full text-lg font-semibold">{t('unsaved')}</p><Button autoFocus onClick={() => setAsking(false)}>{t('keepEditing')}</Button><Button variant="outline" onClick={onClose}>{t('discard')}</Button></div>}
+        {asking && <div role="alert" className="fade sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center gap-3 bg-look px-6 py-5 sm:-mx-9 sm:-mb-9 sm:px-9"><p className="w-full text-lg font-semibold">{t('unsaved')}</p><Button autoFocus onClick={() => setAsking(false)}>{t('keepEditing')}</Button><Button variant="outline" onClick={onClose}>{t('discard')}</Button></div>}
       </div>
     </dialog>
   )

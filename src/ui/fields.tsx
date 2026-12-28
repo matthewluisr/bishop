@@ -3,29 +3,30 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { day } from '../lib/dates'
 
-const control = 'on-paper w-full rounded-2xl border border-edge bg-paper px-4 text-base text-ink transition-[border-color,box-shadow] outline-none placeholder:text-quiet hover:border-strong focus:border-yes focus:ring-3 focus:ring-yes/30 aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger'
+/** A field is a line of water: see `.wet` in `index.css`. */
+const control = 'w-full bg-transparent px-1 text-lg outline-none placeholder:text-quiet'
 interface FieldProps { label: string; hint?: string; error?: string; hideLabel?: boolean }
 function Field({ id, label, hint, error, hideLabel, children }: FieldProps & { id: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <label id={`${id}-label`} htmlFor={id} className={hideLabel ? 'sr-only' : 'mb-1.5 block font-semibold'}>{label}</label>
-      {children}
-      {(error || hint) && <p id={`${id}-note`} className={`mt-1.5 text-sm ${error ? 'font-semibold text-danger' : 'text-quiet'}`}>{error || hint}</p>}
+      <label id={`${id}-label`} htmlFor={id} className={hideLabel ? 'sr-only' : 'block px-1 text-quiet'}>{label}</label>
+      <div className={`wet ${error ? 'wrong' : ''}`}>{children}</div>
+      {(error || hint) && <p id={`${id}-note`} className={`mt-1.5 px-1 text-sm ${error ? 'font-semibold text-danger' : 'text-quiet'}`}>{error || hint}</p>}
     </div>
   )
 }
 const aria = (id: string, p: FieldProps) => ({ id, 'aria-invalid': p.error ? true : undefined, 'aria-describedby': p.error || p.hint ? `${id}-note` : undefined })
 export function TextField({ label, hint, error, hideLabel, ...p }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId(), f = { label, hint, error, hideLabel }
-  return <Field id={id} {...f}><input {...p} {...aria(id, f)} className={`h-12 ${control}`} /></Field>
+  return <Field id={id} {...f}><input {...p} {...aria(id, f)} className={`h-11 ${control}`} /></Field>
 }
 export function TextArea({ label, hint, error, hideLabel, className = '', ...p }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) {
   const id = useId(), f = { label, hint, error, hideLabel }
-  return <Field id={id} {...f}><textarea {...p} {...aria(id, f)} className={`py-3 ${control} ${className}`} /></Field>
+  return <Field id={id} {...f}><textarea {...p} {...aria(id, f)} className={`rounded-t-2xl bg-tint! px-4! py-3 ${control} ${className}`} /></Field>
 }
 export function SelectField({ label, hint, error, hideLabel, options, ...p }: FieldProps & SelectHTMLAttributes<HTMLSelectElement> & { options: [string, string][] }) {
   const id = useId(), f = { label, hint, error, hideLabel }
-  return <Field id={id} {...f}><select {...p} {...aria(id, f)} className={`h-12 ${control}`}>{options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
+  return <Field id={id} {...f}><select {...p} {...aria(id, f)} className={`h-11 ${control}`}>{options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
 }
 
 /** Days as YYYY-MM-DD, counted without a time zone. */
@@ -41,8 +42,8 @@ export function DateField({ label, hint, error, value, onChange, ...limits }: Da
   const id = useId(), f = { label, hint, error }, { date } = useI18n(), [open, setOpen] = useState(false), button = useRef<HTMLButtonElement>(null)
   return (
     <Field id={id} {...f}>
-      <button ref={button} type="button" id={id} aria-labelledby={`${id}-label ${id}`} aria-describedby={aria(id, f)['aria-describedby']} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={`flex h-12 items-center justify-between gap-2 text-left ${control} ${error ? 'border-danger! ring-1 ring-danger' : ''}`}>
-        <span className={`truncate ${value ? '' : 'text-quiet'}`}>{value ? date(value) : limits.empty}</span><CalendarDays size={18} className="-mr-1 shrink-0 text-quiet" aria-hidden="true" /></button>
+      <button ref={button} type="button" id={id} aria-labelledby={`${id}-label ${id}`} aria-describedby={aria(id, f)['aria-describedby']} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={`flex h-11 items-center justify-between gap-2 text-left ${control}`}>
+        <span className={`truncate ${value ? '' : 'text-quiet'}`}>{value ? date(value) : limits.empty}</span><CalendarDays size={18} className="shrink-0 text-quiet" aria-hidden="true" /></button>
       {open && <Calendar {...limits} label={label} value={value} below={button} onClose={() => setOpen(false)} onChange={d => { onChange(d); setOpen(false) }} />}
     </Field>
   )
@@ -57,7 +58,7 @@ function Calendar({ label, value, onChange, min, max, empty, below, onClose }: D
     const d = ref.current!, field = below.current!
     const place = () => {
       const r = field.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, under = r.bottom + 6 + h <= innerHeight - 8 || r.top < h + 14
-      Object.assign(d.style, { left: `${Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8))}px`, top: `${Math.max(8, under ? Math.min(r.bottom + 6, innerHeight - h - 8) : r.top - h - 6)}px` })
+      Object.assign(d.style, { left: `${Math.max(8, Math.min(r.left, document.documentElement.offsetWidth - w - 8))}px`, top: `${Math.max(8, under ? Math.min(r.bottom + 6, innerHeight - h - 8) : r.top - h - 6)}px` })
     }
     d.showModal(); place(); day0().focus({ preventScroll: true })
     addEventListener('scroll', place, { capture: true, passive: true }); addEventListener('resize', place)

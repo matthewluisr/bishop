@@ -1,6 +1,7 @@
 import { setTouring } from '../../api/examples'
-import { tone } from '../../art/field'
-import { clamp, luck } from '../../art/numbers'
+import { colors, tint } from '../../art/inks'
+import { dyed, dyes, grays } from '../../art/dye'
+import { BOX, drops, WIDE as MAP } from '../../art/maps'
 import type { Text } from '../../data/services'
 import { calm } from '../../lib/motion'
 import { pageShown, partsOf, pause, type, until, watchPage, type PlaceId } from '../../lib/places'
@@ -26,12 +27,12 @@ export type State = 'off' | 'going' | 'here' | 'away'
 interface Spot { x: number; y: number }
 export interface Box extends Spot { w: number; h: number }
 interface Parts { stage: HTMLElement; canvas: HTMLCanvasElement; piece: HTMLElement; note: HTMLElement }
-/** A sign that shows for a moment, on the way the bishop took. */
+/** A drop that shows for a moment, on the way the bishop took. */
 interface Spark extends Spot { from: number; big: number }
 /** A ring that goes out from what was pressed. */
 interface Ripple { box: Box; from: number }
 
-const root = document.documentElement
+const root = document.documentElement, clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), luck = (i: number) => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v) }
 const shared = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 const both = (a: Box, b: Box): Box => { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y } }
 const wider = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by })
@@ -58,34 +59,31 @@ export function boxesOf(id: PlaceId): Box[] {
   return list
 }
 
-const SIGNS = 15, AWAY = 4.5, WIDE = 2.5, SEEN = 240, TRAIL = 420
-/** One of the site's signs, . : - + * ◦ •, from light to heavy. */
-function sign(x: CanvasRenderingContext2D, k: number, cx: number, cy: number, s: number) {
-  const dot = (r: number, dy = 0) => { x.beginPath(); x.arc(cx, cy + dy * s, r * s, 0, 7); x.fill() }, arms = (n: number) => { for (let i = 0; i < n; i++) { x.save(); x.translate(cx, cy); x.rotate((i * Math.PI) / n + (n === 3 ? Math.PI / 2 : 0)); x.fillRect(-0.29 * s, -0.045 * s, 0.58 * s, 0.09 * s); x.restore() } }
-  if (k < 0.2) dot(0.08); else if (k < 0.36) { dot(0.075, -0.18); dot(0.075, 0.18) } else if (k < 0.5) arms(1); else if (k < 0.64) arms(2); else if (k < 0.78) arms(3)
-  else if (k < 0.9) { x.beginPath(); x.arc(cx, cy, 0.24 * s, 0, 7); x.lineWidth = 0.1 * s; x.strokeStyle = x.fillStyle; x.stroke() } else dot(0.29)
-}
-const ink = (u: number, a = 1) => `rgb(${tone(true, clamp(u)).map(Math.round).join(' ')} / ${a})`
+const FAR = 104, WIDE = 2.5, SEEN = 240, TRAIL = 420
+/** The two inks as they look in dark water, from left (0) to right (1). */
+const set = colors('both', true), light = (u: number, much = 4) => { const l = tint(much, 0, set, true), r = tint(0, much, set, true), k = ease(clamp((u - 0.3) / 0.4)); return l.map((v, i) => Math.round((v + (r[i] - v) * k) * 255)) }
+const ink = (u: number, a = 1) => `rgb(${light(clamp(u)).join(' ')} / ${a})`
+/** The two clouds from the start page as they look in dark water: jade from the left, orchid from the right. They're needed for the first tour, and then kept. */
+let clouds: OffscreenCanvas[] = []
+const dyeClouds = async () => { if (!clouds.length) clouds = (await drops()).slice(0, 2).map((p, i) => dyed(grays(p, MAP / 2, Math.round((MAP / 2) * (BOX.h / BOX.w))), dyes('both', i as 0 | 1, true))) }
 /** A box with round corners. */
-const round = (x: CanvasRenderingContext2D, b: Box, r: number) => { x.beginPath(); x.roundRect(b.x, b.y, Math.max(0, b.w), Math.max(0, b.h), Math.max(0, Math.min(r, b.w / 2, b.h / 2))) }
+const round = (x: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, b: Box, r: number) => { x.beginPath(); x.roundRect(b.x, b.y, Math.max(0, b.w), Math.max(0, b.h), Math.max(0, Math.min(r, b.w / 2, b.h / 2))) }
 
-/** An opening in the veil. The signs of the site gather around it, blue on the left and orange on the right, and thin out away from it. It goes along with what it's about. */
+/** An opening in the veil: clear water around what it's about. Both inks gather at its edge, jade on the left and orchid on the right, and run out into the dark. It goes along with what it's about. */
 class Hole {
   private was: Box | null = null; private moved = 0; private left = 0; private around: HTMLCanvasElement | null = null; readonly high: boolean
-  constructor(public box: Box, private r: number, private born: number, private salt: number, private scale: number) { this.high = box.y + box.h / 2 <= barEnd(); this.dress() }
+  constructor(public box: Box, private r: number, private born: number) { this.high = box.y + box.h / 2 <= barEnd(); this.dress() }
   private dress() {
-    const { box, scale, r } = this, far = AWAY * SIGNS, c = document.createElement('canvas'), x = c.getContext('2d')!, w = box.w + 2 * far, h = box.h + 2 * far
-    c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale); x.scale(scale, scale)
-    for (let j = 0; (j + 0.5) * SIGNS < h; j++) for (let i = 0; (i + 0.5) * SIGNS < w; i++) {
-      // How far it is from the edge of the opening, with its round corners.
-      const cx = (i + 0.5) * SIGNS, cy = (j + 0.5) * SIGNS, dx = Math.abs(cx - w / 2) - box.w / 2 + r, dy = Math.abs(cy - h / 2) - box.h / 2 + r, d = Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r
-      if (d < SIGNS * 0.45 || d > far) continue
-      const q = i * 7919 + j * 104729 + this.salt * 31, k = (1 - d / far) ** 1.5 * (0.62 + 0.5 * Math.sin(i * 0.55 + this.salt) * Math.sin(j * 0.47 - i * 0.12)) + (luck(q) - 0.5) * 0.22
-      if (k < 0.1) continue
-      x.fillStyle = ink(cx / w + (luck(q + 1) - 0.5) * 0.1, 0.35 + 0.65 * Math.min(1, k * 1.5)); sign(x, k * 1.15, cx, cy, SIGNS)
-    }
+    const { box, r } = this, w = Math.ceil(box.w + 2 * FAR), h = Math.ceil(box.h + 2 * FAR), c = document.createElement('canvas'), x = c.getContext('2d')!, u = Math.max(h / 104, w / 230)
+    c.width = w; c.height = h; x.imageSmoothingQuality = 'high'
+    // The thick part of each cloud is behind the box, and its threads run out from there.
+    clouds.forEach((cloud, i) => { const edge = Math.min(w / 2, FAR + 38 * u); x.setTransform(i ? -u : u, 0, 0, u, i ? w - edge : edge, h / 2 - 44 * u); x.drawImage(cloud, BOX.x - 60, BOX.y, BOX.w, BOX.h) })
+    // The further away from the opening, the less there is of it. The shadow of a box that's out of the picture is the softest edge there is.
+    const m = new OffscreenCanvas(w, h), y = m.getContext('2d')!; y.shadowColor = '#000'; y.shadowBlur = FAR * 0.8; y.shadowOffsetX = 2 * w; round(y, { x: FAR * 0.55 - 2 * w, y: FAR * 0.55, w: box.w + FAR * 0.9, h: box.h + FAR * 0.9 }, r + FAR * 0.45); y.fill()
+    x.resetTransform(); x.globalCompositeOperation = 'destination-in'; x.drawImage(m, 0, 0)
     this.around = c
   }
+  /** The ink came later than the opening. */ again() { this.dress() }
   close(now: number) { if (!this.left) this.left = now }
   get leaving() { return this.left > 0 }
   gone(now: number) { return this.left > 0 && now - this.left > SEEN * 0.6 }
@@ -94,12 +92,12 @@ class Hole {
   to(box: Box, now: number) { const sized = box.w !== this.box.w || box.h !== this.box.h; if (sized && !calm()) { this.was = this.at(now); this.moved = now } else if (!sized && this.was) { this.was.x += box.x - this.box.x; this.was.y += box.y - this.box.y } this.box = box; if (sized) this.dress() }
   private at(now: number): Box { const { was: a, box: b } = this, k = a ? ease(clamp((now - this.moved) / SEEN)) : 1; if (!a || k === 1) return { ...b }; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k } }
   level(now: number) { return calm() ? (this.left ? 0 : 1) : ease(clamp((now - this.born) / SEEN)) * (this.left ? 1 - ease(clamp((now - this.left) / (SEEN * 0.6))) : 1) }
-  /** First the signs of every opening, and then the openings, so no sign lands on what's shown. */
-  draw(x: CanvasRenderingContext2D, now: number, dim: number, part: 'signs' | 'opening') {
-    const k = this.level(now), top = this.high ? 0 : barEnd(), at = wider(this.at(now), -9 * (1 - k)), far = AWAY * SIGNS, { box } = this
+  /** First the ink around every opening, and then the openings, so none of it lands on what's shown. */
+  draw(x: CanvasRenderingContext2D, now: number, dim: number, part: 'ink' | 'opening') {
+    const k = this.level(now), top = this.high ? 0 : barEnd(), at = wider(this.at(now), -9 * (1 - k)), { box } = this
     if (!k) return
     x.save(); x.beginPath(); x.rect(0, top, innerWidth, innerHeight); x.clip() // What isn't in the bar at the top doesn't open it either.
-    if (part === 'signs') { x.globalAlpha = k * dim * (this.was && now - this.moved < SEEN ? ease(clamp((now - this.moved) / SEEN)) : 1); x.drawImage(this.around!, box.x - far, box.y - far, box.w + 2 * far, box.h + 2 * far) }
+    if (part === 'ink') { x.globalAlpha = k * dim * (this.was && now - this.moved < SEEN ? ease(clamp((now - this.moved) / SEEN)) : 1); x.imageSmoothingQuality = 'high'; x.drawImage(this.around!, box.x - FAR, box.y - FAR, box.w + 2 * FAR, box.h + 2 * FAR) }
     else {
       x.globalCompositeOperation = 'destination-out'; x.globalAlpha = k; x.fillStyle = '#000'; round(x, at, this.r); x.fill()
       const g = x.createLinearGradient(at.x, at.y, at.x + at.w, at.y + at.h * 0.3); for (const u of [0, 0.35, 0.5, 0.65, 1]) g.addColorStop(u, ink(u))
@@ -153,7 +151,7 @@ export class Guide {
     const touch = (e: Event) => { if (e.isTrusted && !(e.target as Element).closest?.('.tour')) this.touched = performance.now() }, resize = () => this.fit()
     addEventListener('pointerdown', touch, true); addEventListener('keydown', touch, true); addEventListener('resize', resize)
     this.off = [() => removeEventListener('pointerdown', touch, true), () => removeEventListener('keydown', touch, true), () => removeEventListener('resize', resize), watchPage(() => this.turned())]
-    this.fit()
+    this.fit(); void dyeClouds().then(() => { this.holes.forEach(h => h.again()); this.stale = true })
     this.to(0)
   }
   /** `now`: everything goes at once, because the page goes too. */
@@ -237,7 +235,7 @@ export class Guide {
 
   /** The page has changed. What it was about isn't there anymore, and this runs before the new page is drawn. */
   private turned() {
-    this.holes = []; this.sparks = []; this.ripples = []; this.veil = { from: 0, to: 0, at: 0 }; this.covered = false
+    this.holes = []; this.sparks = []; this.ripples = []; this.veil = { from: 0, to: 0, at: 0 }; this.covered = false; root.removeAttribute('data-veiled')
     this.aside(true); this.stale = true; this.draw(performance.now())
   }
 
@@ -280,7 +278,7 @@ export class Guide {
 
   private fit() {
     if (!this.parts) return
-    const { canvas } = this.parts, w = root.clientWidth, h = innerHeight
+    const { canvas } = this.parts, w = root.offsetWidth, h = innerHeight
     this.scale = Math.min(devicePixelRatio || 1, 2)
     canvas.width = Math.round(w * this.scale); canvas.height = Math.round(h * this.scale)
     Object.assign(canvas.style, { width: `${w}px`, height: `${h}px` })
@@ -292,17 +290,17 @@ export class Guide {
   private cover(on: boolean) {
     if (on === this.covered) return
     const now = performance.now()
-    this.covered = on; this.veil = { from: this.dim(now), to: on ? 1 : 0, at: now }
+    this.covered = on; this.veil = { from: this.dim(now), to: on ? 1 : 0, at: now }; root.toggleAttribute('data-veiled', on)
     this.stale = true; this.run()
   }
   private draw(now: number) {
-    const x = this.x!, dim = this.dim(now), s = side(), W = root.clientWidth
+    const x = this.x!, dim = this.dim(now), s = side(), W = root.offsetWidth
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, x.canvas.width, x.canvas.height); x.setTransform(this.scale, 0, 0, this.scale, 0, 0)
     if (dim) {
-      x.fillStyle = root.dataset.mode === 'dark' ? `rgb(2 3 5 / ${0.7 * dim})` : `rgb(16 17 19 / ${0.62 * dim})`; x.fillRect(0, 0, W, innerHeight)
-      for (const part of ['signs', 'opening'] as const) for (const h of this.holes) h.draw(x, now, dim, part)
+      x.fillStyle = root.dataset.mode === 'dark' ? `rgb(2 9 7 / ${0.72 * dim})` : `rgb(8 32 26 / ${0.66 * dim})`; x.fillRect(0, 0, W, innerHeight)
+      for (const part of ['ink', 'opening'] as const) for (const h of this.holes) h.draw(x, now, dim, part)
     }
-    for (const p of this.sparks) { const k = 1 - (now - p.from) / TRAIL; x.fillStyle = ink(p.x / W, k); sign(x, p.big * k, p.x, p.y, s * 0.34) }
+    for (const p of this.sparks) { const k = 1 - (now - p.from) / TRAIL; x.fillStyle = ink(p.x / W, k * 0.8); x.beginPath(); x.arc(p.x, p.y, p.big * k * s * 0.13, 0, 7); x.fill() }
     for (const p of this.ripples) { const k = clamp((now - p.from) / TRAIL), out = 1 - (1 - k) ** 2; x.strokeStyle = ink(0.9, 1 - k); x.lineWidth = 2.5; round(x, wider(p.box, 2 + 13 * out), p.box.h / 2 + 13); x.stroke() }
   }
 
@@ -314,7 +312,7 @@ export class Guide {
   }
   /** An opening is as round as what's in it. */
   private curve(b: Box) { const own = this.stop!.at.flatMap(partsOf).map(el => [el, el.getBoundingClientRect()] as const).filter(([, r]) => Math.abs(r.width + 18 - b.w) < 4 && Math.abs(r.height + 18 - b.h) < 4).map(([el]) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0); return Math.min(Math.max(16, ...own.map(r => r + 9)), b.h / 2) }
-  private open() { const now = performance.now(); this.holes = [...this.holes.filter(h => h.leaving), ...this.boxes().map((b, i) => new Hole(b, this.curve(b), now + i * 60, this.n * 10 + i, this.scale))]; this.stale = true }
+  private open() { const now = performance.now(); this.holes = [...this.holes.filter(h => h.leaving), ...this.boxes().map((b, i) => new Hole(b, this.curve(b), now + i * 60))]; this.stale = true }
   /** Goes along with the page while it scrolls or changes. */
   private follow() {
     const boxes = this.boxes(), { note } = this.parts!, mode = root.dataset.mode, all = JSON.stringify(boxes) + [innerHeight, note.offsetHeight, mode]
@@ -334,7 +332,7 @@ export class Guide {
   private lay(): Spot | null {
     const boxes = this.boxes(), o = boxes.at(-1), { note } = this.parts!
     if (!o) return null
-    const s = side(), W = root.clientWidth, H = innerHeight, w = note.offsetWidth, h = note.offsetHeight, m = 14, high = !!partsOf(this.stop!.at.at(-1)!)[0]?.closest('.topbar'), top = high ? 0 : barEnd()
+    const s = side(), W = root.offsetWidth, H = innerHeight, w = note.offsetWidth, h = note.offsetHeight, m = 14, high = !!partsOf(this.stop!.at.at(-1)!)[0]?.closest('.topbar'), top = high ? 0 : barEnd()
     const list: { key: string; piece: Spot; note: Box; cost: number }[] = []
     const add = (key: string, x: number, y: number, dx: number, dy: number, more: number) => {
       const at: Box = { x: dx > 0 ? x + s * 0.7 : x + s * 0.3 - w, y: dy > 0 ? y + s * 0.7 : y + s * 0.3 - h, w, h }, off = Math.max(0, m - at.x) + Math.max(0, at.x + w + m - W) + Math.max(0, top + m / 2 - at.y) + Math.max(0, at.y + h + m - H)
@@ -357,7 +355,7 @@ export class Guide {
   }
   private put(p: Spot) { this.spot = p; if (this.parts) this.parts.piece.style.translate = `${p.x}px ${p.y}px` }
 
-  /** Takes the bishop somewhere in a slight curve. It leaves signs behind for a moment. */
+  /** Takes the bishop somewhere in a slight curve. It leaves small drops behind for a moment. */
   private walk(to: Spot) {
     this.path?.end(); this.path = null
     const from = this.spot ?? to, piece = this.parts?.piece, far = Math.hypot(to.x - from.x, to.y - from.y)

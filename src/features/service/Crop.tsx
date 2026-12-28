@@ -55,12 +55,12 @@ export function CropPage({ service }: { service: Service }) {
     e.preventDefault()
     setBox(b => (e.shiftKey ? resize(b, 'se', (value(ratio) ? d[0] + d[1] : d[0]) * 0.02, d[1] * 0.02) : move(b, d[0] * 0.01, d[1] * 0.01)))
   }
-  const visual = result ? <img src={result.url} alt={t('cropped')} className="max-h-[calc(84*var(--u))] max-w-full rounded-2xl bg-white object-contain" /> : img ? (
+  const visual = result ? <img src={result.url} alt={t('cropped')} className="max-h-(--high) max-w-full rounded-2xl bg-white object-contain" /> : img ? (
     <div ref={frame} data-place="frame" className={`relative w-fit max-w-full touch-none select-none ${known === img.url ? 'fade' : 'invisible'}`} onPointerMove={onMove} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
-      <img src={img.url} alt={img.name} draggable={false} onLoad={e => { const a = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight; setAspect(a); setKnown(img.url); if (ratio !== 'free') fit(ratio, a) }} onError={() => setError(t('e_invalidFile'))} className="block max-h-[calc(84*var(--u))] max-w-full" />
+      <img src={img.url} alt={img.name} draggable={false} onLoad={e => { const a = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight; setAspect(a); setKnown(img.url); if (ratio !== 'free') fit(ratio, a) }} onError={() => setError(t('e_invalidFile'))} className="block max-h-(--high) max-w-full" />
       <div className="absolute inset-0 overflow-hidden"><div className="absolute shadow-[0_0_0_9999px_color-mix(in_srgb,var(--rind)_72%,transparent)]" style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }} /></div>
       <div role="application" aria-label={t('cropBox')} tabIndex={0} onKeyDown={key} onPointerDown={down('move')} className="absolute cursor-move border-2 border-white outline-offset-4 focus-visible:outline-white" style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }}>
-        {corners.map(c => <i key={c} onPointerDown={down(c)} className={`absolute flex size-11 items-center justify-center ${c.includes('n') ? '-top-5.5' : '-bottom-5.5'} ${c.includes('w') ? '-left-5.5' : '-right-5.5'} ${c === 'nw' || c === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize'}`}><b className="size-5 rounded-full border-3 border-[#2b5cff] bg-white" /></i>)}
+        {corners.map(c => <i key={c} onPointerDown={down(c)} className={`absolute flex size-11 items-center justify-center ${c.includes('n') ? '-top-5.5' : '-bottom-5.5'} ${c.includes('w') ? '-left-5.5' : '-right-5.5'} ${c === 'nw' || c === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize'}`}><b className="size-5 rounded-full border-3 border-[#32122e] bg-white" /></i>)}
       </div>
     </div>
   ) : <DropArea kind="photo" onFiles={take} label={t('chooseImage')} className="slot" />

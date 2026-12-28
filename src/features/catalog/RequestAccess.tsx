@@ -38,5 +38,5 @@ export function LockedService({ service }: { service: Service }) {
   const { t, tx } = useI18n(), me = useMe(), [asking, setAsking] = useState(false)
   const pending = me.requests.some(q => q.serviceId === service.id && q.status === 'pending')
   useTitle(tx(service.name))
-  return <><QuietPage scene={service.category} title={t('lockedTitle', { service: tx(service.name) })} action={!pending && <Button big data-ask="request-access" onClick={() => setAsking(true)}>{t('requestAccess')}</Button>} more={<Purpose id={service.id} className="mt-10" />}>{t(pending ? 'lockedPending' : 'lockedBody')}</QuietPage>{asking && <RequestAccess service={service} onClose={() => setAsking(false)} />}</>
+  return <><QuietPage scene={service.category} title={t('lockedTitle', { service: tx(service.name) })} action={!pending && <Button big data-ask="request-access" onClick={() => setAsking(true)}>{t('requestAccess')}</Button>} more={<Purpose id={service.id} className="mx-auto mt-10 max-w-[40rem] text-left" />}>{t(pending ? 'lockedPending' : 'lockedBody')}</QuietPage>{asking && <RequestAccess service={service} onClose={() => setAsking(false)} />}</>
 }

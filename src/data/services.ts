@@ -17,7 +17,7 @@ export interface Service {
   description: Text
   /** False until an engine exists for it. Its screen is ready, but nobody sees it. */
   connected: boolean
-  /** Browser tools run on the person's own computer and are open to everyone who signs in. The quality check also asks two engines, if the person may use them: see `lib/quality.ts`. */
+  /** Browser tools run on the person's own computer and are open to everyone who signs in. */
   runsIn: 'engine' | 'browser'
 }
 
@@ -63,7 +63,7 @@ export const services: Service[] = [
   s('deepfake-detection', 'screening', ['photo'], ['Manipulated media', 'Media hasil manipulasi'], ['Check whether an image was altered or made by AI', 'Periksa apakah gambar diubah atau dibuat oleh AI']),
   s('image-enhancer', 'image', ['photo'], ['Enhance', 'Perjelas'], ['Sharpen and clean up a poor-quality image', 'Pertajam dan bersihkan gambar berkualitas rendah']),
   s('image-cropper', 'image', ['photo'], ['Crop', 'Potong'], ['Cut an image down to the part you need', 'Potong gambar agar tersisa bagian yang diperlukan'], browser),
-  s('image-quality-check', 'image', ['photo'], ['Quality check', 'Pemeriksaan kualitas'], ['See if the face in a photo is large, sharp and bright enough', 'Lihat apakah wajah di foto cukup besar, tajam, dan terang'], browser),
+  s('image-quality-check', 'image', ['photo'], ['Quality check', 'Pemeriksaan kualitas'], ['See if an image is large, sharp and bright enough', 'Lihat apakah gambar cukup besar, tajam, dan terang'], browser),
   s('encoding-converter', 'image', ['media', 'text'], ['File to text code', 'Berkas ke kode teks'], ['Turn an image, recording or video into text, or back again', 'Ubah gambar, rekaman, atau video menjadi teks, atau sebaliknya'], browser),
   s('decision-model', 'models', ['photo'], ['Decision model test', 'Uji model keputusan'], ['Ask the decision model questions about a photo', 'Ajukan pertanyaan tentang sebuah foto kepada model keputusan']),
   s('signature-simulation', 'models', ['photo'], ['Signature simulation', 'Simulasi tanda tangan'], ['Generate a digital test signature for a photo', 'Buat tanda tangan digital uji untuk sebuah foto']),

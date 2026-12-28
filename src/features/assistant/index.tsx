@@ -47,7 +47,7 @@ export function AskButton({ open, onClick }: { open: boolean; onClick: () => voi
   useLayoutEffect(() => {
     const b = ref.current!, row = b.closest<HTMLElement>('.topbar > div')!, who = row.querySelector<HTMLElement>('[data-ask="account"] > span')!
     const look = () => { delete b.dataset.short; if (row.scrollWidth > row.clientWidth || who.clientWidth + 1 < Math.min(parseFloat(getComputedStyle(who).maxWidth), Math.max(...[...who.children].map(c => c.scrollWidth)))) b.dataset.short = '' }, seen = new ResizeObserver(look)
-    look(); seen.observe(row); document.fonts?.ready.then(look)
+    look(); seen.observe(row); seen.observe(who); document.fonts?.ready.then(look)
     return () => seen.disconnect()
   }, [lang, me])
   return <button ref={ref} type="button" aria-expanded={open} aria-keyshortcuts="Control+K" aria-label={name} title={`${name} (Ctrl+K)`} onClick={onClick} className={`ask-button flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 font-semibold whitespace-nowrap hover:bg-tint data-short:px-0 ${open ? 'bg-tint' : ''}`}><ChessBishop className="h-[1.3rem]" /><span className="in-data-short:hidden">{name}</span></button>

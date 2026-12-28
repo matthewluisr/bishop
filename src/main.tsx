@@ -2,6 +2,7 @@ import { StrictMode, useLayoutEffect, useRef, useState, type ReactElement } from
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import type { Permission } from './api'
+import { begin } from './art/stage'
 import { config } from './config'
 import { AboutPage } from './features/about'
 import { ActivityPage } from './features/admin/Activity'
@@ -16,9 +17,6 @@ import { Catalog } from './features/catalog'
 import { DemoPanel } from './features/DemoPanel'
 import { DesignPage } from './features/design'
 import { DocsPage } from './features/docs'
-import { HowMatching } from './features/how'
-import { HowSearch } from './features/how/search'
-import { HowSpoof } from './features/how/live'
 import { FullCheck } from './features/full'
 import { Forbidden, NotFound, ServicePage } from './features/service'
 import { Tours } from './features/tour'
@@ -51,7 +49,7 @@ function Pages() {
   const need = (p: Permission, page: ReactElement) => (me.permissions.includes(p) ? page : <Forbidden />)
   return (
     <><Tours key={me.id}><Shell><Safe page={shown.pathname}><Routes location={shown}>
-      <Route path="/" element={<Catalog />} /><Route path="/s/:id" element={<ServicePage />} /><Route path="/full-check" element={<FullCheck />} /><Route path="/docs/:id?" element={<DocsPage />} /><Route path="/how/face-matching" element={<HowMatching />} /><Route path="/how/face-search" element={<HowSearch />} /><Route path="/how/spoof-detection" element={<HowSpoof />} /><Route path="/about" element={<AboutPage />} />
+      <Route path="/" element={<Catalog />} /><Route path="/s/:id" element={<ServicePage />} /><Route path="/full-check" element={<FullCheck />} /><Route path="/docs/:id?" element={<DocsPage />} /><Route path="/about" element={<AboutPage />} />
       <Route path="/users" element={need('manage-users', <UsersPage />)} /><Route path="/users/review" element={need('manage-users', <ReviewPage />)} /><Route path="/roles" element={need('manage-users', <RolesPage />)} />
       {config.features.accessRequests && <Route path="/requests" element={need('review-requests', <RequestsPage />)} />}
       <Route path="/activity" element={need('view-activity', <ActivityPage />)} /><Route path="/activity/usage" element={need('view-activity', <UsagePage />)} />
@@ -61,6 +59,7 @@ function Pages() {
   )
 }
 
+begin()
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><I18n><HashRouter><Session><Toaster><Leaving><Safe bare><Pages /></Safe>{config.demo && <DemoPanel />}</Leaving></Toaster></Session></HashRouter></I18n></StrictMode>,
+  <StrictMode><I18n><HashRouter><Session><Toaster><Leaving><Pages />{config.demo && <DemoPanel />}</Leaving></Toaster></Session></HashRouter></I18n></StrictMode>,
 )

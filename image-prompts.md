@@ -1,13 +1,13 @@
 # Pictures to generate
 
-The start page uses three photos. They're already in place, so this is only for replacing one.
+All pictures are already in place, so this is only for replacing one. The ink comes first, then the examples.
 
 The prompts don't mention the product or the company, so they're safe to paste into any image generator. Please don't add either.
 
 ## How to use this
 
 1. Generate the picture, and pick the best of about four tries.
-2. Put it in place as `src/art/pictures/README.md` describes. It also needs a copy without its background.
+2. Put it in place: for the ink as described below, for the examples as in `src/art/examples/README.md`.
 3. Build the site again.
 
 ## Rules for all of them
@@ -15,8 +15,9 @@ The prompts don't mention the product or the company, so they're safe to paste i
 - **Only invented people.** Don't use a real person's photo, name or likeness as a starting point, and don't use a colleague.
 - **No text, logos, watermarks, uniforms or ID cards** in the picture.
 - **Check that the tool allows company use** of what it makes. Some free plans don't.
+- **Nothing inside the ink may look like a face.** The only faces on the site are the outline on both sides of the bishop, and that one comes from `src/art/shapes.ts` and not from the picture.
 
-If your tool has a "negative prompt" box, use this for every picture:
+If your tool has a "negative prompt" box, use this for the photos of people:
 
 ```
 text, letters, watermark, logo, border, frame, uniform, badge, ID card, extra fingers, distorted face, heavy makeup, beauty filter, plastic skin, cartoon, illustration, 3D render
@@ -24,31 +25,36 @@ text, letters, watermark, logo, border, frame, uniform, badge, ID card, extra fi
 
 ---
 
-## 1. `face-1`: a face
+## The ink
 
-Used for: the Face group on the start page, drawn in digits, with the photo behind them.
-Shape: portrait, 4:5, at least 1024 × 1280.
+The site has eight pictures of ink in `src/art/ink`: two wings beside the bishop, two clouds, two plumes and two frames. They were put together from the pictures below. Each one is gray, 1440 by 856 pixels, and drawn as if it stood on the left. It covers 240 by 142.7 units of the logo, from -146 to 94 across and from -18 down. The bishop stands in the middle, at 60.
 
-```
-Realistic ID-style portrait photo of an invented Indonesian woman in her mid thirties, straight black shoulder-length hair, calm neutral expression, mouth closed, looking straight into the camera. Plain white collared shirt. Head and shoulders, head centered and filling about 45 percent of the picture width, a little space above the hair. Plain, smooth, warm terracotta pink background. Soft, even front lighting, natural skin texture with visible pores, 85mm lens, sharp focus on the eyes.
-```
+The brighter a pixel, the thicker the ink. If `t` is how much light comes through (1 is clear water), then the thickness is `d = -ln(t)`, and the pixel is `255 * sqrt(d / 4.2)`. So a black and white photo of ink becomes a map by turning it over that way. Let the ink run on behind the outline by a few units, because the site cuts it with the exact line. And let it dissolve before it reaches the edge of the picture, so it's never cut off.
 
-## 2. `screening`: a photo to edit
+## 1. The left wing
 
-Used for: the Content screening group. The site shifts and marks one part of the face, to show an edited picture.
-Shape: portrait, 4:5, at least 1024 × 1280.
+Give a stencil as the first reference: the shape of the cloud in black and gray on white, with the outline of the bishop as its clean right edge. Give a picture of ink you like as the second.
+Shape: 3:2, about 2500 pixels wide.
 
 ```
-Realistic portrait photo of an invented Indonesian woman in her fifties, wearing a plain sand-colored hijab and a dark blouse, warm neutral expression, looking straight into the camera. Head and shoulders, head centered and filling about 45 percent of the picture width. Plain, smooth, pale blue-gray background. Soft even lighting, natural skin texture, 85mm lens, sharp focus.
+A high-speed studio photograph of ink in water, black and white. The first reference picture is a stencil that shows where the ink is and how dense it is: black is dense ink, gray is thin transparent ink, white is perfectly clear water. Keep exactly the same framing and the same places. The clean curve at the right is the edge of an invisible sheet of glass, shaped like one side of a turned wooden chess piece with a small round knob on top and a wide foot: the ink is pressed against it all the way from the knob down to the foot, so its right-hand edge follows that curve exactly, smooth and razor-sharp, in the same place. To the right of the curve there is only pure white. The second reference picture shows the kind of ink, the fine detail and the light that's wanted, not the shape and not its large black area. The ink is a wing: along the curve runs a dark, soft band of ink, only as wide as in the stencil, with fine folds and creases in it. From this band the ink opens out to the left into long silky veils, thin threads and smoky wisps in many layers of transparency, lighter and lighter the further they are from the curve. There is no large solid black area: everywhere away from the curve the ink is translucent and full of fine structure. The wing floats freely in the water. It dissolves completely into pure white well before the left, the upper and the lower edge of the picture, so nothing at all touches these edges. Below the wing a few short fine threads sink and end in small curls inside the picture. Razor-sharp detail in the threads, natural turbulence, no closed loops, no bubbles, no text, no border, no glass visible, no objects, no people. Grayscale only, pure white background.
 ```
 
-## 3. `file-tools`: a clear, sharp photo
+## 2. The right wing
 
-Used for: the File tools group. The site draws it from coarse to fine, to show before and after.
-Shape: portrait, 4:5, at least 1024 × 1280.
+The same two references, and the same prompt with another middle part, so the two inks aren't mirror images of each other. Replace the sentences from "The ink is a wing" to "full of fine structure" with this:
 
 ```
-Realistic portrait photo of an invented Indonesian man in his late twenties, short neat black hair, light stubble, friendly neutral expression, looking straight into the camera. Navy blue collared shirt. Head and shoulders, head centered and filling about 45 percent of the picture width. Plain, smooth, muted olive green background. Very sharp and detailed, crisp hair strands and fabric texture, soft even lighting, 85mm lens.
+The ink is a wing that unfolds like the petals of a large orchid: along the curve runs a dark, soft band of ink, only as wide as in the stencil. From this band a few broad, rolling, translucent sheets open out to the left and fold over each other like silk, darker in their creases and almost transparent in between, lighter and lighter the further they are from the curve. There is no large solid black area: everywhere away from the curve the ink is translucent and full of fine structure.
+```
+
+## 3. Loose ink
+
+For the plumes on the sign-in page and the frames around a photo. The clouds are the wings again, run together in the middle.
+Shape: 16:9, about 2500 pixels wide.
+
+```
+A high-speed studio photograph of a plume of black ink in a tank of perfectly clear water against a pure white background, black and white. The ink enters at the right edge, dense and finely folded, and drifts to the left in long silky veils, thin threads and soft smoky wisps in many layers of transparency, from nearly black creases to the palest gray wash, and dissolves completely into clear white water at the left third of the picture. Razor-sharp detail in the threads, natural turbulence, no bubbles, no container, no text, no border. Grayscale only.
 ```
 
 ---
@@ -175,7 +181,6 @@ A photo of an empty meeting room without any people: a window with daylight and 
 
 ## Pictures I would not generate
 
-- **Voice.** A sound wave explains the idea better than a photo of a microphone.
-- **Model tools.** Generated "AI" pictures all look alike, and would make the site look like everyone else's.
+- **The groups on the start page.** Their pictures are the same ink running up to simple shapes, such as a sound wave or an empty frame.
 - **The logo.** It has to stay a precise shape that works at every size.
 - **Photos for testing the engines.** Real engines may treat generated faces as fakes, so test those with real photos taken with permission. The examples never reach an engine.

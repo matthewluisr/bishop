@@ -1,19 +1,19 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Download, Eye, EyeOff } from 'lucide-react'
 import { api, type Options, type Sample } from '../../api'
 import { filesFor, together } from '../../api/examples'
 import { useScenario } from '../../api/mock/demo'
+import type { Says } from '../../art/inks'
 import { config } from '../../config'
 import type { Service, ServiceId } from '../../data/services'
 import { starts } from '../../data/ways'
 import { useI18n, type Key } from '../../i18n'
 import { forget, received } from '../../lib/carry'
 import { wavRate } from '../../lib/media'
-import { waysFor } from '../../lib/quality'
 import { calm } from '../../lib/motion'
-import { Button, buttonClass, Half, saveFile, SelectField, Sign, TextField, useLoad, useToast, type Says, type Tone } from '../../ui'
+import { Button, buttonClass, saveFile, SelectField, Sign, TextField, useLoad, useToast, useWater } from '../../ui'
+import { Still } from '../../ui/Water'
 import { AtWork } from '../../ui/Reading'
-import { useMe } from '../../session'
 import { useTouring } from '../tour'
 import { Head } from './Frame'
 import { AudioSlot, CompareDialog, DropSign, FileLabel, ImageSlot, SplitView, useAnywhere, useFileCheck } from './inputs'
@@ -24,28 +24,36 @@ import { Sheet } from './Sheet'
 import { specs } from './specs'
 import { useJob, type Job } from './useJob'
 
-interface BenchProps { service: Service; job: Pick<Job, 'event' | 'running' | 'done'>; visual: ReactNode; children?: ReactNode; actions: ReactNode; top?: ReactNode; /** The engine that gave the answer, where there's more than one. */ engine?: string; /** Takes a wide picture. */ roomy?: boolean }
-/** The faces take the color of the sign that goes with the answer. Without a clear answer they stay gray. */
-const says = (tone?: Tone): Says => (tone === 'good' ? 'yes' : tone === 'alert' ? 'no' : 'nothing')
+type Shown = Pick<Job, 'event' | 'running' | 'done'>
+interface BenchProps { service: Service; job: Shown; visual: ReactNode; children?: ReactNode; actions: ReactNode; top?: ReactNode; /** The engine that gave the answer, where there's more than one. */ engine?: string; /** Takes a wide picture. */ roomy?: boolean }
+/** What the ink says: nothing yet, or the same as the sign that goes with the answer. Without a result the water is clear, and `undefined` stands for that. */
+function useSays({ service, job }: { service: Service; job: Shown }, yet: Says): Says | undefined {
+  const summary = useSummary()
+  if (job.running || !job.event) return yet
+  if (!job.done) return undefined
+  const { sign } = summary(service.id, job.done)
+  return sign === 'good' ? 'yes' : sign === 'alert' ? 'no' : 'plain'
+}
 /** What happened, in words, with its sign. */
 function Outcome({ service, job, center }: Pick<BenchProps, 'service' | 'job'> & { center?: boolean }) {
   const summary = useSummary(), s = job.event ? summary(service.id, job.event) : null, box = useRef<HTMLDivElement>(null), over = !!job.event && !job.running
   // On a low screen the answer can land below the edge. Moves the page only as far as needed, and not at all when it already shows.
   useEffect(() => { if (over) box.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }) }, [over])
-  const place = `mb-3 size-11 ${center ? 'mx-auto' : ''}`
-  return <div ref={box} data-ask={over ? 'answer' : undefined} data-place={over ? 'answer' : undefined} aria-live="polite" className={center ? 'beside mx-auto max-w-[62rem] text-center' : ''}>{s && (s.sign ? <Sign tone={s.sign} className={`pop ${place}`} /> : job.running && <AtWork className={place} />)}{s && <div key={job.running ? 'running' : s.title} className="rise"><h2 className="say title">{s.title}</h2><p className="mt-3 text-lg leading-relaxed text-pretty">{s.body}</p></div>}</div>
+  const mark = s && (s.sign ? <Sign tone={s.sign} className={`pop shrink-0 ${center ? 'size-10' : 'mb-3 size-11'}`} /> : job.running && <AtWork className={center ? 'size-10' : 'mb-3 size-11'} />), title = s && <h2 className="say title">{s.title}</h2>
+  return <div ref={box} data-ask={over ? 'answer' : undefined} data-place={over ? 'answer' : undefined} data-quiet aria-live="polite">{s && <div key={job.running ? 'running' : s.title} className="rise">{center ? <div className="flex items-center justify-center gap-3.5">{mark}{title}</div> : <>{mark}{title}</>}<p className={`text-lg leading-relaxed text-pretty ${center ? 'mt-2' : 'mt-3'}`}>{s.body}</p></div>}</div>
 }
 const Done = ({ job, engine, className = '' }: Pick<BenchProps, 'job' | 'engine'> & { className?: string }) => { const { t, time } = useI18n(); return job.done && <p className={`text-sm text-quiet ${className}`}>{job.done.example ? t('exampleDone') : <>{t('completed', { time: time(job.done.at) })}. {engine && `${engine}. `}{t('logged')}.</>}</p> }
 
 /** There's only a result to read once there is one. */
 const guideOf = (job: Pick<Job, 'done'>): Key => (job.done ? 'howToRead' : 'howItWorks')
 
-/** The frame for checking one thing: a face holds it, and looks at the answer. */
+/** The frame for checking one thing: loose ink comes out from behind it, and the answer stands beside it. Something wide needs the room itself, so there's no ink around it. */
 export function Bench({ service, job, visual, children, actions, top, engine, roomy }: BenchProps) {
-  const summary = useSummary()
+  const says = useSays({ service, job }, 'both')
+  useWater(roomy ? null : { scene: 'frame', at: 'around', ink: says ? [1, 1] : [0, 0], says: says ?? 'plain', works: job.running })
   return (
-    <div className="flex flex-1 flex-col"><Head service={service} top={!job.running && top} label={guideOf(job)} />
-      <div className={`facing flex-1 ${roomy ? 'roomy' : ''}`}><div className="holds"><Half side="l" says={says(job.done && !job.running ? summary(service.id, job.done).sign : undefined)}><div data-place="file shown">{visual}</div></Half></div>
+    <div className={`duo flex-1 ${roomy ? 'wide' : ''}`}><Head service={service} top={top} busy={job.running} label={guideOf(job)} />
+      <div className="holds"><div data-water data-place="file shown">{visual}</div></div>
         <section className="answer">
           <Outcome service={service} job={job} />
           {children && <div data-place={job.done && !job.running ? 'result' : undefined} className={`grid gap-5 empty:hidden ${job.event ? 'mt-7' : ''}`}>{children}</div>}
@@ -53,25 +61,31 @@ export function Bench({ service, job, visual, children, actions, top, engine, ro
           <Done job={job} engine={engine} className="mt-5" />
           {!job.event && <Purpose id={service.id} className="mt-10" />}
         </section>
-      </div>
+      {!roomy && says && <Still />}
     </div>
   )
 }
 
-/** The frame for two photos. The faces hold one each, and stand as far apart as the photos are unlike. */
-function PairBench({ service, job, slots, children, action, sample, actions, top, near, look, foot, score, engine }: Omit<BenchProps, 'visual'> & { foot?: ReactNode; slots: ReactNode[]; action: ReactNode; sample?: ReactNode; near?: number; /** What someone needs to judge for themselves, when the answer isn't clear. */ look?: ReactNode; score?: string }) {
-  const { t } = useI18n(), summary = useSummary(), answer = says(job.done && !job.running ? summary(service.id, job.done).sign : undefined)
+/** The frame for two photos. They stand at both sides, and between them the two inks do: apart, with clear water in the middle, or run together around the bishop when it's the same person. */
+function PairBench({ service, job, slots, children, action, sample, actions, top, look, score, engine }: Omit<BenchProps, 'visual'> & { slots: ReactNode[]; action: ReactNode; sample?: ReactNode; /** What someone needs to judge for themselves, when the answer isn't clear. */ look?: ReactNode; score?: string }) {
+  const { t } = useI18n(), says = useSays({ service, job }, 'both'), same = says === 'yes', number = score && <output data-place="shown" className="num" aria-label={`${t('score')} ${score}`}>{score}</output>
+  useWater({ scene: 'bishop', at: 'between', apart: !same, ink: says ? [1, 1] : [0, 0], says: says === 'plain' ? 'plain' : 'both', works: job.running })
   return (
-    <div className="flex-1 pb-32"><Head service={service} top={!job.running && top} label={guideOf(job)} />
-      <div className="pair-box"><section aria-label={t('pairOf')} className={`pair ${look ? 'look' : ''}`} style={{ '--near': near } as CSSProperties}>
-        <Half side="l" says={answer}><div data-place="file">{slots[0]}</div></Half><Half side="r" says={answer}><div data-place="file">{slots[1]}</div></Half><div className={`between ${look ? 'on-light' : ''}`}>{look && <p className="font-semibold" aria-hidden="true">{t('score')}</p>}{score ? <output data-place="shown" className="num" aria-label={`${t('score')} ${score}`}>{score}</output> : action}{look}{!score && sample}</div>{foot && <div className="foot on-light">{foot}</div>}</section></div>
-      <div className="wrap pt-[clamp(1.2rem,3vh,3rem)]">
+    <div className="trio flex-1"><Head service={service} top={top} busy={job.running} label={guideOf(job)} />
+      <section aria-label={t('pairOf')} className="pair">
+        <div className="holds"><div data-place="file">{slots[0]}</div></div><div className="holds r"><div data-place="file">{slots[1]}</div></div>
+        <div data-water className="between">{look ? <div className="drop on-light"><svg viewBox="0 0 280 270" preserveAspectRatio="none" aria-hidden="true"><path d="M140 0C146 46 270 82 270 176C270 234 212 268 140 268C68 268 10 234 10 176C10 82 134 46 140 0Z" /></svg><p className="font-semibold" aria-hidden="true">{t('score')}</p>{number}</div> : score ? !same && number : <>{action}{sample}</>}</div>
+      </section>
+      <div className="rest">
+        {same && number}
         <Outcome service={service} job={job} center />
-        <div data-next className="next mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-3 empty:hidden">{actions}</div>
-        {children && <div className="mx-auto mt-8 grid max-w-2xl gap-5 empty:hidden">{children}</div>}
-        <Done job={job} engine={engine} className="mt-6 text-center" />
-        {!job.event && <Purpose id={service.id} wide className="mt-[clamp(2.5rem,6vh,4rem)]" />}
+        {look}
+        <div data-next className="next flex flex-wrap items-center justify-center gap-3 empty:hidden">{actions}</div>
+        {children && <div className="mx-auto mt-8 grid max-w-[40rem] gap-5 text-left empty:hidden">{children}</div>}
+        <Done job={job} engine={engine} className="mt-6" />
+        {!job.event && <Purpose id={service.id} className="mx-auto mt-[clamp(1.5rem,4vh,3rem)] max-w-[40rem] text-left" />}
       </div>
+      {says && <Still />}
     </div>
   )
 }
@@ -107,7 +121,7 @@ const again: Partial<Record<Key, Key>> = { runCheck: 'checkAgain', runMatch: 'co
 const others: Partial<Record<Sample['kind'], Key>> = { audio: 'nextAudio', document: 'nextDocument' }
 const outputs: Partial<Record<ServiceId, string>> = { 'image-enhancer': 'enhanced.png', 'signature-extraction': 'signature.png', 'sensitive-crop': 'sensitive-area.png' }
 export function Workbench({ service, top }: { service: Service; top?: ReactNode }) {
-  const { t, tx, num } = useI18n(), { id } = service, spec = specs[id]!, job = useJob(service), ways = waysFor(useMe().services), { files, setFiles, setFile, clear, load, examples } = useSamples(id, job.reset), check = useFileCheck(), toast = useToast(), main = useRef<HTMLButtonElement>(null)
+  const { t, tx, num } = useI18n(), { id } = service, spec = specs[id]!, job = useJob(service), { files, setFiles, setFile, clear, load, examples } = useSamples(id, job.reset), check = useFileCheck(), toast = useToast(), main = useRef<HTMLButtonElement>(null)
   const [options, setOptions] = useState<Options>({ engine: config.engines[id]?.[0][0], sampleRate: spec.options === 'rate' ? 16000 : undefined }), [tried, setTried] = useState(false), [closer, setCloser] = useState(false), [rate, setRate] = useState<number | null>(null)
   const set = (p: Options) => { setOptions(o => ({ ...o, ...p })); job.reset() }
   const speakers = useLoad(async () => (spec.options === 'speaker' ? api.listSpeakers() : []), []), listId = useId()
@@ -142,11 +156,11 @@ export function Workbench({ service, top }: { service: Service; top?: ReactNode 
     (spec.slots.some(s => badSlot(s.id)) ? step : retry ?? step)?.focus({ preventScroll: true })
   }, [job.done, job.failed])
   const points = result?.kind === 'face' ? result.points : undefined
-  const reading = job.running && !job.sending && job.sends
+  const reading = job.running && !job.sending && service.runsIn !== 'browser'
   const slots = spec.slots.map(s => {
     const p = { ask: s.id === 'b' ? 'second-file' : 'file', sample: files[s.id], onChange: (x?: Sample) => setFile(s.id, x), label: t(s.label), bad: badSlot(s.id), locked: job.running, reading }
-    if (s.kind === 'audio') return <AudioSlot key={s.id} {...p} />
-    return <ImageSlot key={s.id} {...p} toward={s.id === 'b' ? -1 : 1} paired={pair} kind={s.kind} height={points?.length ? '' : 'slot'} points={points} concealed={id === 'nudity-detection' || id === 'sensitive-crop'} />
+    if (s.kind === 'audio') return <AudioSlot key={s.id} {...p} paired={pair} />
+    return <ImageSlot key={s.id} {...p} paired={pair} kind={s.kind} height={points?.length ? '' : 'slot'} points={points} concealed={id === 'nudity-detection' || id === 'sensitive-crop'} />
   })
   const image = result?.kind === 'image' ? result : null, enhanced = id === 'image-enhancer' ? image : null
   const visual = enhanced && files.a ? <SplitView a={files.a.url} b={enhanced.url} labelA={t('before')} labelB={t('after')} height="slot" />
@@ -164,7 +178,6 @@ export function Workbench({ service, top }: { service: Service; top?: ReactNode 
   const body = <>
       {image && !enhanced && (id === 'sensitive-crop' ? <CoveredCrop key={image.url} url={image.url} /> : <img src={image.url} alt={t('extracted')} className="max-h-72 w-full rounded-3xl bg-white object-contain p-5 ring-1 ring-line ring-inset" />)}
       {result && !image && <ResultBody id={id} result={result} input={files} pair={pair} />}
-      {!job.running && !job.done && id === 'image-quality-check' && <p className="text-quiet text-pretty">{t(ways.find ? (ways.ask ? 'quality_way_both' : 'quality_way_find') : ways.ask ? 'quality_way_ask' : 'quality_way_here')}</p>}
       {!job.running && !job.done && config.engines[id] && <div data-place="options" className={card}><EnginePicker id={id} value={options.engine} onChange={engine => set({ engine })} /></div>}
       {!job.running && !job.done && spec.options === 'rate' && <div data-place="options" className={card}><SelectField label={t('sampleRate')} data-ask="sample-rate" value={options.sampleRate} onChange={e => set({ sampleRate: +e.target.value })} hint={rate ? t('rateDetected', { n: num(rate / 1000, rate % 1000 ? 1 : 0) }) : t('rateHint')} options={[['16000', t('rate16')], ['8000', t('rate8')]]} />
         {rate !== null && rate !== options.sampleRate && <p className="font-semibold text-danger">{t('rateMismatch')}</p>}</div>}
@@ -172,9 +185,9 @@ export function Workbench({ service, top }: { service: Service; top?: ReactNode 
       {!job.running && !job.done && spec.options === 'speaker' && <div className={card}><SelectField label={t('speaker')} value={options.speaker ?? ''} onChange={e => set({ speaker: e.target.value })} error={tried && missing ? t('speakerMissing') : ''} options={[['', t('choose')], ...(speakers.data ?? []).map(s => [s.id, `${s.name} (${s.id})`] as [string, string])]} /></div>}
       {closer && files.a && files.b && <CompareDialog title={t('compareClosely')} a={files.a.url} b={files.b.url} labelA={t(spec.slots[0].label)} labelB={t(spec.slots[1].label)} onClose={() => setCloser(false)}>{verdict?.score != null && <p className="flex flex-wrap items-baseline gap-x-4"><span className="text-lg">{t('score')} <b className="num text-2xl">{num(verdict.score, 2)}</b></span>{verdict.thresholds && <span className="text-quiet">{t('limitDifferent', { n: num(verdict.thresholds.unclear, 2) })}. {t('limitSame', { n: num(verdict.thresholds.match, 2) })}.</span>}</p>}</CompareDialog>}
     </>
-  const close = <Button big={!unclear} variant={unclear ? 'primary' : 'light'} onClick={() => setCloser(true)}>{t('compareClosely')}</Button>
-  if (pair) return <><PairBench service={service} job={job} top={top} engine={named} slots={slots} near={verdict?.score ?? undefined} score={typeof verdict?.score === 'number' ? num(verdict.score, 2) : undefined} action={go}
-    look={unclear && (verdict?.thresholds ? <p className="text-sm whitespace-nowrap"><span className="block">{t('limitDifferent', { n: num(verdict.thresholds.unclear, 2) })}</span><span className="block">{t('limitSame', { n: num(verdict.thresholds.match, 2) })}</span></p> : <></>)} foot={unclear && close}
-    actions={job.running ? stop : <>{next}{job.done && go}{verdict && !unclear && close}{last}</>} sample={!job.running && sample}>{body}</PairBench><DropSign on={over} /></>
+  const close = <Button big variant={unclear ? 'primary' : 'light'} onClick={() => setCloser(true)}>{t('compareClosely')}</Button>
+  if (pair) return <><PairBench service={service} job={job} top={top} engine={named} slots={slots} score={typeof verdict?.score === 'number' ? num(verdict.score, 2) : undefined} action={go}
+    look={unclear && <p data-quiet className="num mt-1.5 text-quiet">{verdict?.thresholds && <>{t('limitDifferent', { n: num(verdict.thresholds.unclear, 2) })}. {t('limitSame', { n: num(verdict.thresholds.match, 2) })}.</>}</p>}
+    actions={job.running ? stop : <>{unclear && close}{next}{job.done && go}{verdict && !unclear && close}{last}</>} sample={!job.running && sample}>{body}</PairBench><DropSign on={over} /></>
   return <><Bench service={service} job={job} visual={visual} roomy={!!enhanced && enhanced.width > enhanced.height * 1.1} top={top} engine={named} actions={job.running ? <>{go}{stop}</> : <>{image && <Button big onClick={() => saveFile(outputs[id]!, image.url)}><Download size={20} aria-hidden="true" />{t('download')}</Button>}{image && carry}{next}{go}{sample}{!image && carry}{last}</>}>{body}</Bench><DropSign on={over} /></>
 }

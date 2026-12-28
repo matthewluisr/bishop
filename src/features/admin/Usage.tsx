@@ -54,7 +54,7 @@ export function UsagePage() {
   // Before the log began there is nothing to compare with.
   const comparable = u?.recordsSince && dayOf(u.recordsSince) <= new Date(Date.parse(u.first) - q.days * 86_400_000).toISOString().slice(0, 10) && u.before > 0, change = comparable ? u.n / u.before - 1 : 0
   const versus = !u || !comparable ? '' : Math.round(change * 100) === 0 ? t('us_same') : t(change > 0 ? 'us_more' : 'us_less', { p: `${num(Math.abs(change) * 100)}%` })
-  const stat = (label: Key, n: number, note: string) => <div className="border-t-[1.5px] border-strong pt-4"><dt className="font-semibold">{t(label)}</dt><dd><span className="say mid block tabular-nums">{num(n)}</span><span className="block text-quiet">{note}</span></dd></div>
+  const stat = (label: Key, n: number, note: string) => <div className="border-t-[1.5px] border-strong pt-4"><dt className="font-semibold">{t(label)}</dt><dd><span className="num mid block tabular-nums">{num(n)}</span><span className="block text-quiet">{note}</span></dd></div>
   const amount = (n: number, most: number) => <span className="flex items-center gap-3"><span aria-hidden="true" className="w-[clamp(6rem,12vw,18rem)] shrink-0 max-lg:hidden"><i className="wipe block h-2.5 min-w-0.5 rounded-r bg-strong" style={{ width: `${(n / most) * 100}%` }} /></span><b className="tabular-nums">{num(n)}</b></span>
   const failures = (x: Tally): ReactNode => { const text = x.failed ? `${num(x.failed)} (${percent(x.failed, x.n)})` : '0'; return x.failed >= 3 && x.failed / x.n >= 0.05 ? <Badge tone="bad">{text}</Badge> : text }
   const took = (s: number | null) => (s === null ? '–' : s < 1 ? t('underSecond') : t('secondsShort', { n: num(s) })), few = 'tabular-nums'

@@ -53,12 +53,12 @@ export function Offer({ offer: { first, items, keys }, onClose }: { offer: Offer
   return (
     <aside aria-label={t(first ? 'offer_first' : 'offer_new')} className="offer pop">
       <span ref={tile}><Tile /></span>
-      <div className="raised lifted rounded-3xl p-6">
+      <div className="raised lifted rounded-3xl p-6 text-left">
         <div className="-mt-2 -mr-2.5 flex items-center justify-between gap-4"><h2 className="say text-2xl leading-tight">{t(first ? 'offer_first' : 'offer_new')}</h2><button type="button" onClick={close} aria-label={t('close')} title={t('close')} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-strong/8"><X size={20} aria-hidden="true" /></button></div>
         {first ? <><p className="mt-1.5 leading-relaxed text-pretty">{t('offer_first_body')}</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2"><Button onClick={() => show('welcome')}>{t('tour_show')}</Button><Button variant="quiet" onClick={close}>{t('offer_no')}</Button></div>
           <p className="mt-3 text-sm text-quiet">{t('offer_later')}</p></>
-          : <><ul className="mt-2 grid">{shown.map(({ place, request }) => <li key={place.id} className="flex items-center gap-4 border-t border-line py-3.5 first:border-0"><ServiceIcon id={place.id} /><div className="min-w-0 flex-1 leading-snug"><Link to={pathOf(place)} onClick={close} className="font-semibold hover:underline hover:underline-offset-4">{tx(place.name)}</Link><span className="block text-sm text-pretty text-quiet">{by(request) || tx(place.description)}</span></div><Button variant="outline" aria-label={`${t('offer_showMe')}: ${tx(place.name)}`} onClick={() => show(place.id)}>{t('offer_showMe')}</Button></li>)}</ul>
+          : <><ul className="mt-2 grid">{shown.map(({ place, request }) => <li key={place.id} className="flex gap-3.5 border-t border-line py-3 text-left first:border-0"><ServiceIcon id={place.id} className="mt-0.5 size-[1.4rem] shrink-0" /><div className="min-w-0 flex-1 leading-snug"><div className="flex items-baseline justify-between gap-3"><Link to={pathOf(place)} onClick={close} className="font-semibold hover:underline hover:underline-offset-4">{tx(place.name)}</Link><button type="button" aria-label={`${t('offer_showMe')}: ${tx(place.name)}`} onClick={() => show(place.id)} className="textlink -my-2 shrink-0 py-2">{t('offer_showMe')}</button></div><span className="mt-0.5 block text-sm text-pretty text-quiet">{by(request) || tx(place.description)}</span></div></li>)}</ul>
             {more > 0 && <p className="border-t border-line pt-3.5 text-sm text-quiet">{t('offer_more', { n: more })}</p>}
             <Button variant="quiet" className="-mb-2" onClick={close}>{t('offer_no')}</Button></>}
       </div>

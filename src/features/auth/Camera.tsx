@@ -61,14 +61,14 @@ export function Camera({ photo, busy, auto, onPhoto, children }: { photo: Sample
   if (trouble && !photo) return <Notice tone="bg-tint" title={t(`camera${trouble}` as Key)} action={<div className="flex flex-wrap items-center gap-x-5 gap-y-2">{sample}{trouble !== 'Unsafe' && <Button variant="outline" onClick={() => setTurn(turn + 1)}>{t('retry')}</Button>}</div>}>{t(`camera${trouble}_body` as Key)}</Notice>
   return (
     <div>
-      <div className="relative aspect-3/2 overflow-hidden rounded-3xl bg-rind">
+      <div className="relative aspect-3/2 overflow-hidden rounded-3xl bg-deep">
         {/* As in a mirror, which is how people expect to see themselves. The photo itself isn't turned around. */}
         {/* The camera's last picture stays underneath until the photo shows, so there's no dark moment between them. */}
         <video ref={video} muted playsInline aria-label={t('facePreview')} aria-hidden={!!photo} className={`h-full w-full -scale-x-100 object-cover transition-opacity duration-300 ${on ? '' : 'opacity-0'}`} />
         {(photo || still) && <img decoding="sync" src={photo?.url ?? still} alt={t('facePhoto')} className={`absolute inset-0 h-full w-full object-cover ${photo?.isSample ? 'object-[50%_30%]' : '-scale-x-100'}`} />}
-        <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${photo ? 'opacity-0' : ''}`}><path d={`M0 0H400V300H0Z${OVAL}`} fillRule="evenodd" className="fill-rind/60" /><path d={OVAL} className="fill-none stroke-white/45" strokeWidth="3" />
-          {on && auto && <path d={OVAL} pathLength="1" className="look fill-none stroke-white" strokeWidth="4" strokeLinecap="round" style={{ animationDuration: `${LOOK}ms` }} />}</svg>
-        <Reading on={!!busy} src={photo?.url} flip={!photo?.isSample} middle={photo?.isSample ? 0.3 : 0.5} />
+        <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${photo ? 'opacity-0' : ''}`}><path d={`M0 0H400V300H0Z${OVAL}`} fillRule="evenodd" className="fill-deep/60" /><path d={OVAL} className="fill-none stroke-white/45" strokeWidth="3" />
+          {on && auto && <path d={OVAL} pathLength="1" className="rounds fill-none stroke-white" strokeWidth="4" strokeLinecap="round" style={{ animationDuration: `${LOOK}ms` }} />}</svg>
+        <Reading on={!!busy} />
       </div>
       {photo ? children && <div className={`mt-4 ${room}`}>{children}</div> : <div className={`mt-4 ${auto ? room : ''}`}>
         <p role="status" className="text-lg">{t(!on ? 'cameraStarting' : auto ? 'faceLookAuto' : 'faceLook')}</p>

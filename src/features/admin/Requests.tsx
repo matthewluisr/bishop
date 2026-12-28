@@ -16,7 +16,7 @@ function Waiting({ q, own, settled, onDecide, onDecline, onUndo }: { q: AccessRe
   const { t, tx, time, date } = useI18n(), [limited, setLimited] = useState(false), [until, setUntil] = useState(day(30)), [busy, setBusy] = useState(false), late = limited && !(until >= day())
   const hold = async (work: () => Promise<void>) => { setBusy(true); await work(); setBusy(false) }
   return (
-    <li className={`flex flex-col rounded-3xl p-7 ${settled ? 'bg-tint' : 'bg-marker'}`}>
+    <li className={`flex flex-col rounded-3xl p-7 ${settled ? 'bg-tint' : 'bg-look'}`}>
       <div className="flex items-start justify-between gap-4"><div className="min-w-0"><p className="text-lg"><b>{q.userName}</b></p><p>{q.department ?? t('noDepartment')}. {q.roleNames.length ? t('nowHas', { roles: q.roleNames.join(', '), count: q.roleNames.length }) : t('noRole')}</p></div>{settled && <Button variant="outline" disabled={busy} onClick={() => hold(onUndo)}>{t('undo')}</Button>}</div>
       <h3 className="say mt-3 text-2xl leading-tight">{tx(serviceById(q.serviceId)!.name)}</h3><p className="mt-3 rounded-2xl bg-paper p-4 text-lg break-words">{q.reason}</p><p className="mt-3 text-sm">{time(q.createdAt)}</p>
       {own ? <p className="mt-4 font-semibold">{t('e_ownRequest')}</p> : settled ? <div role="status" className="mt-4"><Badge wrap tone={settled.approved ? 'good' : 'plain'}>{t(settled.approved ? 'approvedTitle' : 'declinedTitle')}</Badge>{settled.approved && <p className="mt-1.5">{settled.expiresOn ? t('until', { date: date(settled.expiresOn) }) : t('noEnd')}</p>}</div> : <>
