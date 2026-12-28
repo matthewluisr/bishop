@@ -1,4 +1,6 @@
 import { config } from '../config'
+import { useMode } from '../lib/mode'
+import { stills } from '../table/pictures'
 
 /** The mark, and the area behind the space in it. `small` has fewer details and a bolder cut. */
 const shapes = {
@@ -11,5 +13,7 @@ const shapes = {
  */
 export const Mark = ({ className, small }: { className?: string; small?: boolean }) => <svg viewBox="0 0 120 120" className={className} fill="currentColor" aria-hidden="true"><path d={shapes[small ? 'small' : 'large']} /></svg>
 export const Logo = () => <span className="flex items-center gap-2.5 text-[1.3rem] font-[680] tracking-[-.03em]"><Mark small className="h-[1.95rem]" />{config.productName}</span>
-/** The space between the two faces by itself, as the assistant's sign. */
+/** The bishop by itself, for a button or a line of text. Where there's room for it, use `Piece`. */
 export const ChessBishop = ({ className = '' }: { className?: string }) => <svg viewBox="25 1 70 119" className={`bishop ${className}`} aria-hidden="true"><path d="M94 120C93.76 113 88.6 105.83 82 105.6C75.6 105.38 69.8 99 69.8 93.6C69.8 89.6 74.16 88 74 85C73.83 81.8 68.69 80.6 68.8 77.4C68.91 74.2 74.29 72.78 74 70.4C73.56 66.83 65.93 65.19 66.2 62.6C67.12 53.85 79.53 50 79.4 42.6C79.35 39.68 78.66 37.19 77.54 35.01L62.87 49.67L57.93 44.73L73.2 29.45C69.19 25.7 63.99 23.09 60 20.4C52.54 25.43 40.82 30.2 40.6 42.6C40.47 50 52.88 53.85 53.8 62.6C54.07 65.19 46.44 66.83 46 70.4C45.71 72.78 51.09 74.2 51.2 77.4C51.31 80.6 46.17 81.8 46 85C45.84 88 50.2 89.6 50.2 93.6C50.2 99 44.4 105.38 38 105.6C31.4 105.83 26.24 113 26 120ZM60 3A6.8 6.8 0 1 0 60 16.6A6.8 6.8 0 1 0 60 3Z" /></svg>
+/** The piece from the board, as a small picture of it. */
+export const Piece = () => <img src={stills[`piece-${useMode()}`]} alt="" />

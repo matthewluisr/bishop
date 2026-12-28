@@ -5,16 +5,15 @@ import { config } from '../../config'
 import { full } from '../../data/services'
 import { useI18n } from '../../i18n'
 import { Button, Sign, type Tone } from '../../ui'
-import { useQuality } from '../service/results'
-import { factLine, PaperFrame, SheetDialog, shot, useFacts } from '../service/Sheet'
+import { answerName, factLine, PaperFrame, SheetDialog, shot, useFacts } from '../service/Sheet'
 import { useGets, useWords } from '.'
 import { serviceOf, steps, type Given, type State } from './chain'
 
 interface Props { given: Given; states: State[]; face?: Sample; answer: { sign?: Tone; title: string; body: string } }
 /** Every step on one page: what it was given, what it found and the numbers behind it. */
 export function FullSheet({ given: { photo, other, plan }, states, face, answer }: Props) {
-  const { t, tx, num } = useI18n(), words = useWords(), gets = useGets(), who = useFacts(), quality = useQuality(), [open, setOpen] = useState(false)
-  const numbers = (r: RunResult): string[] => (r.kind === 'quality' ? [...quality(r.checks, true).filter(c => c.asked).map(c => `${c.name} ${c.detail}`), quality(r.checks, true).filter(c => !c.asked).map(c => `${c.name} ${c.detail}`).join(', '), ...(r.note === 'noModel' ? [t('quality_noModel')] : [])]
+  const { t, tx, num } = useI18n(), words = useWords(), gets = useGets(), who = useFacts(), [open, setOpen] = useState(false)
+  const numbers = (r: RunResult): string[] => (r.kind === 'quality' ? [r.checks.map(c => `${t(`q_${c.key}`)} ${c.detail}`).join(', ')] : r.kind === 'answers' ? r.items.map(q => { const top = [...q.chances].sort((a, b) => b.value - a.value)[0]; return `${q.question} ${top ? `${answerName(t, q, top.name)} (${num(top.value, 2)})` : t('cannotAnswer')}` })
     : r.kind === 'verdict' ? [[...(r.score === null ? [] : [`${t('score')} ${num(r.score, 2)}`]), ...r.parts.map(p => `${t(`part_${p.key}`)} ${num(p.value, 2)}`)].join(', ')] : [])
   const at = states.reduce((last, s) => (s.at === 'done' ? s.done.at : last), new Date().toISOString()), used = !!other && states[steps.length - 1].at === 'done'
   const rows = steps.map((id, i) => {

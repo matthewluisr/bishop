@@ -41,7 +41,7 @@ export function Again() {
     // Without a session there's nothing to go back to, so Escape does nothing. Where the browser closes it anyway, it opens again.
     <dialog ref={ref} aria-labelledby={id} closedby={must ? 'none' : 'closerequest'} onKeyDown={e => { if (must && e.key === 'Escape') e.preventDefault() }} onCancel={e => { if (e.target === ref.current) { e.preventDefault(); close() } }} onClose={e => { if (e.target === ref.current) { if (must) ref.current?.showModal(); else setEarly(false) } }}
       className="again m-auto max-h-[92dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-3xl bg-paper p-6 sm:p-9">
-      <div className="flex items-start justify-between gap-4"><h1 ref={title} id={id} tabIndex={-1} className="say title outline-none">{t(terms ? 'termsTitle' : 'againTitle')}</h1>{!must && <button type="button" onClick={close} aria-label={t('close')} className="-mt-1 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-tint"><X /></button>}</div>
+      <div className="flex items-start justify-between gap-4"><h1 ref={title} id={id} tabIndex={-1} className="say title outline-none">{t(terms ? 'termsTitle' : 'againTitle')}</h1>{!must && <button type="button" onClick={close} aria-label={t('close')} className="-mt-1 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-tint"><X /></button>}</div>
       {terms ? <>
         <TermsText />
         <div className="mt-7 grid gap-5">{problem}<div className="flex flex-wrap items-center gap-x-6 gap-y-2"><Button big disabled={busy} onClick={agree}>{t('termsAgree')}</Button><Button variant="quiet" onClick={() => leave(signOut)}>{t('termsDecline')}</Button></div></div>

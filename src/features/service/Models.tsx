@@ -50,7 +50,7 @@ function AddVersion({ names, onClose, onAdded }: { names: string[]; onClose: () 
         <TextField label={t('modelName')} hint={t('modelNameHint')} list={listId} maxLength={120} disabled={busy} value={model} onChange={e => setModel(e.target.value)} error={(tried || name) && nameBad ? t('modelNameRule') : ''} /><datalist id={listId}>{names.map(n => <option key={n} value={n} />)}</datalist>
         <TextField label={t('versionNote')} maxLength={500} disabled={busy} value={note} onChange={e => setNote(e.target.value)} />
         <div><h3 className="mb-2 font-semibold">{t('files')}</h3>
-          {files.length > 0 && <ul className="mb-3 grid gap-2">{files.map(f => <li key={f.name} className={`flex min-h-12 items-center gap-3 rounded-2xl bg-tint py-1 pl-4 ${busy ? 'pr-4' : 'pr-1'}`}><span className="min-w-0 flex-1 font-semibold break-all">{f.name}</span><span className="shrink-0 text-quiet tabular-nums">{size(f.size)}</span>{!busy && <button type="button" aria-label={`${t('remove')} ${f.name}`} onClick={() => setFiles(files.filter(x => x !== f))} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper"><X size={18} /></button>}</li>)}</ul>}
+          {files.length > 0 && <ul className="mb-3 grid gap-2">{files.map(f => <li key={f.name} className={`flex min-h-12 items-center gap-3 rounded-2xl bg-tint py-1 pl-4 ${busy ? 'pr-4' : 'pr-1'}`}><span className="min-w-0 flex-1 font-semibold break-all">{f.name}</span><span className="shrink-0 text-quiet tabular-nums">{size(f.size)}</span>{!busy && <button type="button" aria-label={`${t('remove')} ${f.name}`} onClick={() => setFiles(files.filter(x => x !== f))} className="flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-paper"><X size={18} /></button>}</li>)}</ul>}
           {!busy && <FileLabel types={extensions.join()} multiple onFiles={take} label={t('chooseFiles')} className={buttonClass('outline')}><FilePlus2 size={18} aria-hidden="true" />{t('chooseFiles')}</FileLabel>}
           <p className="mt-2 text-sm text-quiet">{t('modelTypes', { gb: maxGb })}</p>{refused && <p role="alert" className="mt-1 font-semibold text-danger">{refused}</p>}{problem && <p role="alert" className="mt-1 font-semibold text-danger">{problem}</p>}</div>
         {event?.type === 'sent' && <div><p className="mb-2 font-semibold tabular-nums">{t('uploadProgress', { sent: size(event.sent), total: size(event.total) })}</p><div role="progressbar" aria-label={t('uploading')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((event.sent / event.total) * 100)}><ScoreBar score={event.sent / event.total} className="h-4" /></div></div>}
@@ -102,7 +102,7 @@ export function ModelsPage({ service }: { service: Service }) {
   const { t } = useI18n(), toast = useToast(), [q, setQ] = useState({ search: '', page: 1 }), list = useLoad(() => api.listModels(q), [q]), [adding, setAdding] = useState(false), [open, setOpen] = useState<string | null | undefined>()
   const items = list.data?.items ?? [], shown = open === undefined ? items[0]?.name : open // The first one starts open.
   return (
-    <div className="flex-1 pb-32"><Head service={service} label="howItWorks" action={<Button big data-ask="add-version" data-place="add" onClick={() => setAdding(true)}><Plus size={20} aria-hidden="true" />{t('addVersion')}</Button>} /><div className="wrap">
+    <div className="flex flex-1 flex-col"><Head service={service} label="howItWorks" action={<Button big data-ask="add-version" data-place="add" onClick={() => setAdding(true)}><Plus size={20} aria-hidden="true" />{t('addVersion')}</Button>} /><div className="leaf"><div className="wrap">
       <div className="mb-5 max-w-lg"><TextField type="search" data-ask="find-model" label={t('findModel')} value={q.search} onChange={e => { setOpen(undefined); setQ({ search: e.target.value, page: 1 }) }} /></div>
       <Loadable state={list}>{list.data?.total === 0 ? <Empty title={t(q.search ? 'noModels' : 'noModelsYet')} action={q.search ? <Button onClick={() => setQ({ search: '', page: 1 })}>{t('clearSearch')}</Button> : undefined}>{!q.search && t('noModelsYetBody')}</Empty> : <>
         <ul className={`grid gap-4 ${list.busy ? 'opacity-60' : ''}`}>{items.map(m => { const on = m.name === shown, inUse = m.versions !== null && <Badge tone={m.live ? 'good' : 'plain'}>{m.live ? t('versionInUse', { n: m.live }) : t('noneInUse')}</Badge>; return (
@@ -113,6 +113,6 @@ export function ModelsPage({ service }: { service: Service }) {
           </li>
         ) })}</ul><Pager page={list.data?.page ?? 1} pageSize={list.data?.pageSize ?? 10} total={list.data?.total ?? 0} onPage={page => { setOpen(undefined); setQ(x => ({ ...x, page })) }} /></>}</Loadable>
       {adding && <AddVersion names={items.map(m => m.name)} onClose={() => setAdding(false)} onAdded={(name, n) => { toast(t('versionAdded', { name, n })); setAdding(false); setOpen(name); setQ({ search: '', page: 1 }) }} />}
-    </div></div>
+    </div></div></div>
   )
 }

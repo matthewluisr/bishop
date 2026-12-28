@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Copy, Download } from 'lucide-react'
 import { config } from '../../config'
 import type { Service } from '../../data/services'
 import { useI18n } from '../../i18n'
 import { copyText } from '../../lib/copy'
-import { Button, buttonClass, saveFile, Segmented, TextArea, useToast } from '../../ui'
+import { Button, saveFile, Segmented, TextArea, useToast } from '../../ui'
 import { DropArea, DropSign, FileLabel, MediaView, useAnywhere, useFileCheck } from './inputs'
 import { SendOn } from './SendOn'
 import { useJob } from './useJob'
@@ -19,9 +19,10 @@ export function ConvertPage({ service }: { service: Service }) {
   const take = ([f]: File[]) => { const r = check(f, 'media'); if (typeof r === 'string') setError(r); else { setError(''); setFile('a', r) } }
   const over = useAnywhere(take, mode === 'text' && !job.running)
   const kindOf = (type = '') => (type.startsWith('audio') ? 'audio' : type.startsWith('video') ? 'video' : 'image')
-  const visual = mode === 'text' ? <div>{a ? <><MediaView url={a.url} media={kindOf(a.type)} name={a.name} /><div className="mt-3 flex flex-wrap items-center gap-3"><b className="min-w-0 break-all">{a.name}</b>{!job.running && <FileLabel kind="media" onFiles={take} label={t('replace')} className={buttonClass('light')}>{t('replace')}</FileLabel>}</div></> : <DropArea kind="media" onFiles={take} label={t('chooseFile')} className="slot" />}{error && <p role="alert" className="mt-3 font-semibold text-danger">{error}</p>}</div>
-    : file ? <MediaView url={file.url} media={file.media} name={t('decoded')} />
-    : <TextArea data-ask="file" label={t('pasteHere')} rows={12} value={text} spellCheck={false} readOnly={job.running} onChange={e => { setText(e.target.value); job.reset() }} error={job.failed === 'invalidText' ? t('e_invalidText') : ''} className="font-num text-base break-all" />
+  const print = (what: ReactNode, low: ReactNode) => <figure className="print sound on-light">{what}<figcaption className="low">{low}</figcaption>{error && <p role="alert" className="px-1 pb-2.5 font-semibold text-danger">{error}</p>}</figure>
+  const visual = mode === 'text' ? print(a ? <div className="slot grid place-items-center overflow-hidden bg-tint"><MediaView url={a.url} media={kindOf(a.type)} name={a.name} /></div> : <DropArea kind="media" onFiles={take} label={t('chooseFile')} className="slot" />, <><b className="min-w-0 flex-1 truncate font-semibold">{a?.name ?? t('file')}</b>{a && !job.running && <FileLabel kind="media" onFiles={take} label={t('replace')} className="textlink flex h-10 items-center rounded-lg px-1.5">{t('replace')}</FileLabel>}</>)
+    : file ? print(<div className="slot grid place-items-center overflow-hidden bg-tint"><MediaView url={file.url} media={file.media} name={t('decoded')} /></div>, <b className="font-semibold">{t('decoded')}</b>)
+    : <div className="print sound on-light px-4 pt-3"><TextArea data-ask="file" label={t('pasteHere')} rows={7} value={text} spellCheck={false} readOnly={job.running} onChange={e => { setText(e.target.value); job.reset() }} error={job.failed === 'invalidText' ? t('e_invalidText') : ''} className="code resize-none break-all" /></div>
   return (<>
     <Bench service={service} job={job} visual={visual} actions={
       job.running ? null : <>
@@ -32,7 +33,7 @@ export function ConvertPage({ service }: { service: Service }) {
         {job.done && <Button data-place="again" variant="quiet" onClick={() => { clear(); setText('') }}>{t('startOver')}</Button>}
       </>}>
       {!job.running && !job.done && <Segmented ask="ways" label={t('runConvert')} value={mode} onChange={m => { job.reset(); setMode(m) }} options={[['text', t('toText')], ['file', t('toFile')]]} />}
-      {encoded !== null && <TextArea label={t('encoded')} readOnly rows={8} value={encoded.slice(0, SHOWN)} hint={encoded.length > SHOWN ? t('encoded_cut') : undefined} className="font-num text-base break-all" />}
+      {encoded !== null && <TextArea label={t('encoded')} readOnly rows={8} value={encoded.slice(0, SHOWN)} hint={encoded.length > SHOWN ? t('encoded_cut') : undefined} className="code break-all" />}
     </Bench><DropSign on={over} /></>
   )
 }

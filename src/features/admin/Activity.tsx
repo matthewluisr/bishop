@@ -8,7 +8,7 @@ import { day } from '../../lib/dates'
 import { Page, PageHead } from '../../Shell'
 import { Badge, Button, DataTable, DateField, Empty, Loadable, Pager, saveCsv, SelectField, TextField, type Tone, useLoad, useToast } from '../../ui'
 
-/** Only something that didn't work gets a sign. Blue is for the answer "yes", not for "done". */
+/** Only something that didn't work gets a sign. Green is for the answer "yes", not for "done". */
 const tone: Partial<Record<Outcome, Tone>> = { partial: 'info', rejected: 'info', failed: 'bad' }
 const blank = { search: '', area: '', outcome: '', from: '', to: '', page: 1 }
 export function ActivityPage() {
@@ -27,7 +27,7 @@ export function ActivityPage() {
   const why = (l: ActivityRecord) => (l.code === 'ok' || l.code === 'partial' ? '' : t(`e_${l.code}` as Key))
   const save = async () => {
     const items: ActivityRecord[] = []
-    try { for (;;) { const p = await api.listActivity({ ...q, page: 1, pageSize: 500, after: items.at(-1)?.id }); items.push(...p.items); if (p.items.length >= p.total) break } } catch { toast(t('csvFailed')); return }
+    try { for (let page = 1; ; page++) { const p = await api.listActivity({ ...q, page, pageSize: 500 }); items.push(...p.items); if (items.length >= p.total || !p.items.length) break } } catch { toast(t('csvFailed')); return }
     saveCsv('bishop-activity.csv', [[t('when'), t('person'), t('username'), t('roles'), t('action'), t('outcome'), t('why')], ...items.map(l => [time(l.at).replace(/\u00a0/g, ' '), l.displayName ?? '', l.username, l.roles.join('; '), action(l), t(`o_${l.outcome}`), why(l)])])
   }
   return (

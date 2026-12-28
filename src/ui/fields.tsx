@@ -3,7 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { day } from '../lib/dates'
 
-const control = 'on-paper w-full rounded-2xl border border-edge bg-paper px-4 text-base text-ink transition-[border-color,box-shadow] outline-none placeholder:text-quiet hover:border-strong focus:border-yes focus:ring-3 focus:ring-yes/30 aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger'
+const control = 'on-paper inset-field w-full rounded-xl border border-edge bg-paper px-4 text-base text-ink outline-none placeholder:text-quiet hover:border-strong aria-invalid:border-danger'
 interface FieldProps { label: string; hint?: string; error?: string; hideLabel?: boolean }
 function Field({ id, label, hint, error, hideLabel, children }: FieldProps & { id: string; children: ReactNode }) {
   return (
@@ -41,7 +41,7 @@ export function DateField({ label, hint, error, value, onChange, ...limits }: Da
   const id = useId(), f = { label, hint, error }, { date } = useI18n(), [open, setOpen] = useState(false), button = useRef<HTMLButtonElement>(null)
   return (
     <Field id={id} {...f}>
-      <button ref={button} type="button" id={id} aria-labelledby={`${id}-label ${id}`} aria-describedby={aria(id, f)['aria-describedby']} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={`flex h-12 items-center justify-between gap-2 text-left ${control} ${error ? 'border-danger! ring-1 ring-danger' : ''}`}>
+      <button ref={button} type="button" id={id} aria-labelledby={`${id}-label ${id}`} aria-describedby={aria(id, f)['aria-describedby']} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={`flex h-12 items-center justify-between gap-2 text-left ${control} ${error ? 'border-danger!' : ''}`}>
         <span className={`truncate ${value ? '' : 'text-quiet'}`}>{value ? date(value) : limits.empty}</span><CalendarDays size={18} className="-mr-1 shrink-0 text-quiet" aria-hidden="true" /></button>
       {open && <Calendar {...limits} label={label} value={value} below={button} onClose={() => setOpen(false)} onChange={d => { onChange(d); setOpen(false) }} />}
     </Field>
@@ -68,7 +68,7 @@ function Calendar({ label, value, onChange, min, max, empty, below, onClose }: D
     const by = e.shiftKey ? 12 : 1, to = { ArrowLeft: () => plus(now, -1), ArrowRight: () => plus(now, 1), ArrowUp: () => plus(now, -7), ArrowDown: () => plus(now, 7), Home: () => plus(now, -weekday(now)), End: () => plus(now, 6 - weekday(now)), PageUp: () => months(now, -by), PageDown: () => months(now, by) }[e.key]
     if (to) { e.preventDefault(); byKey.current = true; setNow(hold(to())) }
   }
-  const turn = (n: 1 | -1, on: boolean, Icon: typeof ChevronLeft) => <button type="button" aria-disabled={!on} aria-label={t(n < 0 ? 'prevMonth' : 'nextMonth')} onClick={() => on && setNow(hold(months(now, n)))} className="flex size-10 items-center justify-center rounded-full hover:bg-strong/8 aria-disabled:opacity-30 aria-disabled:hover:bg-transparent"><Icon size={20} /></button>
+  const turn = (n: 1 | -1, on: boolean, Icon: typeof ChevronLeft) => <button type="button" aria-disabled={!on} aria-label={t(n < 0 ? 'prevMonth' : 'nextMonth')} onClick={() => on && setNow(hold(months(now, n)))} className="flex size-10 items-center justify-center rounded-xl hover:bg-strong/8 aria-disabled:opacity-30 aria-disabled:hover:bg-transparent"><Icon size={20} /></button>
   return (
     <dialog ref={ref} aria-label={label} onClose={e => { e.stopPropagation(); onClose() }} onMouseDown={e => { if (e.target === ref.current) onClose() }} className="calendar raised lifted fade m-0 w-fit rounded-3xl p-0">
       <div className="p-4">
@@ -78,7 +78,7 @@ function Calendar({ label, value, onChange, min, max, empty, below, onClose }: D
           {/* Always six weeks, so the arrows stay under the pointer. */}
           <tbody>{[0, 1, 2, 3, 4, 5].map(w => <tr key={w}>{[0, 1, 2, 3, 4, 5, 6].map(i => { const d = plus(start, w * 7 + i), mine = d.slice(0, 7) === first.slice(0, 7), on = d === value; return (
             <td key={i} role="gridcell" aria-selected={mine && on} className="size-10.5 p-px">{mine && <button type="button" tabIndex={d === now ? 0 : -1} disabled={!allowed(d)} aria-label={full(d)} aria-current={d === today ? 'date' : undefined} onClick={() => onChange(d)}
-              className={`size-10 rounded-full disabled:text-quiet disabled:opacity-45 ${on ? 'bg-strong font-semibold text-ground' : `enabled:hover:bg-strong/8 ${d === today ? 'font-semibold ring-1 ring-strong ring-inset' : ''}`}`}>{+d.slice(8)}</button>}</td>) })}</tr>)}</tbody>
+              className={`size-10 rounded-lg disabled:text-quiet disabled:opacity-45 ${on ? 'bg-strong font-semibold text-ground' : `enabled:hover:bg-strong/8 ${d === today ? 'font-semibold ring-1 ring-strong ring-inset' : ''}`}`}>{+d.slice(8)}</button>}</td>) })}</tr>)}</tbody>
         </table>
         {(allowed(today) || empty) && <div className="mt-2 flex items-center justify-between gap-4 border-t border-line px-2 pt-2">{allowed(today) ? <button type="button" onClick={() => onChange(today)} className="textlink h-10">{t('today')}</button> : <span />}{empty && <button type="button" onClick={() => onChange('')} className="textlink h-10">{empty}</button>}</div>}
       </div>

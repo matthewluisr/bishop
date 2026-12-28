@@ -1,7 +1,7 @@
 {
   "name": "bishop",
   "private": true,
-  "version": "0.13.2",
+  "version": "0.13.0-3d.1",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -9,10 +9,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "dev:server": "vite --mode server",
-    "build:server": "tsc --noEmit && vite build --mode server"
+    "build:server": "tsc --noEmit && vite build --mode server",
+    "bake": "node scripts/run.mjs bake",
+    "stills": "node scripts/run.mjs stills"
   },
   "dependencies": {
-    "@fontsource-variable/azeret-mono": "^5.3.1",
+    "@fontsource-variable/besley": "^5.3.1",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "fflate": "^0.8.4",
     "lucide-react": "^1.94.0",

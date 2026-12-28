@@ -1,6 +1,4 @@
 import { setTouring } from '../../api/examples'
-import { tone } from '../../art/field'
-import { clamp, luck } from '../../art/numbers'
 import type { Text } from '../../data/services'
 import { calm } from '../../lib/motion'
 import { pageShown, partsOf, pause, type, until, watchPage, type PlaceId } from '../../lib/places'
@@ -26,12 +24,10 @@ export type State = 'off' | 'going' | 'here' | 'away'
 interface Spot { x: number; y: number }
 export interface Box extends Spot { w: number; h: number }
 interface Parts { stage: HTMLElement; canvas: HTMLCanvasElement; piece: HTMLElement; note: HTMLElement }
-/** A sign that shows for a moment, on the way the bishop took. */
-interface Spark extends Spot { from: number; big: number }
 /** A ring that goes out from what was pressed. */
 interface Ripple { box: Box; from: number }
 
-const root = document.documentElement
+const root = document.documentElement, clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const shared = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 const both = (a: Box, b: Box): Box => { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y } }
 const wider = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by })
@@ -40,7 +36,7 @@ function join(list: Box[], box: Box, near: number, most: number) {
   for (let i = list.length - 1; i >= 0; i--) { const b = list[i], one = both(box, b); if (shared(wider(b, near), box) && one.w * one.h <= most * (b.w * b.h + box.w * box.h)) { box = one; list.splice(i, 1) } }
   list.push(box)
 }
-/** How large the bishop's round tile is. */
+/** How large the place is that the bishop stands on. */
 const side = () => 2.8 * parseFloat(getComputedStyle(root).fontSize)
 const ease = (k: number) => k * k * (3 - 2 * k)
 const same = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
@@ -58,53 +54,33 @@ export function boxesOf(id: PlaceId): Box[] {
   return list
 }
 
-const SIGNS = 15, AWAY = 4.5, WIDE = 2.5, SEEN = 240, TRAIL = 420
-/** One of the site's signs, . : - + * ◦ •, from light to heavy. */
-function sign(x: CanvasRenderingContext2D, k: number, cx: number, cy: number, s: number) {
-  const dot = (r: number, dy = 0) => { x.beginPath(); x.arc(cx, cy + dy * s, r * s, 0, 7); x.fill() }, arms = (n: number) => { for (let i = 0; i < n; i++) { x.save(); x.translate(cx, cy); x.rotate((i * Math.PI) / n + (n === 3 ? Math.PI / 2 : 0)); x.fillRect(-0.29 * s, -0.045 * s, 0.58 * s, 0.09 * s); x.restore() } }
-  if (k < 0.2) dot(0.08); else if (k < 0.36) { dot(0.075, -0.18); dot(0.075, 0.18) } else if (k < 0.5) arms(1); else if (k < 0.64) arms(2); else if (k < 0.78) arms(3)
-  else if (k < 0.9) { x.beginPath(); x.arc(cx, cy, 0.24 * s, 0, 7); x.lineWidth = 0.1 * s; x.strokeStyle = x.fillStyle; x.stroke() } else dot(0.29)
-}
-const ink = (u: number, a = 1) => `rgb(${tone(true, clamp(u)).map(Math.round).join(' ')} / ${a})`
+const SEEN = 240, TRAIL = 420, SOFT = 34
+/** Lamplight on brass. */
+const brass = (a: number) => `rgb(233 190 98 / ${a})`
 /** A box with round corners. */
 const round = (x: CanvasRenderingContext2D, b: Box, r: number) => { x.beginPath(); x.roundRect(b.x, b.y, Math.max(0, b.w), Math.max(0, b.h), Math.max(0, Math.min(r, b.w / 2, b.h / 2))) }
 
-/** An opening in the veil. The signs of the site gather around it, blue on the left and orange on the right, and thin out away from it. It goes along with what it's about. */
+/** Lamplight on a part of the page, while the rest of the room is dark. It reaches a little further than what it's about, and is lost softly there. It goes along with that. */
 class Hole {
-  private was: Box | null = null; private moved = 0; private left = 0; private around: HTMLCanvasElement | null = null; readonly high: boolean
-  constructor(public box: Box, private r: number, private born: number, private salt: number, private scale: number) { this.high = box.y + box.h / 2 <= barEnd(); this.dress() }
-  private dress() {
-    const { box, scale, r } = this, far = AWAY * SIGNS, c = document.createElement('canvas'), x = c.getContext('2d')!, w = box.w + 2 * far, h = box.h + 2 * far
-    c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale); x.scale(scale, scale)
-    for (let j = 0; (j + 0.5) * SIGNS < h; j++) for (let i = 0; (i + 0.5) * SIGNS < w; i++) {
-      // How far it is from the edge of the opening, with its round corners.
-      const cx = (i + 0.5) * SIGNS, cy = (j + 0.5) * SIGNS, dx = Math.abs(cx - w / 2) - box.w / 2 + r, dy = Math.abs(cy - h / 2) - box.h / 2 + r, d = Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r
-      if (d < SIGNS * 0.45 || d > far) continue
-      const q = i * 7919 + j * 104729 + this.salt * 31, k = (1 - d / far) ** 1.5 * (0.62 + 0.5 * Math.sin(i * 0.55 + this.salt) * Math.sin(j * 0.47 - i * 0.12)) + (luck(q) - 0.5) * 0.22
-      if (k < 0.1) continue
-      x.fillStyle = ink(cx / w + (luck(q + 1) - 0.5) * 0.1, 0.35 + 0.65 * Math.min(1, k * 1.5)); sign(x, k * 1.15, cx, cy, SIGNS)
-    }
-    this.around = c
-  }
+  private was: Box | null = null; private moved = 0; private left = 0; readonly high: boolean
+  constructor(public box: Box, private r: number, private born: number) { this.high = box.y + box.h / 2 <= barEnd() }
   close(now: number) { if (!this.left) this.left = now }
   get leaving() { return this.left > 0 }
   gone(now: number) { return this.left > 0 && now - this.left > SEEN * 0.6 }
   moving(now: number) { return this.left > 0 || now - this.born < SEEN || (!!this.was && now - this.moved < SEEN) }
   /** Goes along at once when it only moves, and grows or shrinks when what's in it does. */
-  to(box: Box, now: number) { const sized = box.w !== this.box.w || box.h !== this.box.h; if (sized && !calm()) { this.was = this.at(now); this.moved = now } else if (!sized && this.was) { this.was.x += box.x - this.box.x; this.was.y += box.y - this.box.y } this.box = box; if (sized) this.dress() }
+  to(box: Box, now: number) { const sized = box.w !== this.box.w || box.h !== this.box.h; if (sized && !calm()) { this.was = this.at(now); this.moved = now } else if (!sized && this.was) { this.was.x += box.x - this.box.x; this.was.y += box.y - this.box.y } this.box = box }
   private at(now: number): Box { const { was: a, box: b } = this, k = a ? ease(clamp((now - this.moved) / SEEN)) : 1; if (!a || k === 1) return { ...b }; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k } }
   level(now: number) { return calm() ? (this.left ? 0 : 1) : ease(clamp((now - this.born) / SEEN)) * (this.left ? 1 - ease(clamp((now - this.left) / (SEEN * 0.6))) : 1) }
-  /** First the signs of every opening, and then the openings, so no sign lands on what's shown. */
-  draw(x: CanvasRenderingContext2D, now: number, dim: number, part: 'signs' | 'opening') {
-    const k = this.level(now), top = this.high ? 0 : barEnd(), at = wider(this.at(now), -9 * (1 - k)), far = AWAY * SIGNS, { box } = this
+  draw(x: CanvasRenderingContext2D, now: number, dim: number, scale: number) {
+    const k = this.level(now), at = wider(this.at(now), -9 * (1 - k)), away = 3 * innerWidth
     if (!k) return
-    x.save(); x.beginPath(); x.rect(0, top, innerWidth, innerHeight); x.clip() // What isn't in the bar at the top doesn't open it either.
-    if (part === 'signs') { x.globalAlpha = k * dim * (this.was && now - this.moved < SEEN ? ease(clamp((now - this.moved) / SEEN)) : 1); x.drawImage(this.around!, box.x - far, box.y - far, box.w + 2 * far, box.h + 2 * far) }
-    else {
-      x.globalCompositeOperation = 'destination-out'; x.globalAlpha = k; x.fillStyle = '#000'; round(x, at, this.r); x.fill()
-      const g = x.createLinearGradient(at.x, at.y, at.x + at.w, at.y + at.h * 0.3); for (const u of [0, 0.35, 0.5, 0.65, 1]) g.addColorStop(u, ink(u))
-      x.globalCompositeOperation = 'source-over'; x.globalAlpha = k * dim; x.strokeStyle = g; x.lineWidth = WIDE; round(x, wider(at, WIDE / 2 - 0.5), this.r + WIDE / 2); x.stroke()
-    }
+    x.save(); x.beginPath(); x.rect(0, this.high ? 0 : barEnd(), innerWidth, innerHeight); x.clip() // What isn't in the bar at the top doesn't light it either.
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'
+    // Only the soft shadow of this one lands on the page. It's the way to a soft edge that every browser knows.
+    x.save(); x.shadowColor = `rgb(0 0 0 / ${0.8 * k})`; x.shadowBlur = SOFT * scale; x.shadowOffsetX = away * scale; round(x, { ...at, x: at.x - away }, this.r); x.fill(); x.restore()
+    x.globalAlpha = k; round(x, at, this.r); x.fill()
+    x.globalCompositeOperation = 'source-over'; x.strokeStyle = brass(k * dim); x.lineWidth = 1.75; round(x, wider(at, 0.4), this.r); x.stroke()
     x.restore()
   }
 }
@@ -116,7 +92,7 @@ const focusOn = (part?: HTMLElement | null) => { (part?.matches(usable) ? part :
 const shows = (stop: Stop) => stop.at.some(p => partsOf(p).length > 0) && (stop.ready?.() ?? true)
 
 /**
- * Shows people around. The chess bishop from the logo goes to the real parts of a page, opens the veil around them and stands beside them with a note.
+ * Shows people around. The chess bishop from the logo goes to the real parts of a page, lights them and stands beside them with a note.
  * It never gets in the way: the page works as usual, someone who does a step themselves is simply a step further, and someone who goes somewhere else can come back to it later.
  */
 export class Guide {
@@ -129,7 +105,7 @@ export class Guide {
   visit: (page: string) => Promise<boolean> = async () => false
   private parts: Parts | null = null; private x: CanvasRenderingContext2D | null = null; private scale = 1
   private spot: Spot | null = null; private key = ''; private laid = ''
-  private veil = { from: 0, to: 0, at: 0 }; private holes: Hole[] = []; private sparks: Spark[] = []; private ripples: Ripple[] = []; private path: { from: Spot; to: Spot; bend: number; start: number; ms: number; end: () => void } | null = null
+  private veil = { from: 0, to: 0, at: 0 }; private holes: Hole[] = []; private ripples: Ripple[] = []; private path: { from: Spot; to: Spot; start: number; ms: number; end: () => void } | null = null
   private frame = 0; private turn = 0; private looked = 0; private missed = 0; private touched = -Infinity; private acted = false; private since = 0; private quiet = false; private stale = true; private covered = false
   private version = 0; private watchers = new Set<() => void>(); private off: (() => void)[] = []
   watch = (f: () => void) => { this.watchers.add(f); return () => { this.watchers.delete(f) } }
@@ -147,7 +123,7 @@ export class Guide {
 
   start(id: string, stops: Stop[], from?: DOMRect) {
     this.off.forEach(f => f())
-    Object.assign(this, { id, stops, n: 0, spot: from ? { x: Math.round(from.left), y: Math.round(from.top) } : home(), holes: [], sparks: [], ripples: [], path: null, key: '' })
+    Object.assign(this, { id, stops, n: 0, spot: from ? { x: Math.round(from.left), y: Math.round(from.top) } : home(), holes: [], ripples: [], path: null, key: '' })
     setTouring(true)
     if (this.parts) this.parts.stage.hidden = false
     const touch = (e: Event) => { if (e.isTrusted && !(e.target as Element).closest?.('.tour')) this.touched = performance.now() }, resize = () => this.fit()
@@ -237,7 +213,7 @@ export class Guide {
 
   /** The page has changed. What it was about isn't there anymore, and this runs before the new page is drawn. */
   private turned() {
-    this.holes = []; this.sparks = []; this.ripples = []; this.veil = { from: 0, to: 0, at: 0 }; this.covered = false
+    this.holes = []; this.ripples = []; this.veil = { from: 0, to: 0, at: 0 }; this.covered = false
     this.aside(true); this.stale = true; this.draw(performance.now())
   }
 
@@ -269,10 +245,10 @@ export class Guide {
     if (this.path) this.stride(now)
     if (this.state === 'here' && !this.quiet) this.follow()
     this.look(now)
-    const n = this.holes.length + this.sparks.length + this.ripples.length, more = now - this.veil.at < SEEN || this.holes.some(h => h.moving(now))
-    this.holes = this.holes.filter(h => !h.gone(now)); this.sparks = this.sparks.filter(p => now - p.from < TRAIL); this.ripples = this.ripples.filter(p => now - p.from < TRAIL)
+    const n = this.holes.length + this.ripples.length, more = now - this.veil.at < SEEN || this.holes.some(h => h.moving(now))
+    this.holes = this.holes.filter(h => !h.gone(now)); this.ripples = this.ripples.filter(p => now - p.from < TRAIL)
     if (more || this.stale) this.draw(now)
-    this.stale = more || !!this.sparks.length || !!this.ripples.length || n !== this.holes.length
+    this.stale = more || !!this.ripples.length || n !== this.holes.length
     if (this.state === 'here' || more || this.stale || this.path) this.run()
     else if (this.state === 'off') this.parts.stage.hidden = true // Nothing is left on it.
   }
@@ -296,14 +272,13 @@ export class Guide {
     this.stale = true; this.run()
   }
   private draw(now: number) {
-    const x = this.x!, dim = this.dim(now), s = side(), W = root.clientWidth
+    const x = this.x!, dim = this.dim(now)
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, x.canvas.width, x.canvas.height); x.setTransform(this.scale, 0, 0, this.scale, 0, 0)
     if (dim) {
-      x.fillStyle = root.dataset.mode === 'dark' ? `rgb(2 3 5 / ${0.7 * dim})` : `rgb(16 17 19 / ${0.62 * dim})`; x.fillRect(0, 0, W, innerHeight)
-      for (const part of ['signs', 'opening'] as const) for (const h of this.holes) h.draw(x, now, dim, part)
+      x.fillStyle = root.dataset.mode === 'dark' ? `rgb(4 3 1 / ${0.7 * dim})` : `rgb(20 24 14 / ${0.62 * dim})`; x.fillRect(0, 0, root.clientWidth, innerHeight)
+      for (const h of this.holes) h.draw(x, now, dim, this.scale)
     }
-    for (const p of this.sparks) { const k = 1 - (now - p.from) / TRAIL; x.fillStyle = ink(p.x / W, k); sign(x, p.big * k, p.x, p.y, s * 0.34) }
-    for (const p of this.ripples) { const k = clamp((now - p.from) / TRAIL), out = 1 - (1 - k) ** 2; x.strokeStyle = ink(0.9, 1 - k); x.lineWidth = 2.5; round(x, wider(p.box, 2 + 13 * out), p.box.h / 2 + 13); x.stroke() }
+    for (const p of this.ripples) { const k = clamp((now - p.from) / TRAIL), out = 1 - (1 - k) ** 2; x.strokeStyle = brass(1 - k); x.lineWidth = 2.5; round(x, wider(p.box, 2 + 13 * out), p.box.h / 2 + 13); x.stroke() }
   }
 
   /** The openings for a step. */
@@ -313,8 +288,8 @@ export class Guide {
     return list.map(b => { const o = wider(b, 9); return { x: Math.round(o.x), y: Math.round(o.y), w: Math.round(o.w), h: Math.round(o.h) } })
   }
   /** An opening is as round as what's in it. */
-  private curve(b: Box) { const own = this.stop!.at.flatMap(partsOf).map(el => [el, el.getBoundingClientRect()] as const).filter(([, r]) => Math.abs(r.width + 18 - b.w) < 4 && Math.abs(r.height + 18 - b.h) < 4).map(([el]) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0); return Math.min(Math.max(16, ...own.map(r => r + 9)), b.h / 2) }
-  private open() { const now = performance.now(); this.holes = [...this.holes.filter(h => h.leaving), ...this.boxes().map((b, i) => new Hole(b, this.curve(b), now + i * 60, this.n * 10 + i, this.scale))]; this.stale = true }
+  private curve(b: Box) { const own = this.stop!.at.flatMap(partsOf).map(el => [el, el.getBoundingClientRect()] as const).filter(([, r]) => Math.abs(r.width + 18 - b.w) < 4 && Math.abs(r.height + 18 - b.h) < 4).map(([el]) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0); return Math.min(Math.max(12, ...own.map(r => r + 7)), b.h / 2) }
+  private open() { const now = performance.now(); this.holes = [...this.holes.filter(h => h.leaving), ...this.boxes().map((b, i) => new Hole(b, this.curve(b), now + i * 60))]; this.stale = true }
   /** Goes along with the page while it scrolls or changes. */
   private follow() {
     const boxes = this.boxes(), { note } = this.parts!, mode = root.dataset.mode, all = JSON.stringify(boxes) + [innerHeight, note.offsetHeight, mode]
@@ -357,20 +332,19 @@ export class Guide {
   }
   private put(p: Spot) { this.spot = p; if (this.parts) this.parts.piece.style.translate = `${p.x}px ${p.y}px` }
 
-  /** Takes the bishop somewhere in a slight curve. It leaves signs behind for a moment. */
+  /** Lifts the bishop, takes it somewhere in a straight line and puts it down. */
   private walk(to: Spot) {
     this.path?.end(); this.path = null
     const from = this.spot ?? to, piece = this.parts?.piece, far = Math.hypot(to.x - from.x, to.y - from.y)
     if (!piece) return Promise.resolve()
     this.put(from); piece.dataset.on = ''
     if (calm() || far < 6) { this.put(to); return Promise.resolve() }
-    return new Promise<void>(end => { this.path = { from, to, bend: Math.min(far * 0.14, 80) * (to.x < from.x ? 1 : -1), start: performance.now(), ms: clamp(240 + far * 0.34, 300, 680), end }; this.run() })
+    return new Promise<void>(end => { piece.dataset.up = ''; this.path = { from, to, start: performance.now(), ms: clamp(260 + far * 0.34, 320, 680), end }; this.run() })
   }
   private stride(now: number) {
-    const p = this.path!, s = side(), k = clamp((now - p.start) / p.ms), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2, dx = p.to.x - p.from.x, dy = p.to.y - p.from.y, far = Math.hypot(dx, dy), out = Math.sin(Math.PI * e) * p.bend, was = this.spot!
-    this.put({ x: p.from.x + dx * e - (dy / far) * out, y: p.from.y + dy * e + (dx / far) * out })
-    const gone = Math.hypot(this.spot!.x - was.x, this.spot!.y - was.y), n = Math.min(8, Math.ceil(gone / 16))
-    for (let i = 0; i < n; i++) { const t = i / n, q = Math.round(now * 7) + i; this.sparks.push({ x: was.x + (this.spot!.x - was.x) * t + s / 2 + (luck(q) - 0.5) * s * 0.7, y: was.y + (this.spot!.y - was.y) * t + s / 2 + (luck(q + 9) - 0.5) * s * 0.7, from: now, big: 0.45 + 0.55 * luck(q + 5) }) }
+    const p = this.path!, k = clamp((now - p.start) / p.ms), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2
+    this.put({ x: p.from.x + (p.to.x - p.from.x) * e, y: p.from.y + (p.to.y - p.from.y) * e })
+    if (k > 0.84) delete this.parts?.piece.dataset.up
     if (k === 1) { this.path = null; p.end() }
   }
 
@@ -398,5 +372,5 @@ export class Guide {
   /** Takes the note away. It fades, unless the whole page goes. */
   private aside(now = false) { const note = this.parts?.note; if (!note) return; note.inert = true; if (note.dataset.on === 'in') note.dataset.on = now ? '' : 'out'; if (now) delete note.dataset.on }
   /** Takes the bishop away too. */
-  private clear() { this.path?.end(); this.path = null; if (this.parts) delete this.parts.piece.dataset.on; this.run() }
+  private clear() { this.path?.end(); this.path = null; if (this.parts) { delete this.parts.piece.dataset.on; delete this.parts.piece.dataset.up } this.run() }
 }

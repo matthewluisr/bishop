@@ -159,7 +159,6 @@ CREATE INDEX IF NOT EXISTS activity_log_at ON activity_log (at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS activity_log_failed_sign_ins ON activity_log (lower(username), at) WHERE action = 'signIn' AND code = 'badCredentials';
 
 CREATE INDEX IF NOT EXISTS activity_log_own_checks ON activity_log (lower(username), at DESC) WHERE action IN ('run', 'batch', 'pairs');
-CREATE INDEX IF NOT EXISTS activity_log_own_checks_by_number ON activity_log (user_id, at DESC) WHERE action IN ('run', 'batch', 'pairs');
 CREATE INDEX IF NOT EXISTS activity_log_checks ON activity_log (service_id, at DESC) WHERE action IN ('run', 'batch', 'pairs');
 
 CREATE OR REPLACE FUNCTION activity_log_is_append_only() RETURNS trigger LANGUAGE plpgsql AS $$

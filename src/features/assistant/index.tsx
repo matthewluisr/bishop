@@ -11,7 +11,7 @@ import { useStill } from '../../lib/still'
 import { pieces, type Piece } from '../../lib/written'
 import { useMe, useSession } from '../../session'
 import { ChessBishop } from '../../ui'
-import { AtWork } from '../../ui/Reading'
+import { AtWork } from '../../ui/AtWork'
 import { useHands } from './hands'
 import { places, type PlaceId } from './places'
 import { Pointer, PointerView } from './Pointer'
@@ -39,6 +39,9 @@ export function useAssistant(onOff: () => void) {
 /** True while it can answer, for parts of a page that offer to ask it something. */
 export const AssistantCtx = createContext(false)
 export const useCanAsk = () => useContext(AssistantCtx)
+/** Whether its panel is open, for a page that can make room for it. */
+export const TalkingCtx = createContext(false)
+export const useTalking = () => useContext(TalkingCtx)
 
 /** In the top bar. */
 export function AskButton({ open, onClick }: { open: boolean; onClick: () => void }) {
@@ -50,7 +53,7 @@ export function AskButton({ open, onClick }: { open: boolean; onClick: () => voi
     look(); seen.observe(row); document.fonts?.ready.then(look)
     return () => seen.disconnect()
   }, [lang, me])
-  return <button ref={ref} type="button" aria-expanded={open} aria-keyshortcuts="Control+K" aria-label={name} title={`${name} (Ctrl+K)`} onClick={onClick} className={`ask-button flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 font-semibold whitespace-nowrap hover:bg-tint data-short:px-0 ${open ? 'bg-tint' : ''}`}><ChessBishop className="h-[1.3rem]" /><span className="in-data-short:hidden">{name}</span></button>
+  return <button ref={ref} type="button" aria-expanded={open} aria-keyshortcuts="Control+K" aria-label={name} title={`${name} (Ctrl+K)`} onClick={onClick} className={`ask-button flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 font-semibold whitespace-nowrap hover:bg-tint data-short:px-0 ${open ? 'bg-tint' : ''}`}><ChessBishop className="h-[1.3rem]" /><span className="in-data-short:hidden">{name}</span></button>
 }
 
 const words = (p: Piece): string => (typeof p === 'string' ? p : 'bold' in p ? p.bold.map(words).join('') : p.text)
@@ -86,7 +89,7 @@ export function Assistant({ open, ready, onOpen, onAsk }: { open: boolean; /** W
   }, [open])
   const typed = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(q) } }
   const spoken = useMemo(() => (last && !last.busy ? last.parts.map(p => (p.kind === 'text' ? pieces(p.text).map(words).join('') : p.kind === 'act' ? p.text : p.kind === 'point' ? p.steps.map(s => s.note).join(' ') : p.kind === 'failed' ? t('as_failed') : '')).join(' ') : ''), [last, t])
-  const act = 'ml-2 textlink text-ink', small = 'flex size-10 items-center justify-center rounded-full hover:bg-tint'
+  const act = 'ml-2 textlink text-ink', small = 'flex size-10 items-center justify-center rounded-xl hover:bg-tint'
   const again = (place: PlaceId) => pointer.again([{ place, note: tx(places[place][1]) }])
   const said = (e: Entry) => e.parts.map((p, i) => {
     if (p.kind === 'text') return p.text.trim() ? <Say key={i} text={p.text} onPage={id => { talk.stop(); hands.open(id) }} onPlace={again} /> : null
@@ -99,22 +102,22 @@ export function Assistant({ open, ready, onOpen, onAsk }: { open: boolean; /** W
   return (
     <>
       <PointerView pointer={pointer} onDone={() => { const el = pointer.step && document.querySelector<HTMLElement>(`[data-ask="${pointer.step.place}"]`); pointer.clear(); (el?.matches('button, select, input, textarea, a[href]') ? el : el?.querySelector<HTMLElement>('input:not([type="file"]), button, select, textarea, a[href], input'))?.focus({ preventScroll: true }) }} />
-      <section ref={box} role="dialog" aria-label={t('as_ask', { name: config.productName })} data-open={open || undefined} data-side={pointer.side} inert={!open} className="talk raised lifted">
+      <section ref={box} role="dialog" aria-label={t('as_ask', { name: config.productName })} data-open={open || undefined} data-side={pointer.side} inert={!open} className="talk on-paper raised lifted">
         <div className="flex items-center gap-1 pt-3 pr-3 pl-5"><span data-hand="" className="mr-auto flex items-center gap-2.5 text-lg font-semibold"><ChessBishop className="h-6" />{config.productName}</span>
           {entries.length > 0 && <button type="button" onClick={() => { talk.clear(); field.current?.focus() }} aria-label={t('as_new')} title={t('as_new')} className={small}><SquarePen size={18} aria-hidden="true" /></button>}
           <button type="button" onClick={close} aria-label={t('close')} title={t('close')} className={small}><X size={20} aria-hidden="true" /></button></div>
         <div ref={log} role="log" aria-live="off" aria-label={t('as_talk')} tabIndex={entries.length ? 0 : -1} onScroll={e => { const el = e.currentTarget; down.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40 }} className="talk-log">
           {!entries.length ? <div className="pt-2 pb-1"><h2 className="say text-2xl leading-tight">{t('as_hello')}</h2><p className="mt-2 text-quiet">{t('as_lead')}</p>
-            <ul className="mt-5 grid gap-2">{ideas.map(i => <li key={i.en}><button type="button" onClick={() => ask(tx(i))} className="min-h-11 rounded-3xl px-4 py-2 text-left leading-snug ring-1 ring-edge ring-inset hover:bg-tint hover:ring-strong">{tx(i)}</button></li>)}</ul></div>
+            <ul className="mt-5 grid gap-2">{ideas.map(i => <li key={i.en}><button type="button" onClick={() => ask(tx(i))} className="btn btn-paper min-h-11 rounded-xl px-4 py-2 text-left leading-snug">{tx(i)}</button></li>)}</ul></div>
             : entries.map(e => <div key={e.id} className="grid gap-3"><div className="ml-auto max-w-[88%]"><p className="rounded-2xl rounded-br-md bg-strong/8 px-4 py-2.5 wrap-anywhere whitespace-pre-wrap">{e.ask}</p>{e.cut && <p className="mt-1 text-right text-sm text-quiet">{t('as_cut')}</p>}</div>
               {said(e)}{e.busy && (e.parts.at(-1)?.kind !== 'text') && <span className="flex h-7 items-center"><AtWork className="size-5" /><span className="sr-only">{t('as_busy')}</span></span>}</div>)}
         </div>
         <p role="status" className="sr-only">{spoken}</p>
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); ask(q) }} className="px-4 pb-3.5">
-          <div className="flex items-end gap-1.5 rounded-3xl p-1.5 pl-4 ring-1 ring-edge ring-inset has-focus-visible:ring-2 has-focus-visible:ring-(--focus)">
+          <div className="flex items-end gap-1.5 rounded-xl border border-edge inset-field p-1.5 pl-4 has-focus-visible:border-(--focus) has-focus-visible:ring-3 has-focus-visible:ring-(--glow)">
             <textarea ref={field} rows={1} maxLength={1500} value={q} onChange={e => setQ(e.target.value)} onKeyDown={typed} placeholder={t('as_placeholder')} aria-label={t('as_field')} className="talk-field min-w-0 flex-1 resize-none bg-transparent py-1.5 leading-normal outline-none placeholder:text-quiet" />
-            {busy ? <button type="button" onClick={talk.stop} aria-label={t('as_stop')} title={t('as_stop')} className="grid size-9.5 shrink-0 place-items-center rounded-full bg-strong text-ground hover:bg-strong-soft"><Square size={13} fill="currentColor" aria-hidden="true" /></button>
-              : <button type="submit" disabled={!q.trim()} aria-label={t('as_send')} title={t('as_send')} className="grid size-9.5 shrink-0 place-items-center rounded-full bg-strong text-ground enabled:hover:bg-strong-soft disabled:opacity-30"><ArrowUp size={19} strokeWidth={2.4} aria-hidden="true" /></button>}
+            {busy ? <button type="button" onClick={talk.stop} aria-label={t('as_stop')} title={t('as_stop')} className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-strong text-ground hover:bg-strong-soft"><Square size={13} fill="currentColor" aria-hidden="true" /></button>
+              : <button type="submit" disabled={!q.trim()} aria-label={t('as_send')} title={t('as_send')} className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-strong text-ground enabled:hover:bg-strong-soft disabled:opacity-30"><ArrowUp size={19} strokeWidth={2.4} aria-hidden="true" /></button>}
           </div>
           <p className="mt-2 px-1 text-center text-sm text-balance text-quiet">{t(config.demo ? 'as_demo' : 'as_careful')}</p>
         </form>

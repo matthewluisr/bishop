@@ -1,26 +1,27 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ScanFace } from 'lucide-react'
 import { ApiError, api, type ErrorCode } from '../../api'
 import { accounts } from '../../api/mock/demo'
 import { config } from '../../config'
 import { useI18n, type Key } from '../../i18n'
-import { enter, glide } from '../../lib/motion'
+import { enter, swap } from '../../lib/motion'
 import { useTitle } from '../../lib/title'
 import { useSession } from '../../session'
 import { Preferences } from '../../Shell'
+import { Stand } from '../../table/Table'
 import { Button, Logo, TextField } from '../../ui'
-import { Numbers, Still } from '../../ui/Numbers'
-import { Settle } from '../../ui/Settle'
+import { Still } from '../../ui/AtWork'
 import { FaceSignIn } from './FaceSignIn'
 import { Password, TermsText } from './parts'
 import { useWelcome } from './welcome'
 
-/** The left-hand face waits here, in the same place as on the start page. Once someone is in, the other one arrives and the two of them make the bishop. */
-function Split({ children }: { children: React.ReactNode }) {
+/** Before someone has signed in it's evening, and only one side of the bishop is lit. It stands where it does on the start page, so that's where the light comes up. */
+function Split({ lit, children }: { lit?: boolean; children: React.ReactNode }) {
   return (
     <>
-      <header className="topbar sticky top-0 z-20 flex h-(--barh) items-center justify-between bg-paper px-(--gutter)"><Logo /><Preferences className="-mr-3" /></header>
-      <div className="two"><Numbers full alone /><main className="open"><div className="glass max-w-[calc(34rem+2*var(--pad))]">{children}</div></main><Still /></div>
+      <header className="topbar sticky top-0 z-20 flex h-(--barh) items-center justify-between px-(--gutter)"><Logo /><Preferences className="-mr-3" /></header>
+      <div className="two"><main className="open"><div className="words max-w-[33rem]">{children}</div></main>
+        <div className="side"><div><Stand className="spot" fixed at="f1" view="evening" light={lit ? 1 : 0} /></div></div><Still /></div>
     </>
   )
 }
@@ -29,18 +30,18 @@ export function SignIn() {
   const { t } = useI18n(), { ended } = useSession(), [name, greet] = useWelcome()
   const [username, setUsername] = useState(''), [password, setPassword] = useState('')
   const [error, setError] = useState<ErrorCode | null>(null), [tried, setTried] = useState(false), [busy, setBusy] = useState(false)
-  const [ready, setReady] = useState(false), [face, setFace] = useState(false)
+  const [ready, setReady] = useState(false), [face, setFace] = useState(false), box = useRef<HTMLDivElement>(null)
   useTitle(t('signIn'))
   useEffect(() => { api.faceReady().then(setReady, () => {}) }, [])
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setTried(true); setError(null)
     if (!username.trim() || !password) return
     setBusy(true)
-    try { const me = await api.signIn(username, password); glide(() => greet(me), { whole: 'quick' }) } catch (x) { setError(x instanceof ApiError ? x.code : 'unavailable'); setBusy(false) }
+    try { const me = await api.signIn(username, password); swap(() => greet(me), { within: box.current, wait: 0.1 }) } catch (x) { setError(x instanceof ApiError ? x.code : 'unavailable'); setBusy(false) }
   }
   return (
-    <Split>
-      <div role="status">{name && <h1 className="greeting say title"><Settle>{t('welcome', { name })}</Settle></h1>}</div>
+    <Split lit={!!name}><div ref={box}>
+      <div role="status">{name && <h1 className="say big">{t('welcome', { name })}</h1>}</div>
       {!name && <><h1 className="say title">{t('signIn')}</h1>
       <p className="mt-3 text-lg">{t('signInLead')}</p>
       <form onSubmit={submit} noValidate className="mt-8 grid gap-5">
@@ -53,10 +54,10 @@ export function SignIn() {
       </form>
       {face && <FaceSignIn onClose={() => setFace(false)} onSpent={() => setReady(false)} />}
       <p className="mt-5">{t('noAccount')}</p>
-      {config.demo && <div className="mt-8 rounded-3xl bg-tint p-5"><h2 className="font-semibold">{t('demoAccounts')}</h2><div className="mt-2 flex flex-wrap gap-2">
+      {config.demo && <div className="card mt-8 p-5"><h2 className="font-semibold">{t('demoAccounts')}</h2><div className="mt-2 flex flex-wrap gap-2">
         {accounts.map(([u, k]) => <Button key={u} variant="light" onClick={() => { setUsername(u); setPassword('bishop'); setError(null) }}>{t(k)}</Button>)}
       </div></div>}</>}
-    </Split>
+    </div></Split>
   )
 }
 
@@ -68,7 +69,7 @@ export function Terms() {
   }
   useTitle(t('termsTitle'))
   return (
-    <Split>
+    <Split lit>
       <h1 className="say title">{t('termsTitle')}</h1>
       <TermsText />
       <div role="alert" className={failed ? 'mt-7 rounded-2xl bg-alarm px-5 py-4 text-lg font-semibold' : 'hidden'}>{failed && t('saveFailed')}</div>

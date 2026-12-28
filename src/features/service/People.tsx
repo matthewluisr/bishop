@@ -40,7 +40,7 @@ function PersonForm({ person, onClose, onChanged }: { person: Person | null; onC
         <TextField label={t('description')} hint={t('personDescriptionHint')} maxLength={160} value={description} onChange={e => setDescription(e.target.value)} />
         <TextField label={t('tags')} hint={t('tagsHint', { n: personTags })} value={tags} onChange={e => setTags(e.target.value)} error={tagError} />
         <div><h3 className="mb-2 font-semibold">{t('photos', { n: kept.length + images.items.length, max: personPhotos })}</h3>
-          {kept.length > 0 && <ul className="mb-3 grid grid-cols-3 gap-3">{kept.map((p, i) => <li key={p.id} className="relative"><img src={p.url} alt={t('photoOf', { name, n: i + 1 })} className="aspect-[4/5] w-full rounded-2xl object-cover" />{kept.length > 1 && <button type="button" disabled={busy} aria-label={`${t('remove')} ${t('photoOf', { name, n: i + 1 })}`} onClick={() => attempt(async () => { await api.removePhoto(person!.ref, p.id); setKept(k => k.filter(x => x.id !== p.id)); onChanged(t('photoRemoved')) })} className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-full bg-paper shadow hover:bg-tint"><Trash2 size={18} /></button>}</li>)}</ul>}
+          {kept.length > 0 && <ul className="mb-3 grid grid-cols-3 gap-3">{kept.map((p, i) => <li key={p.id} className="relative"><img src={p.url} alt={t('photoOf', { name, n: i + 1 })} className="aspect-[4/5] w-full rounded-2xl object-cover" />{kept.length > 1 && <button type="button" disabled={busy} aria-label={`${t('remove')} ${t('photoOf', { name, n: i + 1 })}`} onClick={() => attempt(async () => { await api.removePhoto(person!.ref, p.id); setKept(k => k.filter(x => x.id !== p.id)); onChanged(t('photoRemoved')) })} className="absolute top-1 right-1 flex size-11 items-center justify-center rounded-xl bg-paper shadow hover:bg-tint"><Trash2 size={18} /></button>}</li>)}</ul>}
           <Thumbs items={images.items} onRemove={images.remove} locked={busy} reading={i => busy && progress[i]?.status === 'working'} />
           {Object.values(progress).some(p => p.status === 'failed') && <ul className="mt-2 text-sm font-semibold text-danger">{Object.values(progress).flatMap(p => (p.status === 'failed' ? [<li key={p.index}>{images.items[p.index]?.sample.name}: {t(`e_${p.code}` as Key)}</li>] : []))}</ul>}
           {!busy && kept.length + images.items.length < personPhotos && <div className="mt-3 flex flex-wrap gap-3"><FileLabel kind="photo" multiple onFiles={images.take} label={t('addPhotos')} className={buttonClass('outline')}><ImagePlus size={18} aria-hidden="true" />{t('addPhotos')}</FileLabel>{!person && !images.items.length && config.demo && <Button variant="outline" onClick={() => images.add(batchSamples('face-detection').slice(5, 7))}>{t('useSample')}</Button>}</div>}
@@ -59,8 +59,8 @@ function PersonForm({ person, onClose, onChanged }: { person: Person | null; onC
 export function PeoplePanel({ service, top }: { service: Service; top: ReactNode }) {
   const { t, time } = useI18n(), toast = useToast(), [q, setQ] = useState({ search: '', page: 1 }), list = useLoad(() => api.listPeople(q), [q]), [editing, setEditing] = useState<Person | null | undefined>()
   return (
-    <div className="flex-1 pb-32"><Head service={service} top={top} label="howItWorks" /><div className="wrap">
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-5 border-t border-line pt-7"><h2 className="say mid">{t('people')}</h2><Button big data-ask="enroll-person" onClick={() => setEditing(null)}><UserPlus size={20} aria-hidden="true" />{t('enrolPerson')}</Button></div>
+    <div className="flex flex-1 flex-col"><Head service={service} top={top} label="howItWorks" /><div className="leaf"><div className="wrap">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-5"><h2 className="say mid">{t('people')}</h2><Button big data-ask="enroll-person" onClick={() => setEditing(null)}><UserPlus size={20} aria-hidden="true" />{t('enrolPerson')}</Button></div>
       <div className="mb-5 max-w-lg"><TextField type="search" data-ask="find-person" label={t('findPerson')} value={q.search} onChange={e => setQ({ search: e.target.value, page: 1 })} /></div>
       <Loadable state={list}>{list.data?.total === 0 ? <Empty title={t(q.search ? 'noPeople' : 'noPeopleYet')} action={q.search ? <Button onClick={() => setQ({ search: '', page: 1 })}>{t('clearSearch')}</Button> : undefined} /> : <>
         <ul className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 min-[118.75rem]:grid-cols-4 ${list.busy ? 'opacity-50' : ''}`}>{list.data?.items.map(p => (
@@ -69,6 +69,6 @@ export function PeoplePanel({ service, top }: { service: Service; top: ReactNode
               {p.tags.length > 0 && <p className="mt-2 mb-3 flex flex-wrap gap-1">{p.tags.slice(0, 3).map(x => <Badge key={x}>{x}</Badge>)}{p.tags.length > 3 && <Badge>+{p.tags.length - 3}</Badge>}</p>}<Button variant="outline" className="mt-auto translate-y-1 self-start" aria-label={t('editUser', { name: p.description || p.ref })} onClick={() => setEditing(p)}>{t('edit')}</Button></div></li>
         ))}</ul><Pager page={list.data?.page ?? 1} pageSize={list.data?.pageSize ?? 12} total={list.data?.total ?? 0} onPage={page => setQ(x => ({ ...x, page }))} /></>}</Loadable>
       {editing !== undefined && <PersonForm person={editing} onClose={() => setEditing(undefined)} onChanged={(m, close) => { toast(m); list.reload(); if (close) setEditing(undefined) }} />}
-    </div></div>
+    </div></div></div>
   )
 }

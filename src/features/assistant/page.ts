@@ -22,8 +22,11 @@ export const linkTo = (path: string) => [...document.querySelectorAll<HTMLElemen
 export const pause = (ms: number) => new Promise<void>(ok => setTimeout(ok, ms))
 /** Waits until something is so, but not forever. */
 export async function until(so: () => unknown, ms = 1500) { const end = performance.now() + ms; while (!so()) { if (performance.now() > end) return false; await pause(30) } return true }
-/** Waits until a change of page has been drawn. */
-export const drawn = async () => { await Promise.allSettled(document.getAnimations().filter(a => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition')).map(a => a.finished)) }
+/** Waits until a page has come to rest: its words, its sheet of paper and the photos on the board. */
+export const drawn = async () => {
+  const moving = document.getAnimations().filter(a => { const e = a.effect as KeyframeEffect | null; return e && Number.isFinite(e.getComputedTiming().endTime) && (e.pseudoElement?.startsWith('::view-transition') || e.target?.closest('#content')) })
+  await Promise.race([Promise.allSettled(moving.map(a => a.finished)), pause(1500)])
+}
 
 /** Types into a field as a person would, so the page notices. */
 export async function type(field: HTMLInputElement, text: string, go: () => boolean) {

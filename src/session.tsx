@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { api, type Me } from './api'
 import { hold, letGo } from './api/again'
 import { useI18n } from './i18n'
-import { glide } from './lib/motion'
+import { swap } from './lib/motion'
 import { Button, Logo, QuietPage } from './ui'
 
 interface Value {
@@ -22,13 +22,13 @@ export function Session({ children }: { children: ReactNode }) {
     const who = last.current
     if (who?.termsAccepted) { hold(); setEnded(true); return }
     letGo(false)
-    if (who) { last.current = null; glide(() => { setEnded(true); set(null) }, { whole: 'slow' }) }
+    if (who) { last.current = null; swap(() => { setEnded(true); set(null) }) }
   }, [])
   const refresh = useCallback(async () => {
     try { const m = await api.me(); setDown(false); if (m || !last.current) setMe(m); else lost() }
     catch { if (last.current === null) setDown(true) }
   }, [setMe, lost])
-  const signOut = useCallback(async () => { await api.signOut().catch(() => {}); glide(() => setMe(null), { whole: 'slow', then: () => { scrollTo(0, 0); location.hash = '/' } }) }, [setMe])
+  const signOut = useCallback(async () => { await api.signOut().catch(() => {}); swap(() => setMe(null), { then: () => { scrollTo(0, 0); location.hash = '/' } }) }, [setMe])
   useEffect(() => { refresh(); addEventListener('bishop-signed-out', lost); return () => removeEventListener('bishop-signed-out', lost) }, [refresh, lost])
   // When the time is up, it asks first: this computer's clock can be wrong, and they may have signed in again in another tab.
   useEffect(() => {

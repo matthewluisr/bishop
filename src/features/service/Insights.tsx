@@ -92,7 +92,7 @@ export function Insights({ file, w, rows, threshold, onThreshold, view, onView, 
           </div>
           <div aria-hidden="true" className="relative h-6 text-sm text-quiet tabular-nums">{[0, 0.2, 0.4, 0.6, 0.8, 1].map(x => <span key={x} className="absolute top-1 -translate-x-1/2" style={{ left: `${x * 100}%` }}>{num(x, 1)}</span>)}</div>
           <div data-ask="threshold" className="relative"><input type="range" min={0} max={1} step={0.01} value={threshold} onChange={e => onThreshold(+e.target.value)} aria-label={t('threshold')} aria-valuetext={num(threshold, 2)} className="on-axis block" />
-            <span aria-hidden="true" className="pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full bg-strong px-3 py-1 font-semibold whitespace-nowrap text-ground tabular-nums" style={threshold > 0.6 ? { right: `calc(${(1 - threshold) * 100}% + 26px)` } : { left: `calc(${threshold * 100}% + 26px)` }}>{t('threshold')} {num(threshold, 2)}</span></div>
+            <span aria-hidden="true" className="pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-xl bg-strong px-3 py-1 font-semibold whitespace-nowrap text-ground tabular-nums" style={threshold > 0.6 ? { right: `calc(${(1 - threshold) * 100}% + 26px)` } : { left: `calc(${threshold * 100}% + 26px)` }}>{t('threshold')} {num(threshold, 2)}</span></div>
           <p className="mt-1.5 text-right text-sm text-quiet">{t(w.axis)}</p>
           {known && <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1">{([true, false] as const).map(y => <li key={String(y)} className="flex items-center gap-2"><Swatch green={green(y)} />{t(y ? w.yes : w.no)}</li>)}{m.yes + m.no < rows.length && <li className="flex items-center gap-2"><i className="size-3 rounded-sm bg-edge/70" />{t('notSet')}</li>}</ul>}
         </div>
@@ -141,8 +141,8 @@ export function Outcomes({ parts, value, onChange }: { parts: Part[]; value: str
   const { t, num } = useI18n(), total = parts.reduce((n, p) => n + p.n, 0)
   return (
     <section aria-label={t('outcomes')}>
-      <div aria-hidden="true" className="wipe flex h-7 gap-0.5 overflow-hidden rounded-full">{parts.map(p => <i key={p.id} className={`min-w-2 transition-opacity ${p.fill} ${value === 'all' || value === p.id ? '' : 'opacity-30'}`} style={{ flexGrow: p.n }} />)}</div>
-      <div className="mt-4 flex flex-wrap gap-2">{[{ id: 'all', label: t('everything'), n: total, fill: '' }, ...parts].map(p => <button key={p.id} type="button" aria-pressed={value === p.id} onClick={() => onChange(p.id)} className={`flex min-h-11 items-center gap-2.5 rounded-full px-4.5 font-semibold transition-colors ${value === p.id ? 'bg-strong text-ground' : 'bg-tint hover:bg-line'}`}>{p.fill && <i aria-hidden="true" className={`size-3 rounded-full ${p.fill}`} />}{p.label} <span className="tabular-nums">{num(p.n)}</span></button>)}</div>
+      <div aria-hidden="true" className="wipe flex h-7 gap-0.5 overflow-hidden rounded-xl">{parts.map(p => <i key={p.id} className={`min-w-2 transition-opacity ${p.fill} ${value === 'all' || value === p.id ? '' : 'opacity-30'}`} style={{ flexGrow: p.n }} />)}</div>
+      <div className="mt-4 flex flex-wrap gap-2">{[{ id: 'all', label: t('everything'), n: total, fill: '' }, ...parts].map(p => <button key={p.id} type="button" aria-pressed={value === p.id} onClick={() => onChange(p.id)} className={`flex min-h-11 items-center gap-2.5 rounded-xl px-4.5 font-semibold transition-colors ${value === p.id ? 'bg-strong text-ground' : 'bg-tint hover:bg-line'}`}>{p.fill && <i aria-hidden="true" className={`size-3 rounded-full ${p.fill}`} />}{p.label} <span className="tabular-nums">{num(p.n)}</span></button>)}</div>
     </section>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { config } from '../../config'
 import { useI18n } from '../../i18n'
 import { calm } from '../../lib/motion'
+import { Piece } from '../../ui'
 import { partOf, pause } from './page'
 import type { PlaceId } from './places'
 
@@ -17,7 +18,7 @@ const bar = () => document.querySelector('.topbar')?.getBoundingClientRect().bot
 const inView = (r: DOMRect) => { const top = Math.max(r.top, 0), left = Math.max(r.left, 0); return new DOMRect(left, top, Math.max(0, Math.min(r.right, innerWidth) - left), Math.max(0, Math.min(r.bottom, innerHeight) - top)) }
 
 /**
- * The assistant's own pointer. It goes to the real button before that's used, so people see where to find it next time, and it stands beside what it explains.
+ * The assistant's own pointer: the bishop from the board, small. It goes to the real button before that's used, so people see where to find it next time, and it stands beside what it explains.
  * It only shows: what happens is up to `hands.ts`. It takes no clicks itself, except for the buttons in its note.
  */
 export class Pointer {
@@ -132,7 +133,7 @@ export class Pointer {
     this.spot = { x, y }
     this.parts!.hand.style.transform = `translate(${x}px, ${y}px)`
   }
-  /** Glides there in a slight curve, the way a hand moves. It starts from the panel, or from where it was. */
+  /** Is picked up and taken there in a straight line. It starts from the panel, or from where it was. */
   private async go(to: Spot, turn: number) {
     const { hand } = this.parts!
     clearTimeout(this.bye)
@@ -141,13 +142,12 @@ export class Pointer {
     hand.dataset.on = ''
     const from = this.spot!, dx = to.x - from.x, dy = to.y - from.y, far = Math.hypot(dx, dy)
     if (calm() || far < 4) { this.put(to); return }
-    const ms = between(260 + far * 0.42, 340, 760), bend = Math.min(far * 0.12, 70) * (dx < 0 ? 1 : -1), start = performance.now(), picture = document.querySelector('.field')
+    const ms = between(260 + far * 0.42, 340, 760), start = performance.now()
     await new Promise<void>(done => {
       const step = (now: number) => {
         if (turn !== this.turn || !this.parts) return done()
-        const k = Math.min(1, (now - start) / ms), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2, side = Math.sin(Math.PI * e) * bend, at = { x: from.x + dx * e - (dy / far) * side, y: from.y + dy * e + (dx / far) * side }
-        this.put(at)
-        if (picture) (document.elementFromPoint(at.x, at.y) ?? root).dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: at.x, clientY: at.y, pointerType: 'mouse' })) // The digits gather around this pointer too.
+        const k = Math.min(1, (now - start) / ms), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2
+        this.put({ x: from.x + dx * e, y: from.y + dy * e })
         if (k < 1) requestAnimationFrame(step); else done()
       }
       requestAnimationFrame(step)
@@ -182,12 +182,12 @@ export function PointerView({ pointer, onDone }: { pointer: Pointer; /** They've
   return (
     <>
       <div ref={ring} aria-hidden="true" className="aim" />
-      <div ref={hand} aria-hidden="true" className="hand"><svg viewBox="0 0 22 24"><path d="M2.2 1.6 19.6 9.9c1.2.6 1.1 2.3-.2 2.7l-6.9 2.1a1.6 1.6 0 0 0-1 .9l-2.8 6.6c-.5 1.2-2.3 1.1-2.7-.2L1 3.2C.6 2 1.4 1.200 2.2 1.600Z" /></svg><b>{config.productName}</b></div>
-      <div ref={note} role="region" aria-label={config.productName} className="aside-note raised lifted" inert={!n}>
+      <div ref={hand} aria-hidden="true" className="hand"><Piece /><b>{config.productName}</b></div>
+      <div ref={note} role="region" aria-label={config.productName} className="aside-note on-paper raised lifted" inert={!n}>
         <p className="leading-snug wrap-anywhere">{step?.note}</p>
         <div className="mt-2.5 flex items-center gap-1">{n > 1 && <span className="mr-auto pr-4 text-sm text-quiet tabular-nums">{t('as_of', { n: pointer.at + 1, total: n })}</span>}
-          {pointer.at > 0 && <button type="button" onClick={() => pointer.to(pointer.at - 1)} className="min-h-9 rounded-full px-3 text-sm font-semibold hover:bg-strong/8">{t('as_back')}</button>}
-          <button type="button" onClick={() => (end ? onDone() : pointer.to(pointer.at + 1))} className="min-h-9 rounded-full bg-strong px-4 text-sm font-semibold text-ground hover:bg-strong-soft">{t(end ? 'as_gotIt' : 'as_next')}</button></div>
+          {pointer.at > 0 && <button type="button" onClick={() => pointer.to(pointer.at - 1)} className="min-h-9 rounded-xl px-3 text-sm font-semibold hover:bg-strong/8">{t('as_back')}</button>}
+          <button type="button" onClick={() => (end ? onDone() : pointer.to(pointer.at + 1))} className="btn min-h-9 rounded-xl bg-strong px-4 text-sm font-semibold text-ground hover:bg-strong-soft">{t(end ? 'as_gotIt' : 'as_next')}</button></div>
       </div>
     </>
   )

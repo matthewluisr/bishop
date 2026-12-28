@@ -5,7 +5,7 @@ import { useI18n, type Key } from '../../i18n'
 import { inWindow } from '../../lib/motion'
 import { useMe, useSession } from '../../session'
 import { Button, Check, Dialog, Notice, Sign, TextField, useToast } from '../../ui'
-import { AtWork } from '../../ui/Reading'
+import { AtWork } from '../../ui/AtWork'
 import { Camera } from './Camera'
 
 /** The photo itself is no good, so there's no point in keeping it. */
