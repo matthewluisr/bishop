@@ -98,7 +98,7 @@ On the right, a small window sometimes offers to show them around. See *Showing 
 One photo goes through four steps in a row, and each step gets what it needs from the ones before it (`src/features/full/`, at `/full-check`):
 
 1. **Find the face** and crop it, with face detection.
-2. **Check the quality.** It's measured on the person's own computer: size, sharpness and brightness. Someone can also have the decision model answer their own yes-or-no questions about the photo.
+2. **Check the quality** of the cropped face. The decision model answers a few yes-or-no questions about it, for everyone who can use that model, and the size is measured on the person's own computer. For the others, sharpness and brightness are measured there too. Someone can change the questions under **Settings**, or have the photo measured.
 3. **Check for a live person,** with spoof detection. This step gets the whole photo, because the edges of a print or a screen give it away.
 4. **Compare the faces,** with face matching, if there's a second photo.
 
@@ -107,6 +107,18 @@ It stops at the first step that doesn't pass, and says what to do about it. Some
 - Each step is an ordinary check of its own service, so the server needs nothing new, the same permissions count, and each step has its own line in the activity log. A step someone has no access to is left out, and the page says so.
 - The page is a chessboard. The photo moves along squares of one color, the words are in the others, and the chess bishop stands at the step that's running. A bishop moves diagonally, and that's the way from one step to the next. When both faces have been compared it stands between them, which is the logo.
 - The live-person step comes before matching, so a photo of a screen stops there instead of being called the same person.
+
+## The quality check
+
+The page and step 2 of the full check judge a photo the same way (`src/lib/quality.ts`). What counts is the face, not the room behind it:
+
+1. **Face detection** finds the face, and only the cut-out is judged. A photo without a face, such as a scan, is measured as a whole, and the page says that no face was found.
+2. **The decision model** answers the questions in `full.questions` in `src/config.ts`. Yes has to mean that the photo is good, and `fix` is the advice that goes with a no. They always go to the model in the language of `full.askIn`, so the same photo gets the same answer whichever language the page is in. How large the face is gets measured in the browser, because a model sees a resized copy.
+3. **Size, sharpness and brightness** are measured in the browser instead for people without access to the decision model, and when it doesn't answer. The page says so in the second case. The model's failure is in the activity log either way.
+
+- The service is still open to everyone. Face detection and the decision model are ordinary checks with their own access and their own lines in the activity log, so the server needs nothing new.
+- So a photo only stays on the computer for people who can use neither of the two. The line above the button says where the photo goes.
+- To measure for everyone and leave the decision model out, set `full.quality` to `measure`.
 
 ## Showing people around
 

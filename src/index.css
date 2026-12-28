@@ -545,6 +545,7 @@ dialog[open]::backdrop { animation: fill calc(.22s * var(--pace)) step-end; }
 .paper .found dl img { width: calc(13 * var(--mm)); height: calc(16 * var(--mm)); object-fit: cover; }
 .paper .found dl.long > div { display: block; }
 .paper .found dl.long dd { text-align: left; font-size: 1.15em; }
+.paper .found dl.long dd small { font-size: .87em; font-weight: 400; }
 .paper small { display: block; font-size: .92em; }
 .paper .scale p { display: flex; align-items: baseline; justify-content: space-between; }
 .paper .scale output { font-size: 2.4em; line-height: 1; }

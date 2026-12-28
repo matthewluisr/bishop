@@ -5,7 +5,7 @@
 import { blankPaper, emptyRoom, faces, letter, letterSignature, onPhone, portraits, recording, selfie, signature } from '../art/samples'
 import { config } from '../config'
 import type { ServiceId } from '../data/services'
-import { crop, degrade, draw, enhance } from '../lib/images'
+import { crop, degrade, draw, enhance, measure } from '../lib/images'
 import { ApiError, type Options, type RunEvent, type RunInput, type RunResult, type Sample, type Verdict } from './types'
 
 export const exampleFile = (kind: Sample['kind'], name: string, url: string, type = 'image/png'): Sample => ({ kind, name, url, type, size: Math.round(url.length * 0.7), isSample: true })
@@ -22,7 +22,7 @@ export async function samplesFor(id: ServiceId | 'full-check', scenario = ''): P
     return { a: scenario === 'noFace' ? photo(emptyRoom, 'sample-room.png') : scenario === 'spoof' ? photo(onPhone.url, 'sample-phone.png') : scenario === 'poor' ? photo(await degrade(selfie.url), 'sample-old-camera.png') : photo(selfie.url, 'sample-selfie.png'), b }
   }
   if (scenario === 'noFace') return { a: photo(emptyRoom) }
-  if (id === 'image-enhancer' || id === 'image-quality-check') return { a: photo(await degrade(portraits.sariCasual), 'sample-low-quality.png') }
+  if (scenario !== 'good' && scenario !== 'noModel' && (id === 'image-enhancer' || id === 'image-quality-check')) return { a: photo(await degrade(portraits.sariCasual), 'sample-low-quality.png') }
   if (id === 'encoding-converter') return { a: exampleFile('media', 'sample-photo.png', (await draw(portraits.sariId, 420)).c.toDataURL('image/png')) }
   return { a: photo(id === 'nudity-detection' || id === 'sensitive-crop' ? portraits.manCasual : portraits.sariCasual) }
 }
@@ -51,7 +51,7 @@ export async function answerTo(id: ServiceId, a: Sample, options: Options, scena
   const two = options.engine === '2', verdict = scenario as Verdict
   switch (id) {
     case 'face-detection': {
-      const face = a.isSample ? faces[a.name === 'sample-old-camera.png' ? selfie.url : a.url] : undefined, c = await crop(a.url, face?.box ?? { x: 0.25, y: 0.12, w: 0.5, h: 0.6 })
+      const face = a.isSample ? faces[a.name === 'sample-old-camera.png' ? selfie.url : a.name === 'sample-low-quality.png' ? portraits.sariCasual : a.url] : undefined, c = await crop(a.url, face?.box ?? { x: 0.25, y: 0.12, w: 0.5, h: 0.6 })
       return { kind: 'face', url: c.url, points: face?.points ?? [] }
     }
     case 'spoof-detection': return { kind: 'verdict', verdict, score: null, parts: spoofParts(verdict === 'real' ? 0.96 : 0.09, two) }
@@ -67,10 +67,14 @@ export async function answerTo(id: ServiceId, a: Sample, options: Options, scena
     case 'voice-liveness': return { kind: 'score', score: options.sampleRate === 8000 ? 0.9312 : 0.6127, probability: options.sampleRate === 8000 ? 0.9705 : null }
     case 'face-search-inhouse': return { kind: 'candidates', items: enrolled.map(([ref, description, tags, photo, score]) => ({ ref, description, tags, photo, score })) }
     case 'face-search-external': return { kind: 'candidates', items: [portraits.sariId, portraits.bobTwo].map((photo, i) => ({ ref: `C-${i + 1}`, photo, score: [0.9, 0.77][i] })) }
-    case 'decision-model': return { kind: 'answers', items: (options.questions ?? []).map((q, i, all) => {
-      const names = q.kind === 'yesNo' ? ['yes', 'no'] : q.options, silent = scenario === 'partial' && i === all.length - 1, h = hash(q.text) % 20, top = 0.62 + h / 100, rest = (1 - top) / (names.length - 1)
+    case 'decision-model': {
+      // Whether a photo is sharp and well lit is really looked at, so a poor example isn't called a good one.
+      const m = await measure(a.url), poor = m.sharpness < 9 || m.brightness < 0.25 || m.brightness > 0.85
+      return { kind: 'answers', items: (options.questions ?? []).map((q, i, all) => {
+      const names = q.kind === 'yesNo' ? ['yes', 'no'] : q.options, silent = scenario === 'partial' && i === all.length - 1, h = hash(q.text) % 20, sharp = q.kind === 'yesNo' && /\b(sharp|tajam)\b/i.test(q.text), usual = config.full.questions.some(x => x.en === q.text || x.id === q.text), top = sharp ? (poor ? 0.08 : 0.94) : usual ? 0.9 + h / 250 : 0.62 + h / 100, rest = (1 - top) / (names.length - 1)
       return { kind: q.kind, question: q.text, rating: q.kind === 'rating' && !silent ? +(top + 0.1).toFixed(2) : null, chances: q.kind === 'rating' || silent ? [] : names.map((name, n) => ({ name, value: +(n ? rest : top).toFixed(2) })) }
     }) }
+    }
     case 'signature-simulation': { const at = Math.floor(Date.now() / 1000), hex = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''); return { kind: 'signed', signature: hex, signKey: 'demo-sign-key', secret: 'demo-secret-not-real', timestamp: String(at), expires: String(at + 900) } }
     default: return { kind: 'verdict', verdict, score: scores[verdict] ?? 0.9, thresholds: { match: 0.7, unclear: 0.4 }, parts: [] }
   }

@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Check, Copy, EyeOff, FileText, Printer } from '../../ui/icons'
 import { createPortal } from 'react-dom'
-import type { Answered, RunEvent, RunResult, Sample } from '../../api'
+import type { RunEvent, RunResult, Sample } from '../../api'
 import { config } from '../../config'
 import type { Service, ServiceId } from '../../data/services'
 import { useI18n, type Key } from '../../i18n'
 import { copyText } from '../../lib/copy'
 import { useMe } from '../../session'
 import { Button, Dialog, Logo, Sign, TextArea, TextField, type Tone } from '../../ui'
-import { useSummary } from './results'
+import { answerName, useQuality, useSummary } from './results'
 
 type Done = Extract<RunEvent, { type: 'done' }>
 interface Props { service: Service; done: Done; files: { a?: Sample; b?: Sample }; /** What the files are called on the page. */ labels: Key[]; engine?: string; /** Other choices that matter for the answer. */ more?: [Key, string][] }
@@ -56,9 +56,6 @@ export function SheetDialog({ name: service, at, make, onClose }: { name: string
   )
 }
 
-/** What the model answered, in the page's language. */
-export const answerName = (t: (k: Key) => string, q: Answered, n: string) => (q.kind === 'yesNo' && (n === 'yes' || n === 'no') ? t(`a_${n}`) : n)
-
 /** When, by whom, for which case, and what they wrote. */
 export function useFacts() {
   const { t, time } = useI18n(), me = useMe()
@@ -69,18 +66,19 @@ export const factLine = ([k, v]: [string, string]) => `${k}${/[?:]$/.test(k) ? '
 
 /** Everything on the sheet that's words, and the same as plain text. */
 function useSheet({ service, done, files, labels, engine, more = [] }: Props) {
-  const { t, tx, num } = useI18n(), summary = useSummary()(service.id, done), r = done.result, who = useFacts()
+  const { t, tx, num } = useI18n(), summary = useSummary()(service.id, done), r = done.result, who = useFacts(), quality = useQuality(), lines = r.kind === 'quality' ? quality(r.checks, !!r.face) : []
   const names: [string, string][] = [files.a, files.b].flatMap((f, i) => (f ? [[t(labels[i]), f.name]] : []))
   const found: [string, string][] = r.kind === 'verdict' ? [...(r.score === null ? [] : [[t('score'), num(r.score, 2)]]), ...r.parts.map(p => [t(`part_${p.key}`), num(p.value, 2)])] as [string, string][]
     : r.kind === 'score' ? [[t('livenessScore'), num(r.score, 4)], ...(r.probability === null ? [] : [[t('probability'), num(r.probability, 4)] as [string, string]])]
     : r.kind === 'candidates' ? r.items.slice(0, MOST).map(c => [[c.name || c.description || c.ref, ...(c.name || c.description ? [c.ref] : [])].join(', '), num(c.score, 2)])
     : r.kind === 'attributes' ? r.items.map(x => [t(`a_${x.key}` as Key), `${t(`a_${x.value}` as Key)} (${num(x.confidence, 2)})`])
-    : r.kind === 'quality' ? r.checks.map(c => [t(`q_${c.key}`), `${t(c.pass ? 'pass' : 'fix')}${c.detail ? `, ${c.detail}` : ''}`])
+    : r.kind === 'quality' ? lines.map(c => [c.name, c.asked ? c.detail : `${t(c.pass ? 'pass' : 'fix')}, ${c.detail}`])
     : r.kind === 'answers' ? r.items.map(x => { const best = [...x.chances].sort((a, b) => b.value - a.value)[0]; return [x.question, x.rating !== null ? num(x.rating, 2) : best ? `${answerName(t, x, best.name)} (${num(best.value, 2)})` : t('cannotAnswer')] }) : []
   const rest = r.kind === 'candidates' ? r.items.length - MOST : 0, bands = r.kind === 'verdict' && r.thresholds ? t('bands', { match: num(r.thresholds.match, 2), unclear: num(r.thresholds.unclear, 2) }) : ''
   /** Some sentences on the page only make sense on a screen. */
   const own: Key | '' = r.kind === 'candidates' && r.items.length && service.id !== 'voice-identification' ? 'sheet_candidates' : r.kind === 'face' ? 'sheet_face' : r.kind === 'quality' && !r.checks.every(c => c.pass) ? 'sheet_quality' : r.kind === 'verdict' && r.verdict === 'explicit' ? 'sheet_explicit' : ''
-  const body = own ? t(own) : summary.body, tips = r.kind === 'quality' ? r.checks.map(c => (c.pass ? '' : t(`q_${c.key}_fix`))) : []
+  const about = r.kind === 'quality' ? [r.face && t('quality_onlyFace'), own && r.note && t(`quality_${r.note}`)].filter(Boolean).map(x => ` ${x}`).join('') : ''
+  const body = (own ? t(own) : summary.body) + about, tips = lines.map(c => c.fix)
   return (ref: string, note: string) => {
     const facts: [string, string][] = [...(engine ? [[t('engine'), engine] as [string, string]] : []), ...more.map(([k, v]) => [t(k), v] as [string, string]), ...who(done.at, ref, note)]
     const text = [...(done.example ? [t('sheetExample'), ''] : []), `${tx(service.name)}: ${summary.title}`, body, '', ...found.map((x, i) => [factLine(x), tips[i]].filter(Boolean).join('. ')), ...(rest > 0 ? [t('sheetMore', { n: rest })] : []), ...(bands ? [bands] : []), ...(found.length ? [''] : []), ...names.map(factLine), ...facts.map(factLine), '', t('sheetFoot')].join('\n')
@@ -89,8 +87,10 @@ function useSheet({ service, done, files, labels, engine, more = [] }: Props) {
 }
 
 function Paper({ service, done, files, says: { title, sign, body, names, facts, found, tips, rest, bands } }: Props & { says: ReturnType<ReturnType<typeof useSheet>> }) {
-  const { t, tx } = useI18n(), r = done.result, hidden = service.id === 'nudity-detection', made = r.kind === 'face' || r.kind === 'image' ? r.url : ''
-  const shots = [...[files.a, files.b].flatMap((f, i) => (f && f.kind !== 'audio' ? [shot(`${i}`, hidden ? <p><EyeOff />{t('sheetHidden')}</p> : <img src={f.url} alt={names[i][0]} />, ...names[i])] : [])), ...(made ? [shot('made', <img src={made} alt="" />, t(r.kind === 'face' ? 'faceCrop' : 'signature'))] : [])]
+  const { t, tx } = useI18n(), r = done.result, hidden = service.id === 'nudity-detection', made = r.kind === 'face' || r.kind === 'image' ? r.url : r.kind === 'quality' ? r.face : ''
+  /** Whole questions, with their answers underneath. */
+  const long = r.kind === 'answers' || (r.kind === 'quality' && r.checks.some(c => c.asked))
+  const shots = [...[files.a, files.b].flatMap((f, i) => (f && f.kind !== 'audio' ? [shot(`${i}`, hidden ? <p><EyeOff />{t('sheetHidden')}</p> : <img src={f.url} alt={names[i][0]} />, ...names[i])] : [])), ...(made ? [shot('made', <img src={made} alt="" />, t(r.kind === 'image' ? 'signature' : 'faceCrop'))] : [])]
   return (
     <PaperFrame name={tx(service.name)} sign={sign} title={title} body={body} facts={facts} example={done.example}>
       <div className={`body ${shots.length ? '' : 'bare'}`}>
@@ -98,7 +98,7 @@ function Paper({ service, done, files, says: { title, sign, body, names, facts, 
         {(found.length > 0 || names.length > shots.length) && <div className="found">
           {shots.length === 0 && names.map(([k, v]) => <p key={k}><b>{k}</b><br />{v}</p>)}
           {r.kind === 'verdict' && r.score !== null && <Scale score={r.score} marks={r.thresholds} label={found[0][0]} value={found[0][1]} />}
-          <dl className={r.kind === 'answers' ? 'long' : ''}>{found.slice(r.kind === 'verdict' && r.score !== null ? 1 : 0).map(([k, v], i) => { const c = r.kind === 'candidates' ? r.items[i] : undefined; return <div key={i}><dt>{c?.photo && <img src={c.photo} alt="" />}<span>{k}{c?.nationalId && <small>{t('nationalId')} •••• {c.nationalId.ending}</small>}{tips[i] && <small>{tips[i]}</small>}</span></dt><dd className={r.kind === 'verdict' || r.kind === 'score' || r.kind === 'candidates' ? 'num' : ''}>{v}</dd></div> })}</dl>
+          <dl className={long ? 'long' : ''}>{found.slice(r.kind === 'verdict' && r.score !== null ? 1 : 0).map(([k, v], i) => { const c = r.kind === 'candidates' ? r.items[i] : undefined; return <div key={i}><dt>{c?.photo && <img src={c.photo} alt="" />}<span>{k}{c?.nationalId && <small>{t('nationalId')} •••• {c.nationalId.ending}</small>}{tips[i] && !long && <small>{tips[i]}</small>}</span></dt><dd className={r.kind === 'verdict' || r.kind === 'score' || r.kind === 'candidates' ? 'num' : ''}>{v}{tips[i] && long && <small>{tips[i]}</small>}</dd></div> })}</dl>
           {rest > 0 && <p>{t('sheetMore', { n: rest })}</p>}{bands && <p>{bands}</p>}
         </div>}
       </div>
