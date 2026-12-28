@@ -24,6 +24,7 @@ import './index.css'
 import { Leaving, useLeaving } from './leaving'
 import { travel } from './lib/motion'
 import { showsPage } from './lib/places'
+import { Safe } from './safe'
 import { Session, useSession } from './session'
 import { Shell } from './Shell'
 import { Table } from './table/Table'
@@ -47,17 +48,17 @@ function Pages() {
   if (!me.termsAccepted) return <Terms />
   const need = (p: Permission, page: ReactElement) => (me.permissions.includes(p) ? page : <Forbidden />)
   return (
-    <><Tours key={me.id}><Shell><Routes location={shown}>
+    <><Tours key={me.id}><Shell><Safe page={shown.pathname}><Routes location={shown}>
       <Route path="/" element={<Catalog />} /><Route path="/s/:id" element={<ServicePage />} /><Route path="/full-check" element={<FullCheck />} /><Route path="/docs/:id?" element={<DocsPage />} /><Route path="/about" element={<AboutPage />} />
       <Route path="/users" element={need('manage-users', <UsersPage />)} /><Route path="/users/review" element={need('manage-users', <ReviewPage />)} /><Route path="/roles" element={need('manage-users', <RolesPage />)} />
       {config.features.accessRequests && <Route path="/requests" element={need('review-requests', <RequestsPage />)} />}
       <Route path="/activity" element={need('view-activity', <ActivityPage />)} /><Route path="/activity/usage" element={need('view-activity', <UsagePage />)} />
       {config.demo && <Route path="/design" element={<DesignPage />} />}
       <Route path="*" element={<NotFound />} />
-    </Routes></Shell></Tours>{(ended || early) && <Again />}</>
+    </Routes></Safe></Shell></Tours>{(ended || early) && <Again />}</>
   )
 }
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><I18n><HashRouter><Session><Toaster><Leaving><Table /><Pages />{config.demo && <DemoPanel />}</Leaving></Toaster></Session></HashRouter></I18n></StrictMode>,
+  <StrictMode><I18n><HashRouter><Session><Toaster><Leaving><Safe spare><Table /></Safe><Safe bare><Pages /></Safe>{config.demo && <DemoPanel />}</Leaving></Toaster></Session></HashRouter></I18n></StrictMode>,
 )

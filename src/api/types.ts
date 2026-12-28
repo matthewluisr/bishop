@@ -75,7 +75,7 @@ export interface Grant {
 }
 /** The log can't say what happened before `recordsSince`. */
 export interface AccessReview { recordsSince: string | null; items: Grant[] }
-export interface ActivityQuery { search?: string; area?: string; outcome?: string; from?: string; to?: string; page?: number; pageSize?: number }
+export interface ActivityQuery { search?: string; area?: string; outcome?: string; from?: string; to?: string; page?: number; pageSize?: number; /** Only what comes after this entry in the list, so going through all of it isn't thrown off by new ones. */ after?: string }
 
 export const errorCodes = [
   'badCredentials', 'notSetUp', 'accountDisabled', 'tooManyAttempts', 'signedOut', 'forbidden', 'serviceOff', 'usernameTaken', 'roleNameTaken', 'lastAdmin', 'ownRequest', 'alreadyDecided', 'docChanged', 'personExists', 'faceNotRecognized', 'faceNeedsPassword', 'notLive', 'noStorage',
