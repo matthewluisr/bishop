@@ -4,7 +4,7 @@ An internal web portal for identity checks. Staff sign in, upload a photo, recor
 
 Bishop gives the answer. The decision stays with the person.
 
-> **This is the fluid theme (0.13.0-fluid.2), not the main version.** Two inks in clear water, jade from the left and orchid from the right, with the chess bishop standing clear between them. The ink lives: it always flows slowly, the pointer stirs it, it runs together around the bishop when two photos match, and it stands apart when they don't.
+> **This is the fluid theme (0.13.0-fluid.3), not the main version.** Two inks in clear water, jade from the left and orchid from the right, with the chess bishop standing clear between them. The ink lives: it always flows slowly, the pointer stirs it, it runs together around the bishop when two photos match, and it stands apart when they don't.
 >
 > It hasn't been tried with real engines, or in Safari or Firefox.
 
@@ -27,7 +27,7 @@ Bishop gives the answer. The decision stays with the person.
 | File tools | Enhance, crop, quality check, file to text code |
 | Model tools | Decision model test, signature simulation, model registry |
 
-Crop, quality check and file to text code run on the person's own computer. The others send the file to an engine. **This repository doesn't contain the engines.** Bishop reaches them through a connector that you write (see [Connecting your own systems](#connecting-your-own-systems)).
+Crop and file to text code run on the person's own computer. The quality check uses face detection and the decision model, for people with access to them, and measures on the person's own computer for everyone else. The others send the file to an engine. **This repository doesn't contain the engines.** Bishop reaches them through a connector that you write (see [Connecting your own systems](#connecting-your-own-systems)).
 
 ![A finished full face check](docs/pictures/result.png)
 
@@ -148,7 +148,7 @@ Use a separate, empty database with `test` in its name. **The tests delete the `
 | `wood-theme` | An earlier look, 0.10.1: a marble bishop on oak, and on walnut in dark mode |
 | `assistant-prototype` | The first trial of **Ask Bishop**, on 0.12.0 |
 
-`main` is the version to start from. The other branches are there to compare, and later fixes are only in `main`.
+`main` is the version to start from. The four other looks on 0.13.0 have its bug fixes and its quality check, but not the pages that explain how the models work. `wood-theme` and `assistant-prototype` are earlier versions, kept as they were.
 
 ## More to read
 

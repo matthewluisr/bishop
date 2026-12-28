@@ -10,10 +10,12 @@ import { starts } from '../../data/ways'
 import { useI18n, type Key } from '../../i18n'
 import { forget, received } from '../../lib/carry'
 import { wavRate } from '../../lib/media'
+import { waysFor } from '../../lib/quality'
 import { calm } from '../../lib/motion'
 import { Button, buttonClass, saveFile, SelectField, Sign, TextField, useLoad, useToast, useWater } from '../../ui'
 import { Still } from '../../ui/Water'
 import { AtWork } from '../../ui/Reading'
+import { useMe } from '../../session'
 import { useTouring } from '../tour'
 import { Head } from './Frame'
 import { AudioSlot, CompareDialog, DropSign, FileLabel, ImageSlot, SplitView, useAnywhere, useFileCheck } from './inputs'
@@ -121,7 +123,7 @@ const again: Partial<Record<Key, Key>> = { runCheck: 'checkAgain', runMatch: 'co
 const others: Partial<Record<Sample['kind'], Key>> = { audio: 'nextAudio', document: 'nextDocument' }
 const outputs: Partial<Record<ServiceId, string>> = { 'image-enhancer': 'enhanced.png', 'signature-extraction': 'signature.png', 'sensitive-crop': 'sensitive-area.png' }
 export function Workbench({ service, top }: { service: Service; top?: ReactNode }) {
-  const { t, tx, num } = useI18n(), { id } = service, spec = specs[id]!, job = useJob(service), { files, setFiles, setFile, clear, load, examples } = useSamples(id, job.reset), check = useFileCheck(), toast = useToast(), main = useRef<HTMLButtonElement>(null)
+  const { t, tx, num } = useI18n(), { id } = service, spec = specs[id]!, job = useJob(service), ways = waysFor(useMe().services), { files, setFiles, setFile, clear, load, examples } = useSamples(id, job.reset), check = useFileCheck(), toast = useToast(), main = useRef<HTMLButtonElement>(null)
   const [options, setOptions] = useState<Options>({ engine: config.engines[id]?.[0][0], sampleRate: spec.options === 'rate' ? 16000 : undefined }), [tried, setTried] = useState(false), [closer, setCloser] = useState(false), [rate, setRate] = useState<number | null>(null)
   const set = (p: Options) => { setOptions(o => ({ ...o, ...p })); job.reset() }
   const speakers = useLoad(async () => (spec.options === 'speaker' ? api.listSpeakers() : []), []), listId = useId()
@@ -156,7 +158,7 @@ export function Workbench({ service, top }: { service: Service; top?: ReactNode 
     (spec.slots.some(s => badSlot(s.id)) ? step : retry ?? step)?.focus({ preventScroll: true })
   }, [job.done, job.failed])
   const points = result?.kind === 'face' ? result.points : undefined
-  const reading = job.running && !job.sending && service.runsIn !== 'browser'
+  const reading = job.running && !job.sending && job.sends
   const slots = spec.slots.map(s => {
     const p = { ask: s.id === 'b' ? 'second-file' : 'file', sample: files[s.id], onChange: (x?: Sample) => setFile(s.id, x), label: t(s.label), bad: badSlot(s.id), locked: job.running, reading }
     if (s.kind === 'audio') return <AudioSlot key={s.id} {...p} paired={pair} />
@@ -178,6 +180,7 @@ export function Workbench({ service, top }: { service: Service; top?: ReactNode 
   const body = <>
       {image && !enhanced && (id === 'sensitive-crop' ? <CoveredCrop key={image.url} url={image.url} /> : <img src={image.url} alt={t('extracted')} className="max-h-72 w-full rounded-3xl bg-white object-contain p-5 ring-1 ring-line ring-inset" />)}
       {result && !image && <ResultBody id={id} result={result} input={files} pair={pair} />}
+      {!job.running && !job.done && id === 'image-quality-check' && <p className="text-quiet text-pretty">{t(ways.find ? (ways.ask ? 'quality_way_both' : 'quality_way_find') : ways.ask ? 'quality_way_ask' : 'quality_way_here')}</p>}
       {!job.running && !job.done && config.engines[id] && <div data-place="options" className={card}><EnginePicker id={id} value={options.engine} onChange={engine => set({ engine })} /></div>}
       {!job.running && !job.done && spec.options === 'rate' && <div data-place="options" className={card}><SelectField label={t('sampleRate')} data-ask="sample-rate" value={options.sampleRate} onChange={e => set({ sampleRate: +e.target.value })} hint={rate ? t('rateDetected', { n: num(rate / 1000, rate % 1000 ? 1 : 0) }) : t('rateHint')} options={[['16000', t('rate16')], ['8000', t('rate8')]]} />
         {rate !== null && rate !== options.sampleRate && <p className="font-semibold text-danger">{t('rateMismatch')}</p>}</div>}

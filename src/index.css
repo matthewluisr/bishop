@@ -310,7 +310,7 @@ details[open] > summary::after { rotate: -180deg; }
  */
 .full > .head > .mid-row:last-of-type { justify-content: flex-end; margin-top: -3.6rem; }
 .full-page { --high: clamp(11.5rem, calc(100dvh - var(--barh) - 35.6rem), 25rem); --between: clamp(1.4rem, 2.6vw, 3.6rem); padding-top: 1.6rem; }
-.full-page > .head-room { scroll-margin-top: calc(var(--barh) + .8rem); }
+.full-page > .head-room { scroll-margin-top: calc(var(--barh) + var(--soft) - .4rem); } /* Clear of the soft edge under the top bar. */
 .way { position: relative; margin-top: 1.5rem; }
 .way-field { position: absolute; top: 0; left: calc(var(--gutter) * -.5); width: calc(100% + var(--gutter)); height: calc(var(--high) + 3rem); forced-color-adjust: none; }
 .steps { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr); gap: 1rem var(--between); }
@@ -528,6 +528,7 @@ dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 .paper .found dl img { width: calc(13 * var(--mm)); height: calc(16 * var(--mm)); border-radius: calc(1.2 * var(--mm)); object-fit: cover; }
 .paper .found dl.long > div { display: block; }
 .paper .found dl.long dd { text-align: left; font-size: 1.15em; }
+.paper .found dl.long dd small { font-size: .87em; font-weight: 400; }
 .paper small { display: block; font-size: .92em; }
 .paper .scale p { display: flex; align-items: baseline; justify-content: space-between; }
 .paper .scale output { font-size: 2.4em; line-height: 1; }

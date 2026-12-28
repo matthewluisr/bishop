@@ -1,7 +1,7 @@
 {
   "name": "bishop",
   "private": true,
-  "version": "0.13.0-fluid.2",
+  "version": "0.13.0-fluid.3",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -25,13 +25,18 @@ for (const list of Object.values(scenarios)) list.push('slow')
 scenarios.face = ['recognized', 'notRecognized', 'noFace', 'unavailable']
 scenarios.assistant = ['answers', 'slow', 'unavailable', 'off']
 /** On the page of the full check, one choice sets what each of its steps finds. */
-const inFull: Record<string, Partial<Record<Topic, string>>> = { passed: {}, poor: {}, spoof: { 'spoof-detection': 'spoof' }, noMatch: { 'face-matching': 'noMatch' }, inconclusive: { 'face-matching': 'inconclusive' }, noFace: { 'face-detection': 'noFace' }, unavailable: { 'spoof-detection': 'unavailable' } }
+const inFull: Record<string, Partial<Record<Topic, string>>> = { passed: {}, poor: {}, spoof: { 'spoof-detection': 'spoof' }, noMatch: { 'face-matching': 'noMatch' }, inconclusive: { 'face-matching': 'inconclusive' }, noFace: { 'face-detection': 'noFace' }, unavailable: { 'spoof-detection': 'unavailable' }, noModel: { 'decision-model': 'unavailable' } }
 scenarios['full-check'] = [...Object.keys(inFull), 'slow']
+/** And so it goes on the page of the Quality check, which asks two engines. */
+const inQuality: typeof inFull = { poor: {}, good: {}, noFace: { 'face-detection': 'noFace' }, noModel: { 'decision-model': 'unavailable' } }
+scenarios['image-quality-check'] = Object.keys(inQuality)
+const nested = [['full-check', '#/full-check', inFull], ['image-quality-check', '#/s/image-quality-check', inQuality]] as const
 let chosen: Partial<Record<Topic, string>> = {}
 const listeners = new Set<() => void>()
 export const demo = {
   get: (id: Topic): string => {
-    if (id !== 'full-check' && location.hash.startsWith('#/full-check')) { const now = demo.get('full-check'); return now === 'slow' && id === 'spoof-detection' ? now : inFull[now]?.[id] ?? scenarios[id]?.[0] ?? '' }
+    const at = nested.find(([, path]) => location.hash.startsWith(path))
+    if (at && id !== at[0] && id !== 'assistant') { const now = demo.get(at[0]); return now === 'slow' && id === 'spoof-detection' ? now : at[2][now]?.[id] ?? scenarios[id]?.[0] ?? '' }
     return chosen[id] ?? scenarios[id]?.[0] ?? ''
   },
   set: (id: Topic, s: string) => { chosen = { ...chosen, [id]: s }; listeners.forEach(f => f()) },

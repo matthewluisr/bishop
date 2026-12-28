@@ -12,7 +12,7 @@ const b = (t: Text): Text => x(`**${t.en}**`, `**${t.id}**`), s = (id: ServiceId
 const spoof = s('spoof-detection'), voice = s('voice-liveness'), compare = s('face-liveness'), convert = s('encoding-converter'), people = s('face-search-inhouse'), read = b(d('howToRead')), sheet = b(d('sheet')), ask = b(d('requestAccess')), test = b(d('testMark')), csv = b(d('exportCsv')), face = b(d('faceMenu')), about = b(d('about')), enrolled = b(d('people'))
 
 /** The services that never send a file anywhere, as a list. */
-const own = (tongue: 'en-GB' | 'id') => new Intl.ListFormat(tongue).format(openToAll.map(id => s(id)[tongue === 'id' ? 'id' : 'en']))
+const own = (tongue: 'en-GB' | 'id') => new Intl.ListFormat(tongue).format(openToAll.filter(id => id !== 'image-quality-check').map(id => s(id)[tongue === 'id' ? 'id' : 'en']))
 
 export const words = {
   unclear: { name: d('b_inconclusive'), place: 'answer', note: x('When it’s unclear, the line under the answer says what you can try.', 'Jika belum jelas, baris di bawah jawaban menjelaskan apa yang dapat dicoba.'), text: x(
@@ -52,8 +52,8 @@ export const words = {
     `Bishop doesn’t keep the files you check or the answers you get. The activity log does record who used which service, when, and whether it worked. To keep an answer yourself, choose ${sheet.en}.`,
     `Bishop tidak menyimpan berkas yang Anda periksa atau jawaban yang Anda dapat. Log aktivitas tetap mencatat siapa yang memakai layanan apa, kapan, dan apakah berhasil. Untuk menyimpan jawaban sendiri, pilih ${sheet.id}.`) },
   sent: { name: x('Where files go', 'Ke mana berkas dikirim'), page: 'about', text: x(
-    `Most services send your file to an engine, which does the check. Only ${own('en-GB')} work on your own computer. Bishop doesn’t keep the files you check, only the people you enroll for face search and the models you add to the registry.`,
-    `Kebanyakan layanan mengirim berkas Anda ke mesin yang memeriksanya. Hanya ${own('id')} yang bekerja di komputer Anda sendiri. Bishop tidak menyimpan berkas yang Anda periksa, hanya orang yang Anda daftarkan untuk pencarian wajah dan model yang Anda tambahkan ke registri.`) },
+    `Most services send your file to an engine, which does the check. Only ${own('en-GB')} always work on your own computer. ${s('image-quality-check').en} does too, unless you can use face detection or the decision model: then your photo goes there. Bishop doesn’t keep the files you check, only the people you enroll for face search and the models you add to the registry.`,
+    `Kebanyakan layanan mengirim berkas Anda ke mesin yang memeriksanya. Hanya ${own('id')} yang selalu bekerja di komputer Anda sendiri. ${s('image-quality-check').id} juga, kecuali Anda dapat memakai deteksi wajah atau model keputusan: foto Anda lalu dikirim ke sana. Bishop tidak menyimpan berkas yang Anda periksa, hanya orang yang Anda daftarkan untuk pencarian wajah dan model yang Anda tambahkan ke registri.`) },
   chat: { name: x('This conversation', 'Percakapan ini'), text: x(
     'Bishop doesn’t keep this conversation. It’s gone once you close the tab, sign out or start a new one, and only the company’s own language model reads it.',
     'Bishop tidak menyimpan percakapan ini. Percakapan hilang begitu Anda menutup tab, keluar, atau memulai percakapan baru, dan hanya dibaca oleh model bahasa milik perusahaan.') },
