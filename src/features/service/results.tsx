@@ -1,15 +1,27 @@
 import { useState } from 'react'
 import { Copy, Download } from 'lucide-react'
-import { api, type Candidate, type RunEvent, type RunResult, type Sample } from '../../api'
+import { api, type Answered, type Candidate, type QualityCheck, type RunEvent, type RunResult, type Sample } from '../../api'
 import type { ServiceId } from '../../data/services'
 import { config } from '../../config'
 import { useI18n, type Key } from '../../i18n'
 import { copyText } from '../../lib/copy'
+import { smallest, standardOne } from '../../lib/quality'
 import { Button, saveCsv, saveFile, ScoreBar, Scored, Sign, useToast, type Tone } from '../../ui'
 import { CompareDialog } from './inputs'
 import { SendOn } from './SendOn'
 
 const subject: Partial<Record<ServiceId, string>> = { 'face-matching': 'person', 'voice-biometrics': 'speaker', 'signature-biometrics': 'signer' }
+/** What the model answered, in the page's language. */
+export const answerName = (t: (k: Key) => string, q: Answered, n: string) => (q.kind === 'yesNo' && (n === 'yes' || n === 'no') ? t(`a_${n}`) : n)
+/** The lines of a quality check: what was looked at, what was found and, if it isn't good enough, what to do about it. A photo of a face gets other advice than a scan. */
+export function useQuality() {
+  const { t, tx, num } = useI18n()
+  return (checks: QualityCheck[], face: boolean) => checks.map(({ key, pass, detail, asked: q }) => {
+    if (!q) return { name: t(`q_${key as 'resolution'}`), short: t(`q_${key as 'resolution'}`), detail, pass, asked: false, fix: pass ? '' : face ? t(`full_fix_${key as 'resolution'}`, { n: smallest('face') }) : t(`q_${key as 'resolution'}_fix`) }
+    const top = q.chances.reduce((a, b) => (b.value > a.value ? b : a), q.chances[0]), known = standardOne(q.question)
+    return { name: known ? tx(known) : q.question, short: known ? tx(known.name) : q.question, detail: top ? `${answerName(t, q, top.name)} (${num(top.value, 2)})` : t('cannotAnswer'), pass, asked: true, fix: !pass && top && known ? tx(known.fix) : '' }
+  })
+}
 export function useSummary() {
   const { t, num } = useI18n()
   return (id: ServiceId, e: RunEvent): { title: string; body: string; sign?: Tone } => {
@@ -25,7 +37,12 @@ export function useSummary() {
       case 'score': return { title: t('voiceScore'), body: t(`voiceScore_${config.voiceLiveEnd ?? 'unproven'}`), sign: 'warn' }
       case 'attributes': return { title: t('attributes_title'), body: t('attributes_body') }
       case 'candidates': return r.items.length ? { title: r.items.length === 1 ? t('candidates_one') : t('candidates_many', { n: r.items.length }), body: t(id === 'voice-identification' ? 'speakers_body' : 'candidates_body'), sign: 'good' } : { title: t('zero'), body: t('zero_body') }
-      case 'quality': { const ok = r.checks.every(c => c.pass); return { title: t(ok ? 'quality_pass' : 'quality_fail'), body: t(ok ? 'quality_pass_body' : 'quality_fail_body'), sign: ok ? 'good' : 'warn' } }
+      case 'quality': {
+        const ok = r.checks.every(c => c.pass), note = r.note ? ` ${t(`quality_${r.note}`)}` : ''
+        // A sharp, bright photo without a face is fine for some things, but not for a face check.
+        if (ok && r.note === 'noFace') return { title: t('quality_faceless'), body: t('quality_faceless_body'), sign: 'warn' }
+        return { title: t(ok ? 'quality_pass' : 'quality_fail'), body: t(ok ? 'quality_pass_body' : r.face ? 'quality_fail_face' : 'quality_fail_body') + note, sign: ok ? 'good' : 'warn' }
+      }
       case 'image': {
         const size = t('cropped_body', { w: num(r.width), h: num(r.height) })
         if (id === 'image-enhancer') return { title: t('enhanced'), body: t('enhanced_body'), sign: 'good' }
@@ -86,7 +103,7 @@ function Signed({ r }: { r: Extract<RunResult, { kind: 'signed' }> }) {
 
 /** `pair` leaves out the number, which already stands between the two faces. */
 export function ResultBody({ id, result, input, pair }: { id: ServiceId; result: RunResult; input: { a?: Sample }; pair?: boolean }) {
-  const { t, num } = useI18n()
+  const { t, num } = useI18n(), quality = useQuality()
   switch (result.kind) {
     case 'verdict': {
       const { score, thresholds: k, parts } = result
@@ -105,7 +122,9 @@ export function ResultBody({ id, result, input, pair }: { id: ServiceId; result:
     case 'answers': return null // Shown by the page that asked.
     case 'signed': return <Signed r={result} />
     case 'candidates': return <Candidates id={id} items={result.items} sample={input.a?.kind === 'photo' ? input.a : undefined} />
-    case 'quality': return <ul className="cascade grid gap-2">{result.checks.map(c => <li key={c.key} className="flex gap-4 card p-5"><Sign tone={c.pass ? 'good' : 'warn'} className="size-10" /><div className="min-w-0"><p className="text-lg font-semibold">{t(`q_${c.key}`)}: {t(c.pass ? 'pass' : 'fix')}</p><p className="text-quiet">{c.detail}{!c.pass && <>{c.detail && '. '}<span className="text-ink">{t(`q_${c.key}_fix`)}</span></>}</p></div></li>)}</ul>
+    case 'quality': return <ul className={`cascade grid gap-2 ${result.checks.some(c => c.asked) ? 'xl:grid-cols-2' : ''}`}>
+      {result.face && <li className="col-span-full flex items-center gap-4 card p-3 pr-5"><img src={result.face} alt={t('faceCrop')} className="photo h-20 w-auto max-w-40 shrink-0" /><p className="text-pretty">{t('quality_onlyFace')}</p></li>}
+      {quality(result.checks, !!result.face).map(c => <li key={c.name} className="flex gap-4 card p-5"><Sign tone={c.pass ? 'good' : 'warn'} className="size-10" /><div className="min-w-0"><p className="text-lg leading-snug font-semibold break-words">{c.asked ? c.name : `${c.name}: ${t(c.pass ? 'pass' : 'fix')}`}</p><p className="text-quiet">{c.detail}{c.fix && <>. <span className="text-ink">{c.fix}</span></>}</p></div></li>)}</ul>
     default: return null
   }
 }

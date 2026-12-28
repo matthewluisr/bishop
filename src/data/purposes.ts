@@ -63,7 +63,7 @@ export const purposes: Record<Place['id'], Purpose> = {
     ['Whether the photo is good enough to check.', 'Apakah foto cukup baik untuk diperiksa.'], 'image-quality-check'),
   'image-quality-check': p(['Saves you from running a check on a photo that’s too small, dark or blurry.', 'Mencegah Anda memeriksa foto yang terlalu kecil, gelap, atau buram.'],
     [['You’re about to use a photo in another check', 'Anda akan memakai foto dalam pemeriksaan lain'], ['A result was unclear and you want to know if the photo is to blame', 'Hasilnya belum jelas dan Anda ingin tahu apakah fotonya penyebabnya']],
-    ['Whether there’s a face in the photo.', 'Apakah ada wajah di foto.'], 'face-detection'),
+    ['Whether the photo shows a live person.', 'Apakah foto menampilkan orang sungguhan.'], 'spoof-detection'),
   'encoding-converter': p(['Lets you move a file through a system that only takes text.', 'Memungkinkan Anda mengirim berkas melalui sistem yang hanya menerima teks.'],
     [['A form or test tool asks for Base64', 'Formulir atau alat uji meminta Base64'], ['You were given a long block of text that should be an image or recording', 'Anda menerima teks panjang yang seharusnya berupa gambar atau rekaman']],
     ['Whether a file is safe to open or share.', 'Apakah berkas aman dibuka atau dibagikan.']),

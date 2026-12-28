@@ -1,7 +1,7 @@
 {
   "name": "bishop",
   "private": true,
-  "version": "0.13.0-engraved.1",
+  "version": "0.13.0-engraved.2",
   "license": "MIT",
   "type": "module",
   "scripts": {

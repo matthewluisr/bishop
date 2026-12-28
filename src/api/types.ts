@@ -92,6 +92,8 @@ export interface Options { engine?: string; category?: string; sampleRate?: numb
 export interface Question { kind: 'yesNo' | 'choice' | 'rating'; text: string; options: string[] }
 /** How likely the model thinks each answer is, or its number for a rating. Neither if it can't answer. */
 export interface Answered { kind: Question['kind']; question: string; chances: { name: string; value: number }[]; rating: number | null }
+/** Measured, or `asked`: a question to the decision model, where yes means that the photo is good. */
+export interface QualityCheck { key: 'resolution' | 'sharpness' | 'brightness' | 'asked'; pass: boolean; detail: string; asked?: Answered }
 export interface RunInput { a?: Sample; b?: Sample; text?: string; options?: Options }
 export type Verdict = 'match' | 'noMatch' | 'inconclusive' | 'real' | 'spoof' | 'notExplicit' | 'explicit' | 'authentic' | 'manipulated'
 export type PartKey = 'live' | 'copy' | 'mask' | 'faceSwap' | 'aiGenerated' | 'combined' | 'genuine' | 'altered'
@@ -107,14 +109,16 @@ export type RunResult =
   | { kind: 'image'; url: string; width: number; height: number }
   | { kind: 'liveness'; rows: LivenessRow[]; width: number; height: number }
   | { kind: 'attributes'; items: { key: string; value: string; confidence: number }[] }
-  | { kind: 'quality'; checks: { key: 'resolution' | 'sharpness' | 'brightness'; pass: boolean; detail: string }[] }
+  /** `face` is the cut-out that was judged. `note` says what couldn't be done: no face found, the face couldn't be looked for, the decision model didn't answer, or neither of the two did. */
+  | { kind: 'quality'; checks: QualityCheck[]; face?: string; note?: 'noFace' | 'noFind' | 'noModel' | 'noEngine' }
   | { kind: 'media'; media: 'image' | 'audio' | 'video'; url: string; extension: string }
   | { kind: 'text'; text: string }
   | { kind: 'answers'; items: Answered[] }
   /** Values exactly as the engine gave them, ready to copy. `secret` is null when the server won't show it. */
   | { kind: 'signed'; signature: string; signKey: string; secret: string | null; timestamp: string; expires: string }
 export type RunEvent =
-  | { type: 'progress'; step: 'uploading' | 'analysing' | 'slow' }
+  /** The Quality check has two parts, `finding` the face and `judging` it. */
+  | { type: 'progress'; step: 'uploading' | 'analysing' | 'slow' | 'finding' | 'judging' }
   | { type: 'done'; result: RunResult; at: string; /** Made up, for an example. */ example?: boolean }
   | { type: 'failed'; code: ErrorCode }
 export type ItemEvent = { index: number } & ({ status: 'working' } | { status: 'done'; result: RunResult } | { status: 'failed'; code: ErrorCode })

@@ -4,6 +4,7 @@ import type { RunResult, Sample } from '../../api'
 import { filesFor } from '../../api/examples'
 import { useScenario } from '../../api/mock/demo'
 import { config } from '../../config'
+import { standardOne, waysFor } from '../../lib/quality'
 import { full, fullNeeds, serviceById } from '../../data/services'
 import { useI18n, type Key } from '../../i18n'
 import { glideTo } from '../../lib/motion'
@@ -16,26 +17,27 @@ import { RequestAccess } from '../catalog/RequestAccess'
 import { Head } from '../service/Frame'
 import { CompareDialog, DropArea, DropSign, FileLabel, useAnywhere, useFileCheck } from '../service/inputs'
 import { Purpose } from '../service/Purpose'
-import { useSummary } from '../service/results'
-import { answerName } from '../service/Sheet'
+import { useQuality, useSummary } from '../service/results'
 import { useStatus } from '../status'
 import { useTouring } from '../tour'
-import { saidYes, serviceOf, steps, useChain, type Given, type Plan, type State, type StepId, type Why } from './chain'
+import { serviceOf, steps, useChain, type Given, type Plan, type State, type StepId, type Why } from './chain'
 import { FullSheet } from './FullSheet'
 import { Settings, standard } from './Settings'
 import { Way } from './Way'
 
 /** What a step found, in words. The page of its own service says it the same way. */
 export function useWords() {
-  const { t } = useI18n(), summary = useSummary()
+  const { t } = useI18n(), summary = useSummary(), quality = useQuality()
   return (step: StepId, s: State, plan: Plan): { title: string; body: string; sign?: Tone } => {
     if (s.at === 'out') return { title: t(`full_out_${s.why}`), body: '', sign: 'info' }
     if (s.at === 'failed') return summary(serviceOf(step, plan), { type: 'failed', code: s.code })
     if (s.at !== 'done') return { title: '', body: '' }
     const r = s.done.result
-    if (r.kind === 'answers') return { title: t(s.says === 'yes' ? 'quality_pass' : 'quality_fail'), body: s.says === 'yes' ? '' : t('full_ask_fix', { questions: r.items.filter(q => !saidYes(q.chances)).map(q => `“${q.question}”`).join(', ') }), sign: s.says === 'yes' ? 'good' : 'warn' }
     const w = summary(serviceOf(step, plan), s.done)
-    if (r.kind === 'quality') return { ...w, body: r.checks.filter(c => !c.pass).map(c => (c.key === 'resolution' && s.got === 'photo' ? t('q_resolution_fix') : t(`full_fix_${c.key}`, { n: config.full.smallestFace }))).join(' ') }
+    if (r.kind === 'quality') {
+      const bad = quality(r.checks, s.got === 'face').filter(c => !c.pass), own = bad.filter(c => !c.fix).map(c => `“${c.name}”`)
+      return { ...w, body: [...bad.map(c => c.fix), own.length ? t('full_ask_fix', { questions: own.join(', ') }) : ''].filter(Boolean).join(' ') }
+    }
     return r.kind === 'face' ? { ...w, body: '' } : w
   }
 }
@@ -44,10 +46,9 @@ export const useGets = () => { const { t } = useI18n(); return (step: StepId, go
 
 /** The numbers under an answer. */
 function Numbers({ r }: { r: RunResult }) {
-  const { t, num } = useI18n(), row = 'flex items-baseline justify-between gap-3'
+  const { t } = useI18n(), quality = useQuality()
   if (r.kind === 'face') return r.points.length ? <p className="text-sm text-quiet">{t('full_points')}</p> : null
-  if (r.kind === 'quality') return <dl className="grid text-sm">{r.checks.map(c => <div key={c.key} className="flex items-center gap-2"><dt className="flex-1">{t(`q_${c.key}`)}</dt><dd className={c.pass ? 'text-quiet' : 'font-semibold'}>{c.detail}</dd><dd className={c.pass ? 'text-yes' : 'text-no'}>{c.pass ? <Check size={18} strokeWidth={2.6} aria-hidden="true" /> : <X size={18} strokeWidth={2.6} aria-hidden="true" />}<span className="sr-only">{t(c.pass ? 'pass' : 'fix')}</span></dd></div>)}</dl>
-  if (r.kind === 'answers') return <dl className="grid gap-1 text-sm leading-snug">{r.items.map((q, i) => { const top = q.chances.reduce((a, b) => (b.value > a.value ? b : a), q.chances[0]); return <div key={i} className={row}><dt className="line-clamp-2 min-w-0" title={q.question}>{q.question}</dt><dd className="shrink-0 font-semibold">{top ? <>{answerName(t, q, top.name)} <span className="num font-normal">{num(top.value, 2)}</span></> : t('cannotAnswer')}</dd></div> })}</dl>
+  if (r.kind === 'quality') return <><dl className="grid gap-0.5 text-sm">{quality(r.checks, true).map(c => <div key={c.name} className="flex items-center gap-2 leading-snug"><dt className="line-clamp-3 min-w-0 flex-1" title={c.name === c.short ? undefined : c.name}>{c.short}</dt><dd className={`shrink-0 ${c.pass ? 'text-quiet' : 'font-semibold'}`}>{c.detail}</dd><dd className={c.pass ? 'text-yes' : 'text-no'}>{c.pass ? <Check size={18} strokeWidth={2.6} aria-hidden="true" /> : <X size={18} strokeWidth={2.6} aria-hidden="true" />}<span className="sr-only">{t(c.pass ? 'pass' : 'fix')}</span></dd></div>)}</dl>{r.note === 'noModel' && <p className="mt-1.5 text-sm text-quiet">{t('quality_noModel')}</p>}</>
   if (r.kind !== 'verdict') return null
   return <dl className="grid gap-1.5">{[...(r.score === null ? [] : [[t('score'), r.score] as const]), ...r.parts.map(p => [t(`part_${p.key}`), p.value] as const)].map(([name, value]) => <Scored key={name} name={<span className="text-sm">{name}</span>} score={value} marks={value === r.score && r.thresholds ? [r.thresholds.unclear, r.thresholds.match] : []} />)}</dl>
 }
@@ -72,10 +73,10 @@ function Picture({ sample, label, fills, reading = false, toward, points, onRemo
  */
 export function FullCheck() {
   const { t, tx, lang } = useI18n(), me = useMe(), check = useFileCheck(), toast = useToast(), words = useWords(), gets = useGets(), access = useAccess(), status = useStatus(), scenario = useScenario('full-check'), touring = useTouring(), main = useRef<HTMLButtonElement>(null), top = useRef<HTMLDivElement>(null), board = useRef<HTMLDivElement>(null)
-  const [photo, setPhoto] = useState<Sample>(), [other, setOther] = useState<Sample>(), [own, setOwn] = useState<Plan>(), plan = own ?? standard(lang)
+  const [photo, setPhoto] = useState<Sample>(), [other, setOther] = useState<Sample>(), [own, setOwn] = useState<Plan>(), usual = standard(lang, waysFor(me.services).ask), plan = own ?? usual
   const [setting, setSetting] = useState(false), [closer, setCloser] = useState(false), [asking, setAsking] = useState<StepId | null>(null)
   const shut = (step: StepId, p: Plan): Why | null => { const id = serviceOf(step, p); return !me.available.includes(id) ? 'off' : me.services.includes(id) ? null : 'locked' }
-  const chain = useChain((step, g) => shut(step, g.plan) ?? (step === 'match' && !g.other ? 'noPhoto' : null)), { states, face, running, now, held, over, last } = chain
+  const chain = useChain((step, g) => shut(step, g.plan) ?? (step === 'match' && !g.other ? 'noPhoto' : null), p => me.services.includes('image-quality-check') && p.questions.every(standardOne)), { states, face, running, now, held, over, last } = chain
   const given = photo && ({ photo, other, plan } as Given), n = steps.length, title = (i: number) => t(`full_${steps[i]}`), usable = fullNeeds.some(id => me.services.includes(id))
   useTab(running && `${now + 1}/${n}`, t(held >= 0 ? 'tabStopped' : 'tabDone'))
 

@@ -4,7 +4,7 @@ An internal web portal for identity checks. Staff sign in, upload a photo, recor
 
 Bishop gives the answer. The decision stays with the person.
 
-> **This is the engraved theme (0.13.0-engraved.1), not the main version.** Everything is drawn with fine lines, like the pattern on a banknote or in a passport: the lines run in violet, wine, brick and ochre, part around a turned chess bishop and change with the answer to a check. In dark mode it's the same print under a UV lamp, where glowing lines show up that daylight hides.
+> **This is the engraved theme (0.13.0-engraved.2), not the main version.** Everything is drawn with fine lines, like the pattern on a banknote or in a passport: the lines run in violet, wine, brick and ochre, part around a turned chess bishop and change with the answer to a check. In dark mode it's the same print under a UV lamp, where glowing lines show up that daylight hides.
 >
 > It hasn't been tried with real engines, or in Safari or Firefox.
 
@@ -27,7 +27,7 @@ Bishop gives the answer. The decision stays with the person.
 | File tools | Enhance, crop, quality check, file to text code |
 | Model tools | Decision model test, signature simulation, model registry |
 
-Crop, quality check and file to text code run on the person's own computer. The others send the file to an engine. **This repository doesn't contain the engines.** Bishop reaches them through a connector that you write (see [Connecting your own systems](#connecting-your-own-systems)).
+Crop and file to text code run on the person's own computer. The quality check uses face detection and the decision model, for people with access to them, and measures on the person's own computer for everyone else. The others send the file to an engine. **This repository doesn't contain the engines.** Bishop reaches them through a connector that you write (see [Connecting your own systems](#connecting-your-own-systems)).
 
 ![A finished full face check](docs/pictures/result.png)
 
@@ -148,7 +148,7 @@ Use a separate, empty database with `test` in its name. **The tests delete the `
 | `wood-theme` | An earlier look, 0.10.1: a marble bishop on oak, and on walnut in dark mode |
 | `assistant-prototype` | The first trial of **Ask Bishop**, on 0.12.0 |
 
-`main` is the version to start from. The other branches are there to compare, and later fixes are only in `main`.
+`main` is the version to start from. The four other looks on 0.13.0 have its bug fixes and its quality check, but not the pages that explain how the models work. `wood-theme` and `assistant-prototype` are earlier versions, kept as they were.
 
 ## More to read
 
