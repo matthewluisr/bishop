@@ -275,3 +275,21 @@ def test_photos_from_before_are_deleted(join, camera, db):
     setup.migrate()  # Once more, and what's there now stays.
     p.delete("/session")
     assert look(p, SARI).status_code == 200
+
+
+def test_five_people_with_large_photos_on_one_computer(join, camera, db):
+    p = join()
+    for n in range(5):
+        db.execute("INSERT INTO users (username, display_name) VALUES (%s, %s)", [f"person.{n}", f"Person {n}"])
+        assert p.sign_in(f"person.{n}").status_code == 200 and p.post("/session/terms").status_code == 200
+        face = photo(n + 10) + os.urandom(2_900_000)  # Close to the most the server takes, and far more than a camera gives.
+        assert turn_on(p, face).status_code == 200
+        p.delete("/session")
+    assert len(kept_by(p)) == 5 and look(p, face).json()["username"] == "person.4"
+
+
+def test_a_photo_that_is_far_too_large(join, camera):
+    p = join("sari.w")
+    r = turn_on(p, SARI + os.urandom(3 * 1024 * 1024))
+    assert (r.status_code, r.json()) == (413, {"code": "tooLarge"})
+    assert p.http.post("/api/session/face", content=b"", headers={"content-length": str(25 * 1024 * 1024)}).status_code == 413

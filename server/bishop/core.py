@@ -26,6 +26,7 @@ class Problem(Exception):
 
 def open_pool(url: str) -> AsyncConnectionPool:
     return AsyncConnectionPool(url, open=False, min_size=1, max_size=8, timeout=10,
+                               check=AsyncConnectionPool.check_connection,  # After the database restarts, the old connections are dead. This replaces them before anyone gets one.
                                kwargs={"row_factory": dict_row, "options": "-c search_path=bishop -c timezone=UTC"})
 
 

@@ -297,6 +297,23 @@ def test_activity(join, db):
     assert rina.get("/activity", params={"from": "soon"}).status_code == 422
 
 
+def test_going_through_the_whole_log_while_it_grows(join, db):
+    rina = join("rina.k")
+    row = "INSERT INTO activity_log (at, username, area, action, outcome, code) SELECT now() - n / 2 * interval '1 minute', 'x', 'face', 'run', 'success', 'ok' FROM generate_series(%s::int, %s::int) n"
+    db.execute(row, [1, 25])  # Two at a time share a moment.
+    everything = [x["id"] for x in rina.get("/activity", params={"area": "face", "pageSize": 100}).json()["items"]]
+    seen, after = [], {}
+    for _ in range(5):
+        r = rina.get("/activity", params={"area": "face", "pageSize": 10, **after}).json()
+        seen += [x["id"] for x in r["items"]]
+        if len(r["items"]) >= r["total"]:
+            break
+        after = {"after": seen[-1]}
+        db.execute(row, [0, 0])  # Someone does something in the meantime.
+    assert seen == everything and len(set(seen)) == 25
+    assert rina.get("/activity", params={"after": "x"}).status_code == 422 and rina.get("/activity", params={"after": 10**9}).json()["total"] == 0
+
+
 def test_the_server_account_cannot_rewrite_the_log(join, db):
     from conftest import APP
     join("rina.k")
@@ -345,6 +362,24 @@ def test_own_last_checks(join, db):
     for n in range(10, 20):
         db.execute(row, [n, "sari.w", "run", "face-detection", None, "success"])
     assert len(sari.get("/session/recent").json()) == 5
+
+
+def test_own_checks_stay_after_a_new_username(join, db):
+    rina, sari = join("rina.k"), join("sari.w")
+    uid = db.execute("SELECT id FROM users WHERE username = 'sari.w'").fetchone()[0]
+    db.execute("INSERT INTO user_services (user_id, service_id) VALUES (%s, 'face-detection')", [uid])
+    assert sari.run("face-detection", photo(1))
+    before = sari.get("/session/recent").json()
+    assert len(before) == 1 and sari.get("/session/most-used").json() == ["face-detection"]
+    u = next(x for x in rina.get("/users", params={"search": "sari"}).json()["items"] if x["username"] == "sari.w")
+    assert rina.put(f"/users/{u['id']}", json={"username": "sari.wulandari", "displayName": u["displayName"], "status": "active", "roleIds": u["roleIds"], "extraServices": u["extraServices"]}).status_code < 300
+    assert sari.get("/session").json()["username"] == "sari.wulandari"
+    assert sari.get("/session/recent").json() == before and sari.get("/session/most-used").json() == ["face-detection"]
+    # Whoever gets the old name next doesn't get what was done under it.
+    db.execute("INSERT INTO users (username, display_name, created_at) VALUES ('sari.w', 'Someone Else', now() - interval '1 day')")
+    other = join()
+    assert other.sign_in("sari.w").status_code == 200 and other.post("/session/terms").status_code == 200
+    assert other.get("/session/recent").json() == [] and other.get("/session/most-used").json() == []
 
 
 def test_most_used(join, db):

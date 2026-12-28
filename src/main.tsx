@@ -61,5 +61,5 @@ function Pages() {
 
 begin()
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><I18n><HashRouter><Session><Toaster><Leaving><Pages />{config.demo && <DemoPanel />}</Leaving></Toaster></Session></HashRouter></I18n></StrictMode>,
+  <StrictMode><I18n><HashRouter><Session><Toaster><Leaving><Safe bare><Pages /></Safe>{config.demo && <DemoPanel />}</Leaving></Toaster></Session></HashRouter></I18n></StrictMode>,
 )

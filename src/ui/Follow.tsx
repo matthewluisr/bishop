@@ -17,7 +17,7 @@ export function Follow({ as: Tag = 'div', plate = 'rounded-2xl bg-tint', hover, 
     Object.assign(m.style, { opacity: '1', left: `${x}px`, top: `${y}px`, right: `${b.width - x - a.width}px`, bottom: `${b.height - y - a.height}px` })
   }, [])
   const home = useCallback(() => place((rest && box.current?.querySelector('[data-stop]:is([aria-current], [aria-pressed="true"])')) || null), [place, rest])
-  useLayoutEffect(() => { if (rest && !box.current!.matches(':hover')) home() })
+  useLayoutEffect(() => { if (rest && !(hover && box.current!.matches(':hover'))) home() }) // Only a plate that goes along with the pointer waits for it to leave.
   useEffect(() => { const size = new ResizeObserver(() => { if (at.current) home() }); size.observe(box.current!); return () => size.disconnect() }, [home])
   const over = (e: { target: EventTarget }) => { const el = (e.target as Element).closest('[data-stop]'); if (el && el !== at.current && box.current!.contains(el)) place(el) }
   return (
