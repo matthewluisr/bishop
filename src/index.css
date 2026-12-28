@@ -304,7 +304,7 @@ details[open] > summary::after { rotate: -180deg; }
  * The words come first in the page, so whoever listens to it hears what a picture belongs to.
  */
 .full-page { --high: clamp(11.5rem, calc(100dvh - var(--barh) - 38.4rem), 25rem); --between: clamp(1.4rem, 2.6vw, 3.6rem); padding-top: .4rem; }
-.full-page > .head-room { scroll-margin-top: calc(var(--barh) + .8rem); }
+.full-page > .head-room { scroll-margin-top: calc(var(--barh) + var(--soft) - .4rem); } /* Clear of the soft edge under the top bar. */
 .way { position: relative; margin-top: 1.5rem; }
 .way-field { position: absolute; top: 0; left: calc(var(--gutter) * -.5); width: calc(100% + var(--gutter)); height: calc(var(--high) + 3rem); forced-color-adjust: none; }
 .steps { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr); gap: 1rem var(--between); }
