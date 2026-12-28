@@ -38,7 +38,7 @@ def owner():
 
 @pytest.fixture
 def db(owner):
-    owner.execute("TRUNCATE users, access_requests, sessions, activity_log, roles, doc_pages, switches RESTART IDENTITY CASCADE")
+    owner.execute("TRUNCATE users, access_requests, sessions, activity_log, roles, doc_pages RESTART IDENTITY CASCADE")
     owner.execute("UPDATE services SET enabled = true")
     os.environ["BISHOP_DATABASE_URL"] = OWNER
     for role in setup.FIRST_ROLES:

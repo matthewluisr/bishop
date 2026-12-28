@@ -6,7 +6,7 @@ export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v)
 export const step = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 
 /** How many cells there are, how large one is in canvas pixels, and how many canvas pixels make one on the page. */
-export interface Grid { cols: number; rows: number; cw: number; ch: number; scale: number; /** Where the picture itself stands, in cells, when something goes on around it. */ spot?: Spot; /** Where the bishop stands: how low its foot is and how tall it is, as parts of the spot. */ stand?: { foot: number; tall: number } }
+export interface Grid { cols: number; rows: number; cw: number; ch: number; scale: number; /** Where the picture itself stands, in cells, when something goes on around it. */ spot?: Spot }
 interface Spot { x: number; y: number; w: number; h: number }
 export const spotOf = (g: Grid): Spot => g.spot ?? { x: 0, y: 0, w: g.cols, h: g.rows }
 /** How heavy each cell's digit is, its color, and how many cells wide and high the digit is. A large one is spread over all of its cells. */
@@ -55,9 +55,9 @@ export const digit = (q: number, ink: number, stir?: Stir) => Math.round(ink * (
 export const FAINT = 0.035
 export const colorOf = (rgb: ArrayLike<number>, m = 0) => (rgb[m + 2] << 16) | (rgb[m + 1] << 8) | rgb[m]
 
-/** Writes one sign, or a part of a large one. `m` is where it starts on the sheet and `wide` how wide the sheet is. */
-function stamp(px: Uint32Array, at: number, line: number, w: number, h: number, rgb: number, sheet: Sheet, m: number, wide: number) {
-  for (let y = 0; y < h; y++, at += line, m += wide) for (let k = 0; k < w; k++) px[at + k] = (sheet[m + k] << 24) | rgb
+/** Writes one sign, or a part of a large one. `m` is where it starts on the sheet and `wide` how wide the sheet is. `mask` cuts it. */
+function stamp(px: Uint32Array, at: number, line: number, w: number, h: number, rgb: number, sheet: Sheet, m: number, wide: number, mask?: Uint8Array) {
+  for (let y = 0, n = 0; y < h; y++, at += line, m += wide) for (let k = 0; k < w; k++) px[at + k] = ((mask ? (sheet[m + k] * mask[n++]) / 255 : sheet[m + k]) << 24) | rgb
 }
 
 /**
@@ -74,10 +74,10 @@ export class Slate {
   /** Whether a cell has this in it already. `key` stands for the sign, and 0 for none. */
   has(i: number, j: number, key: number, rgb: number) { const q = j * this.cols + i; return this.keys[q] === key && (!key || this.colors[q] === rgb) }
   /** Puts a sign in a cell. Go row by row. */
-  put(i: number, j: number, key: number, rgb: number, sheet?: Sheet, m = 0, wide = this.cw) {
+  put(i: number, j: number, key: number, rgb: number, sheet?: Sheet, m = 0, wide = this.cw, mask?: Uint8Array) {
     const { cols, cw, ch } = this, q = j * cols + i, line = cols * cw, at = j * ch * line + i * cw
     this.keys[q] = key; this.colors[q] = rgb
-    if (sheet) stamp(this.px, at, line, cw, ch, rgb, sheet, m, wide); else for (let y = 0; y < ch; y++) this.px.fill(0, at + y * line, at + y * line + cw)
+    if (sheet) stamp(this.px, at, line, cw, ch, rgb, sheet, m, wide, mask); else for (let y = 0; y < ch; y++) this.px.fill(0, at + y * line, at + y * line + cw)
     if (this.right && j > this.foot) this.hand()
     if (!this.right) { this.left = i; this.right = i + 1; this.top = j } else { this.left = Math.min(this.left, i); this.right = Math.max(this.right, i + 1) }
     this.foot = j + 1

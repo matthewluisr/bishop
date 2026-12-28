@@ -25,10 +25,7 @@ const get = async <T,>(path: string, q: object = {}): Promise<T> => {
 async function form(files: [string, Sample][], fields: Record<string, unknown> = {}) {
   const f = new FormData()
   for (const [k, v] of Object.entries(fields)) f.set(k, typeof v === 'string' ? v : JSON.stringify(v))
-  for (const [k, s] of files) {
-    if (s.example) throw new ApiError('invalidFile') // Every file goes through here, and an example has no business at an engine, whatever page it got to.
-    f.append(k, await (await fetch(s.url)).blob(), s.name)
-  }
+  for (const [k, s] of files) f.append(k, await (await fetch(s.url)).blob(), s.name)
   return f
 }
 async function* lines<T>(path: string, body?: FormData | string, signal?: AbortSignal): AsyncGenerator<T> {
@@ -78,7 +75,6 @@ export const httpApi: BishopApi = {
   signOut: async () => { await send('DELETE', '/session') },
   me: async () => { try { return await get('/session') } catch (e) { if (e instanceof ApiError && e.code === 'signedOut') return null; throw e } },
   acceptTerms: async () => (await send('POST', '/session/terms')).json(),
-  markSeen: async what => { await send('POST', '/session/seen', { what }) },
 
   async *run(id, { a, b, options = {} }, signal) {
     yield { type: 'progress', step: 'uploading' }
@@ -149,8 +145,6 @@ export const httpApi: BishopApi = {
   // An empty department means something here, so it's sent too.
   usage: async ({ days, service, department }) => (await call(`/usage?${new URLSearchParams({ days: String(days), ...(service && { service }), ...(department !== undefined && { department }) })}`)).json(),
   status: () => get('/status'),
-  assistantSwitch: () => get('/assistant/switch'),
-  setAssistantOn: async on => { await send('PUT', '/assistant/switch', { on }) },
   assistantReady: async again => (await get<{ on: boolean }>(`/assistant${again ? '?again=true' : ''}`)).on,
   async *talk(lang, turns, signal) { yield* lines('/assistant', JSON.stringify({ lang, turns }), signal) },
   reviewAccess: () => get('/access-review'),

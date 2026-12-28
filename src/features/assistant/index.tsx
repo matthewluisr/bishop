@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react'
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react'
 import { ArrowUp, MousePointer2, Square, SquarePen, X } from 'lucide-react'
 import { useLocation } from 'react-router'
 import { api } from '../../api'
@@ -22,15 +22,13 @@ import { useTalk, type Entry } from './talk'
 const CHECK = 'bishop-assistant', EVERY = 120_000
 /** Looks again whether the assistant can answer. */
 export const lookAgain = () => dispatchEvent(new Event(CHECK))
-/** Someone just turned it off here, so it goes right away, along with an open conversation. */
-export const turnedOff = () => dispatchEvent(new CustomEvent(CHECK, { detail: 'off' }))
 /** Whether the assistant can answer now. When the language model isn't there, neither is its button, and the rest of the site doesn't notice. */
-export function useAssistant(onOff: () => void) {
-  const { ended } = useSession(), [on, setOn] = useState(false), off = useEffectEvent(onOff)
+export function useAssistant() {
+  const { ended } = useSession(), [on, setOn] = useState(false)
   useEffect(() => {
     if (ended) return
     let live = true
-    const ask = (e?: Event) => { if ((e as CustomEvent | undefined)?.detail === 'off') { setOn(false); off() } if (!document.hidden) api.assistantReady(e?.type === CHECK).then(v => live && setOn(v), () => live && setOn(false)) }, timer = setInterval(ask, EVERY)
+    const ask = (e?: Event) => { if (!document.hidden) api.assistantReady(e?.type === CHECK).then(v => live && setOn(v), () => live && setOn(false)) }, timer = setInterval(ask, EVERY)
     ask(); addEventListener(CHECK, ask); document.addEventListener('visibilitychange', ask)
     return () => { live = false; clearInterval(timer); removeEventListener(CHECK, ask); document.removeEventListener('visibilitychange', ask) }
   }, [ended])

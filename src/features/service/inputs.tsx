@@ -37,9 +37,7 @@ export function useImages(max: number, kind: Kind = 'photo', first?: Sample) {
       if (!isZip(f)) { images.push(f); continue }
       if (f.size > config.limits.zipMb * 1048576) { problems.push(`${f.name}: ${t('tooBig', { mb: config.limits.zipMb })}`); continue }
       const inside = await imagesInZip(f, max + 1).catch(() => null)
-      if (!inside) { problems.push(`${f.name}: ${t('e_invalidFile')}.`); continue }
-      images.push(...inside.images); problems.push(...inside.tooBig.map(n => `${n}: ${t('tooBig', { mb: config.limits.image.maxMb })}`))
-      if (!inside.images.length && !inside.tooBig.length) problems.push(`${f.name}: ${t('zipEmpty')}.`)
+      if (inside?.length) images.push(...inside); else problems.push(`${f.name}: ${t(inside ? 'zipEmpty' : 'e_invalidFile')}.`)
     }
     const good: Sample[] = []
     for (const f of images) { const r = check(f, kind); if (typeof r === 'string') problems.push(`${f.name}: ${r}`); else good.push(r) }
@@ -77,13 +75,13 @@ export const DropSign = ({ on }: { on: boolean }) => { const { t } = useI18n(); 
 export function FileLabel({ onFiles, kind = 'media', types, multiple, className, label, children }: { onFiles: (f: File[]) => void; kind?: Kind; types?: string; multiple?: boolean; className?: string; label: string; children: ReactNode }) {
   return <label className={`cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) ${className}`}><input type="file" accept={types ?? accept(kind, multiple)} multiple={multiple} aria-label={label} className="sr-only" onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onFiles(f) }} />{children}</label>
 }
-export function DropArea({ onFiles, kind, multiple, narrow, className = '', label, hint, ask = 'file', children }: { onFiles: (f: File[]) => void; /** What the assistant calls it. */ ask?: string; kind: Kind; multiple?: boolean; /** Only the most needed words, where there's little room. */ narrow?: boolean; className?: string; label: string; hint?: string; children?: ReactNode }) {
+export function DropArea({ onFiles, kind, multiple, className = '', label, hint, ask = 'file', children }: { onFiles: (f: File[]) => void; /** What the assistant calls it. */ ask?: string; kind: Kind; multiple?: boolean; className?: string; label: string; hint?: string; children?: ReactNode }) {
   const { t } = useI18n(), [over, setOver] = useState(false), l = limitsFor(kind)
   const Icon = { photo: ImagePlus, audio: AudioLines, signature: SignIcon, document: FileText, media: Paperclip }[kind]
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); const f = [...e.dataTransfer.files]; if (f.length) onFiles(multiple ? f : f.slice(0, 1)) }
   return (
-    <div data-ask={ask} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={drop} className={`relative flex flex-col items-center justify-center rounded-2xl border border-dashed bg-tint text-center transition ${narrow ? 'p-2' : 'p-5'} ${over ? 'scale-[1.02] border-yes ring-3 ring-yes/30' : 'border-edge hover:border-strong'} ${className}`}>
-      <FileLabel onFiles={onFiles} kind={kind} multiple={multiple} label={label} className="flex flex-col items-center gap-1.5 rounded-2xl p-2"><Icon size={36} strokeWidth={1.4} className="text-yes" aria-hidden="true" /><span className="mt-1 text-lg leading-tight textlink">{label}</span>{!narrow && <span className="text-balance max-sm:hidden">{t(multiple ? 'orDropMany' : 'orDrop')}</span>}</FileLabel>
+    <div data-ask={ask} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={drop} className={`relative flex flex-col items-center justify-center rounded-2xl border border-dashed bg-tint p-5 text-center transition ${over ? 'scale-[1.02] border-yes ring-3 ring-yes/30' : 'border-edge hover:border-strong'} ${className}`}>
+      <FileLabel onFiles={onFiles} kind={kind} multiple={multiple} label={label} className="flex flex-col items-center gap-1.5 rounded-2xl p-2"><Icon size={36} strokeWidth={1.4} className="text-yes" aria-hidden="true" /><span className="mt-1 text-lg leading-tight textlink">{label}</span><span className="text-balance max-sm:hidden">{t(multiple ? 'orDropMany' : 'orDrop')}</span></FileLabel>
       <p className="mt-1 text-sm text-balance text-quiet">{hint ?? t('fileHint', { types: l.label, mb: l.maxMb })}</p>{children}
     </div>
   )

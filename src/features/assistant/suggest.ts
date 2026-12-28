@@ -17,10 +17,9 @@ export function suggestions(path: string, me: Me): Text[] {
     return [x('How does this page work?', 'Bagaimana cara memakai halaman ini?'), x('What does the score mean?', 'Apa arti skornya?'), x('Which files can I use?', 'Berkas apa yang dapat saya gunakan?')]
   }
   switch (page?.id) {
-    case 'full-check': return [x('How does this page work?', 'Bagaimana cara memakai halaman ini?'), x('What does each step check?', 'Apa yang diperiksa setiap langkah?')]
     case 'users': return [x('How do I add someone?', 'Bagaimana cara menambahkan orang?'), x('How do I change someone’s roles?', 'Bagaimana cara mengubah peran seseorang?'), x('Who has access they don’t use?', 'Siapa yang punya akses tetapi tidak menggunakannya?')]
     case 'access-review': return [x('How do I remove access?', 'Bagaimana cara menghapus akses?')]
-    case 'roles': return [x('How do I create a role?', 'Bagaimana cara membuat peran?'), x('How do I turn off a service?', 'Bagaimana cara menonaktifkan layanan?'), x('How do I turn you off?', 'Bagaimana cara menonaktifkan Anda?')]
+    case 'roles': return [x('How do I create a role?', 'Bagaimana cara membuat peran?'), x('How do I turn off a service?', 'Bagaimana cara menonaktifkan layanan?')]
     case 'access-requests': return [x('How do I approve a request?', 'Bagaimana cara menyetujui permintaan?')]
     case 'activity-log': return [x('Show me what failed last week', 'Tampilkan yang gagal minggu lalu'), x('Who signed in today?', 'Siapa yang masuk hari ini?')]
     case 'usage': return [x('What counts as an engine failure?', 'Apa yang dihitung sebagai kegagalan mesin?')]

@@ -4,7 +4,7 @@ import { day } from '../../lib/dates'
 import type { AccessRequest, ActivityRecord, DocPage, ModelVersion, Person, Role, User } from '../types'
 
 type StoredVersion = Omit<ModelVersion, 'moves'>
-export interface Db { users: User[]; roles: Role[]; requests: AccessRequest[]; log: ActivityRecord[]; people: Person[]; models: { name: string; description: string; versions: StoredVersion[] }[]; off: ServiceId[]; /** Who turned the assistant on or off last. */ assistant?: { on: boolean; changedAt: string | null; changedBy: string | null }; /** Who turned on signing in by face. The demo keeps no photo. */ faces: Record<string, { passwordAt: string; tries: number }>; docs: DocPage[]; /** When someone got a role or a service, if it was after their account was made. */ given: Record<string, string>; /** What each person has been shown once. */ seen: Record<string, string[]>; next: number }
+export interface Db { users: User[]; roles: Role[]; requests: AccessRequest[]; log: ActivityRecord[]; people: Person[]; models: { name: string; description: string; versions: StoredVersion[] }[]; off: ServiceId[]; /** Who turned on signing in by face. The demo keeps no photo. */ faces: Record<string, { passwordAt: string; tries: number }>; docs: DocPage[]; /** When someone got a role or a service, if it was after their account was made. */ given: Record<string, string>; next: number }
 const DAY = 86_400_000
 /** Everyone the pretend company directory knows, including one person who isn't set up in Bishop. */
 export const directory: Record<string, string> = { 'dodi.r': 'Operations' }
@@ -80,5 +80,5 @@ export function seed(): Db {
     if (roll === 6) return { ...run, outcome: 'rejected', code: 'invalidFile', seconds: 1 }
     return { ...run, outcome: 'success', code: 'ok', seconds: 1 + rand(9) }
   })
-  return { users, roles, requests, log, people, models, off: [], faces: {}, docs, given: { 'u1 voice-liveness': ago(5) }, seen: {}, next: 1000 }
+  return { users, roles, requests, log, people, models, off: [], faces: {}, docs, given: { 'u1 voice-liveness': ago(5) }, next: 1000 }
 }

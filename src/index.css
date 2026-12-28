@@ -29,8 +29,8 @@
   /* The space between the words and the picture, and how high the edge is where a page goes out of focus. */
   --col: clamp(2.2rem, 4.6vw, 6.5rem); --soft: 2.6rem;
   /* The faces, cut from the logo, for the check pages. They leave out the ball at the top of the piece: split in two it looks like a bite in each forehead. */
-  --face-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 12 60 108'%3E%3Cpath d='M0 12H60V17.8C52.95 22.55 42.8 27.2 42.8 40.6C42.8 49.6 50.22 54.15 53.9 60.8C54.82 62.46 53.79 64.85 51.3 65.9C49.09 66.84 47.71 68.22 47.4 70.4C47.11 72.48 51.49 73.4 51.6 76.5C51.67 78.4 49.78 79.89 47.7 79.6C49.56 80 51.14 81.7 51 84.4C50.85 87.2 47.05 87.81 46.8 90.2C46.55 92.59 49.15 93.6 49.2 96.4C49.29 101.6 44.99 105.78 39 106.2C34.01 106.55 28.8 111.6 28.8 120H0Z'/%3E%3C/svg%3E");
-  --face-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='60 12 60 108'%3E%3Cpath d='M120 120H91.2C91.2 111.6 85.99 106.55 81 106.2C75.01 105.78 70.71 101.6 70.8 96.4C70.85 93.6 73.45 92.59 73.2 90.2C72.95 87.81 69.15 87.2 69 84.4C68.86 81.7 70.44 80 72.3 79.6C70.22 79.89 68.33 78.4 68.4 76.5C68.51 73.4 72.89 72.48 72.6 70.4C72.29 68.22 70.91 66.84 68.7 65.9C66.21 64.85 65.18 62.46 66.1 60.8C69.78 54.15 77.2 49.6 77.2 40.6C77.2 27.2 67.05 22.55 60 17.8V12H120Z'/%3E%3C/svg%3E");
+  --face-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 12 60 108'%3E%3Cpath d='M0 12H60V20.8C52.03 25.97 37.26 31.4 37 46.4C36.87 53.9 50.34 56.8 52.6 69.6C52.95 71.57 50 73.48 47.6 73.4C44.4 73.29 41.21 75.41 41 78.4C40.8 81.19 46.34 81.6 46.2 85.6C46.1 88.6 40.7 89.6 40.6 92.4C40.5 95.4 41.86 96.01 41.6 99C41.22 103.38 37.57 106.9 32.8 107.4C28.03 107.9 25 112 25 120H0Z'/%3E%3C/svg%3E");
+  --face-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='60 12 60 108'%3E%3Cpath d='M120 120H95C95 112 91.97 107.9 87.2 107.4C82.43 106.9 78.78 103.38 78.4 99C78.14 96.01 79.5 95.4 79.4 92.4C79.3 89.6 73.9 88.6 73.8 85.6C73.66 81.6 79.2 81.19 79 78.4C78.79 75.41 75.6 73.29 72.4 73.4C70 73.48 67.05 71.57 67.4 69.6C69.66 56.8 83.13 53.9 83 46.4C82.74 31.4 67.97 25.97 60 20.8V12H120Z'/%3E%3C/svg%3E");
 }
 
 @layer base {
@@ -52,14 +52,14 @@
     color-scheme: light; color: var(--ink);
     --paper: #ffffff; --tint: #f5f5f6; --ink: #101113; --quiet: #5a5d63; --line: #e3e4e7; --edge: #83868c; --strong: #101113; --strong-soft: #383b40; --ground: #ffffff;
     --yes: #2b5cff; --no: #cc3e0e; --danger: #b82a08; --alarm: #fdece5; --focus: #2b5cff;
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101113' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); --piece: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='25 1 70 119'%3E%3Cpath fill='%23101113' d='M94 120C93.76 113 88.6 105.83 82 105.6C75.6 105.38 69.8 99 69.8 93.6C69.8 89.6 74.16 88 74 85C73.83 81.8 68.69 80.6 68.8 77.4C68.91 74.2 74.29 72.78 74 70.4C73.56 66.83 65.93 65.19 66.2 62.6C67.12 53.85 79.53 50 79.4 42.6C79.18 30.2 67.46 25.43 60 20.4C52.54 25.43 40.82 30.2 40.6 42.6C40.47 50 52.88 53.85 53.8 62.6C54.07 65.19 46.44 66.83 46 70.4C45.71 72.78 51.09 74.2 51.2 77.4C51.31 80.6 46.17 81.8 46 85C45.84 88 50.2 89.6 50.2 93.6C50.2 99 44.4 105.38 38 105.6C31.4 105.83 26.24 113 26 120Z'/%3E%3Ccircle fill='%23101113' cx='60' cy='9.8' r='6.8'/%3E%3Cpath fill='%23f5f5f6' d='M62.82 54.02L57.58 48.78L88.38 17.98L93.62 23.22Z'/%3E%3C/svg%3E");
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101113' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); --piece: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='25 1 70 119'%3E%3Cpath fill='%23101113' d='M95 120C95 112 91.97 107.9 87.2 107.4C82.43 106.9 78.78 103.38 78.4 99C78.14 96.01 79.5 95.4 79.4 92.4C79.3 89.6 73.9 88.6 73.8 85.6C73.66 81.6 79.2 81.19 79 78.4C78.79 75.41 75.6 73.29 72.4 73.4C70 73.48 67.05 71.57 67.4 69.6C69.66 56.8 83.13 53.9 83 46.4C82.74 31.4 67.97 25.97 60 20.8C52.03 25.97 37.26 31.4 37 46.4C36.87 53.9 50.34 56.8 52.6 69.6C52.95 71.57 50 73.48 47.6 73.4C44.4 73.29 41.21 75.41 41 78.4C40.8 81.19 46.34 81.6 46.2 85.6C46.1 88.6 40.7 89.6 40.6 92.4C40.5 95.4 41.86 96.01 41.6 99C41.22 103.38 37.57 106.9 32.8 107.4C28.03 107.9 25 112 25 120Z'/%3E%3Ccircle fill='%23101113' cx='60' cy='10' r='6.8'/%3E%3Cpath fill='%23f5f5f6' d='M62.82 54.02L57.58 48.78L88.38 17.98L93.62 23.22Z'/%3E%3C/svg%3E");
   }
   .bg-marker { --quiet: #45474b; --danger: #8f1d02; --line: rgb(16 17 19 / .22); --focus: #101113; }
   [data-mode='dark'], [data-mode='dark'] :is(.on-paper, dialog:not(.on-rind)):not(.on-light *, .bg-marker *) {
     color-scheme: dark;
     --paper: #0d0e10; --tint: #18191c; --ink: #f2f2f3; --quiet: #a6a9af; --line: #2c2e33; --edge: #74777e; --strong: #f2f2f3; --strong-soft: #cfd1d5; --ground: #0d0e10;
     --yes: #6485ff; --no: #f0622f; --danger: #ff9d7e; --alarm: #3a1a10; --focus: #9db4ff;
-    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f2f3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); --piece: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='25 1 70 119'%3E%3Cpath fill='%23f2f2f3' d='M94 120C93.76 113 88.6 105.83 82 105.6C75.6 105.38 69.8 99 69.8 93.6C69.8 89.6 74.16 88 74 85C73.83 81.8 68.69 80.6 68.8 77.4C68.91 74.2 74.29 72.78 74 70.4C73.56 66.83 65.93 65.19 66.2 62.6C67.12 53.85 79.53 50 79.4 42.6C79.18 30.2 67.46 25.43 60 20.4C52.54 25.43 40.82 30.2 40.6 42.6C40.47 50 52.88 53.85 53.8 62.6C54.07 65.19 46.44 66.83 46 70.4C45.71 72.78 51.09 74.2 51.2 77.4C51.31 80.6 46.17 81.8 46 85C45.84 88 50.2 89.6 50.2 93.6C50.2 99 44.4 105.38 38 105.6C31.4 105.83 26.24 113 26 120Z'/%3E%3Ccircle fill='%23f2f2f3' cx='60' cy='9.8' r='6.8'/%3E%3Cpath fill='%2318191c' d='M62.82 54.02L57.58 48.78L88.38 17.98L93.62 23.22Z'/%3E%3C/svg%3E");
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f2f3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); --piece: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='25 1 70 119'%3E%3Cpath fill='%23f2f2f3' d='M95 120C95 112 91.97 107.9 87.2 107.4C82.43 106.9 78.78 103.38 78.4 99C78.14 96.01 79.5 95.4 79.4 92.4C79.3 89.6 73.9 88.6 73.8 85.6C73.66 81.6 79.2 81.19 79 78.4C78.79 75.41 75.6 73.29 72.4 73.4C70 73.48 67.05 71.57 67.4 69.6C69.66 56.8 83.13 53.9 83 46.4C82.74 31.4 67.97 25.97 60 20.8C52.03 25.97 37.26 31.4 37 46.4C36.87 53.9 50.34 56.8 52.6 69.6C52.95 71.57 50 73.48 47.6 73.4C44.4 73.29 41.21 75.41 41 78.4C40.8 81.19 46.34 81.6 46.2 85.6C46.1 88.6 40.7 89.6 40.6 92.4C40.5 95.4 41.86 96.01 41.6 99C41.22 103.38 37.57 106.9 32.8 107.4C28.03 107.9 25 112 25 120Z'/%3E%3Ccircle fill='%23f2f2f3' cx='60' cy='10' r='6.8'/%3E%3Cpath fill='%2318191c' d='M62.82 54.02L57.58 48.78L88.38 17.98L93.62 23.22Z'/%3E%3C/svg%3E");
   }
   .on-rind {
     color-scheme: dark; color: #fff;
@@ -209,22 +209,6 @@ details[open] > summary::after { rotate: -180deg; }
 .anchor { scroll-margin-top: var(--barh); }
 .roomy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem clamp(.8rem, 1.6vw, 2rem); }
 
-/* How a model works: the words scroll on the left, and one picture on the right changes along with them. */
-.how { display: grid; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); column-gap: var(--col); padding-inline: var(--gutter); }
-.how .room { min-height: calc(100dvh - var(--barh)); padding-block: 2rem; }
-/* On a low window, such as a small laptop's, every step still fits on one screen. */
-@media (height < 800px) { .how .room { padding-block: .8rem; } .how .room .num { margin-bottom: .3rem; } .how .room > div { margin-top: .9rem; gap: .7rem; font-size: 1.08rem; line-height: 1.5; } .how .room > div > div { margin-top: 0; } .lead { row-gap: 1rem; } .lead .text-xl { font-size: 1.08rem; line-height: 1.45; } .lead > :last-child { gap: .7rem; } .limits > ul { margin-top: 1.2rem; } .limits > ul + div { margin-top: 1.6rem; } }
-.how .show > div { position: sticky; top: var(--barh); height: calc(100dvh - var(--barh)); display: flex; flex-direction: column; align-items: center; padding-block: 1.2rem; }
-/* The people below the page about face search, in five lines, or in three on a wide window. */
-.crowd { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: clamp(5px, .45vw, 12px); }
-@media (min-aspect-ratio: 3/2) { .crowd { grid-template-columns: repeat(30, minmax(0, 1fr)); } }
-/* The photos below the page about spoof detection: six kinds of copies, and everyone who was really there. */
-.kinds { display: grid; gap: clamp(1rem, 2.6vh, 2rem) clamp(1.2rem, 2vw, 2.4rem); }
-.kinds > [role=group] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(.8rem, 1.3vw, 1.6rem); }
-.kinds .people { display: grid; grid-template-columns: repeat(36, minmax(0, 1fr)); gap: .3rem; }
-.how canvas { flex: 1; min-height: 0; width: 100%; user-select: none; }
-@media (width < 1000px) { .how { grid-template-columns: minmax(0, 1fr); } .how .show { order: -1; position: sticky; top: var(--barh); z-index: 5; background: var(--paper); } .how .show > div { position: static; height: 46dvh; } .how .room { min-height: 60dvh; } }
-
 /* A picture made of signs and digits. It fills the box around it, and `art/plate.ts` gives its parts their places. What it shows stands in `.spot`, and the field goes on around that to every edge. */
 .numbers { --r: 0; --x: 50%; --y: 50%; position: absolute; inset: 0; overflow: hidden; border-radius: inherit; forced-color-adjust: none; }
 .spot { position: absolute; inset: 9% 5% 5%; }
@@ -298,30 +282,6 @@ details[open] > summary::after { rotate: -180deg; }
 .facing .slot { height: calc(84 * var(--u)); }
 .answer { --gap: clamp(2.5rem, 4vw, 5.5rem); container-type: inline-size; justify-self: end; width: 100%; max-width: calc(50rem + var(--gap) + var(--gutter)); padding: calc(5 * var(--u)) var(--gutter) 6rem var(--gap); }
 @media (width < 900px) { .facing { grid-template-columns: minmax(0, 1fr); } .facing > .holds { position: relative; top: 0; } .facing .half { padding-inline: var(--gutter); } .facing .half > :not(.strip) { width: 100%; } .strip { display: none; } .answer { padding: 2rem var(--gutter) 5rem; } .pair { --u: 1.6px; height: auto; } }
-
-/*
- * The full face check: four steps from left to right, with the field of signs behind the photos. `features/full/Way.tsx` draws it. The photos get the height the screen has left, so all of it shows without scrolling.
- * The words come first in the page, so whoever listens to it hears what a picture belongs to.
- */
-.full-page { --high: clamp(11.5rem, calc(100dvh - var(--barh) - 38.4rem), 25rem); --between: clamp(1.4rem, 2.6vw, 3.6rem); padding-top: .4rem; }
-.full-page > .head-room { scroll-margin-top: calc(var(--barh) + .8rem); }
-.way { position: relative; margin-top: 1.5rem; }
-.way-field { position: absolute; top: 0; left: calc(var(--gutter) * -.5); width: calc(100% + var(--gutter)); height: calc(var(--high) + 3rem); forced-color-adjust: none; }
-.steps { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr); gap: 1rem var(--between); }
-.steps > li { display: grid; grid-template-rows: subgrid; grid-row: span 2; min-width: 0; }
-.view { order: -1; display: grid; place-items: center; height: var(--high); margin-block: 1.5rem; }
-.view.twice { grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 1fr); }
-.steps > :last-child .view.twice { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.1rem, 2vw, 2.4rem); }
-.goes { margin-inline: .5rem; }
-.holds-one { position: relative; container-type: size; display: grid; place-items: center start; width: 100%; height: 100%; min-width: 0; }
-.pic { position: relative; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); border-radius: 1rem; background: var(--tint); }
-.pic.fills { --shape: .8 !important; }
-.steps > :last-child .pic.fills, .steps > :first-child .pic.fills { width: 100%; height: min(100cqh, 100cqw * 1.45); aspect-ratio: auto; }
-.waits { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 1rem; background: color-mix(in srgb, var(--paper) 78%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
-/* The two photos stop where the bishop stands. */
-.stands { --piece-ink: var(--strong); position: absolute; bottom: 0; left: 50%; height: 48%; translate: -50% 0; overflow: visible; pointer-events: none; fill: var(--piece-ink); stroke: var(--paper); stroke-width: 15; stroke-linejoin: round; paint-order: stroke; }
-.view.yes .stands { --piece-ink: var(--yes); } .view.no .stands { --piece-ink: var(--no); } .view.look .stands { --piece-ink: var(--marker); }
-@media (width < 1000px) { .steps { grid-template-columns: minmax(0, 1fr); } .way-field { display: none; } }
 
 /*
  * Motion. It follows the mark: two halves meet. Three rules keep it out of the way: nothing waits for an animation to finish,
@@ -434,28 +394,6 @@ dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 :root[data-whole] .hand[data-on] { view-transition-name: hand; }
 @media print { .talk, .hand, .aim, .aside-note { display: none; } }
 
-/*
- * The tour. A soft veil lies over the page, with a round opening for what it's about, and none of it is in the way of the page itself. `features/tour/guide.ts` draws the veil and moves the bishop and the note.
- */
-.tour { position: fixed; z-index: 39; inset: 0; pointer-events: none; }
-.tour > canvas { position: absolute; top: 0; left: 0; }
-.tour-tile { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; box-shadow: 0 .6rem 1.6rem -.5rem rgb(0 0 0 / .5), 0 0 0 1px var(--line); }
-.tour-tile > svg { height: 1.7rem; }
-.tour-piece { position: absolute; top: 0; left: 0; opacity: 0; transition: opacity .18s; }
-.tour-piece[data-on] { opacity: 1; }
-.tour-note { position: absolute; top: 0; left: 0; width: min(24rem, 100vw - 2rem); padding: 1.3rem 1.5rem 1.35rem; border-radius: 1.4rem; opacity: 0; visibility: hidden; pointer-events: auto; transition: opacity .13s, visibility 0s .13s; }
-.tour-note[data-on='in'] { opacity: 1; visibility: visible; transition: none; animation: rise calc(.32s * var(--pace)) var(--ease); }
-/* How far along it is: blue into orange, like everything that shows the way. */
-.tour-way { height: 4px; margin: 1.1rem 0 1rem; border-radius: 9px; background: var(--line); }
-.tour-way > i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--yes) 12%, #a35fc4 50%, var(--no) 88%); transition: clip-path calc(.45s * var(--pace)) var(--ease); }
-/* The offer on the start page stands at the right, over the picture, and the bishop lies on its corner. */
-.offer { position: relative; width: min(27rem, 100%); margin: auto 0 1.2rem auto; animation: rise calc(.5s * var(--pace)) var(--ease) backwards; }
-.offer .tour-tile { position: absolute; z-index: 1; top: -1.5rem; left: -1.5rem; }
-.tour-chip { position: absolute; bottom: 1.2rem; left: max(var(--gutter), 5rem); display: flex; align-items: center; padding: .35rem .5rem .35rem .35rem; border-radius: 99rem; pointer-events: auto; }
-.tour-chip .tour-tile { box-shadow: 0 0 0 1px var(--line); }
-@media print { .tour { display: none; } }
-@media (forced-colors: active) { .tour > canvas { display: none; } .tour-note, .tour-chip { border: 1px solid; } }
-
 /* From one page to the next, one blends into the other, and what `lib/motion.ts` names moves to its new place. Within a page, only what's named takes part. */
 :root { --blend: .2s; }
 :root[data-turning], :root[data-turning] *, :root[data-turning] *::before, :root[data-turning] *::after { transition: none !important; }
@@ -486,13 +424,11 @@ dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 .paper > header p, .paper figcaption span, .paper small, .paper .facts dt, .paper > footer { color: var(--quiet); }
 .paper h1 { display: flex; align-items: center; gap: .32em; margin: .3em 0 .22em; font-size: 2.25em; font-weight: 500; line-height: 1.1; letter-spacing: -.035em; }
 .paper h1 > :first-child:not(:last-child) { width: 1.05em; height: 1.05em; }
-.paper .example { padding: .55em .9em; border-radius: calc(1.6 * var(--mm)); background: var(--tint); font-weight: 600; }
 .paper .body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(8 * var(--mm)); align-items: start; }
 .paper .body.bare { grid-template-columns: minmax(0, 1fr); }
 .paper .shots { display: flex; gap: calc(5 * var(--mm)); }
 .paper figure { width: calc(50 * var(--mm)); margin: 0; }
 .paper figure > div { display: grid; place-items: center; height: calc(64 * var(--mm)); overflow: hidden; border-radius: calc(2 * var(--mm)); background: var(--tint); text-align: center; }
-.paper .low figure > div { height: calc(44 * var(--mm)); }
 .paper figure img { width: 100%; height: 100%; object-fit: contain; }
 .paper figure p { display: grid; justify-items: center; gap: .5em; color: var(--quiet); }
 .paper figcaption { display: grid; margin-top: .6em; font-size: .92em; line-height: 1.35; }
@@ -501,16 +437,11 @@ dialog[open]::backdrop { animation: fade calc(.3s * var(--pace)) ease-in-out; }
 .paper .found dl > div { display: flex; align-items: baseline; gap: 1em; padding: .55em 0; border-top: 1px solid var(--line); }
 .paper .found dl > :first-child:not(.scale + dl > *) { border-top: 0; }
 .paper .found dl > :has(img) { align-items: center; }
-.paper .found dt:has(img) { display: flex; align-items: center; gap: 1em; }
-.paper .found dl > :has(.signed) { align-items: start; }
-.paper .signed { display: flex; gap: .5em; }
-.paper .signed > span { width: 1.42em; height: 1.42em; }
 .paper .found dt { flex: 1; min-width: 0; }
 .paper .found dd { font-weight: 570; text-align: right; }
 .paper .found dl img { width: calc(13 * var(--mm)); height: calc(16 * var(--mm)); border-radius: calc(1.2 * var(--mm)); object-fit: cover; }
 .paper .found dl.long > div { display: block; }
 .paper .found dl.long dd { text-align: left; font-size: 1.15em; }
-.paper .found dl.long dd small { font-size: .87em; font-weight: 400; }
 .paper small { display: block; font-size: .92em; }
 .paper .scale p { display: flex; align-items: baseline; justify-content: space-between; }
 .paper .scale output { font-size: 2.4em; line-height: 1; }

@@ -8,8 +8,6 @@ const SLOW = 7 // Milliseconds. If drawing takes longer, a changing picture is d
 const ACROSS = 132 // Signs at most. A larger screen gets larger ones, not more, so it stays quick.
 const BEAT = 40 // The slow change: this many milliseconds from one step to the next. Digits change with every third.
 const LATE = 40 // Milliseconds from one frame to the next. A computer that needs longer than that gets fewer steps, and in the end none.
-/** The bishop stands on the lower edge, with a little of its foot below that. HEAD is what stays free above it, as a part of the height, and MOST how tall it gets, as a part of the square. */
-const LOW = 1.05, HEAD = 0.04, MOST = 1.7, BALL = 8.8 / 120
 const ROOM = 0.35 // How far the digits stay away from the outline, in cells of the field.
 
 /** The time for the slow change, in seconds. All pictures share it, so one page blends into the next without a jump. It starts at a moment that looks good standing still. */
@@ -48,15 +46,14 @@ export class Plate {
     const cw = 2 * Math.max(3, Math.round(0.5 * Math.max(parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.62, size / ACROSS) * scale)), w = Math.max(24, Math.floor((size * scale) / cw / 12) * 12)
     const middle = Math.round((spot.offsetLeft + spot.offsetWidth / 2) * scale), top = Math.round((spot.offsetTop + spot.offsetHeight / 2) * scale - (w * cw) / 2)
     const before = Math.ceil(middle / cw), after = Math.ceil((box.clientWidth * scale - middle) / cw), above = Math.max(0, Math.ceil(top / cw)), rows = above + Math.ceil((box.clientHeight * scale - top) / cw)
-    const one = w * cw, edge = (box.clientHeight * scale - top) / one, tall = Math.min((edge - ((spot.offsetTop + HEAD * box.clientHeight) * scale - top) / one) / (LOW - 0.03), MOST), ball = (edge - tall * (LOW - BALL)) * w, foot = Math.round(ball) / w + tall * (1 - BALL) // The middle of its ball lies between two rows, so that's as round as it can be.
-    const g = (this.g = { cols: before + after, rows, cw, ch: cw, scale, spot: { x: before - w / 2, y: above, w, h: w }, stand: { foot, tall } }), dw = cw / 2, dh = Math.round(dw * TALL), inner = (this.inner = { cols: w * 2, rows: Math.ceil(((rows - above) * cw) / dh), cw: dw, ch: dh, scale, spot: { x: 0, y: 0, w: w * 2, h: (w * cw) / dh } })
+    const g = (this.g = { cols: before + after, rows, cw, ch: cw, scale, spot: { x: before - w / 2, y: above, w, h: w } }), dw = cw / 2, dh = Math.round(dw * TALL), inner = (this.inner = { cols: w * 2, rows: Math.ceil(((rows - above) * cw) / dh), cw: dw, ch: dh, scale, spot: { x: 0, y: 0, w: w * 2, h: (w * cw) / dh } })
     const place = (c: HTMLCanvasElement, left: number, top: number, cols: number, rows: number, w: number, h: number) => { Object.assign(c.style, { left: `${left / scale}px`, top: `${top / scale}px`, width: `${(cols * w) / scale}px`, height: `${(rows * h) / scale}px` }); return new Slate(c.getContext('2d')!, cols, rows, w, h) }, [l, r, d] = this.canvases
     this.halves = [{ slate: place(l, middle - before * cw, top - above * cw, before, rows, cw, cw), first: 0 }, { slate: place(r, middle, top - above * cw, after, rows, cw, cw), first: before }]
     this.inside = place(d, middle - (w / 2) * cw, top, inner.cols, inner.rows, dw, dh)
     this.at = { left: (middle - (w / 2) * cw) / scale, top: top / scale, width: (w * cw) / scale, height: (w * cw) / scale }
     for (const [k, v] of Object.entries(this.at)) box.style.setProperty(`--${k}`, `${v}px`)
     this.crown = new Float32Array(g.cols * g.rows)
-    each(g, (q, u, v) => { this.crown[q] = 1 - step(0.3, 1, Math.hypot((u - 0.5) / tall / 0.32, Math.max(0, (v - foot) / tall + 1.04) / 0.13)) })
+    each(g, (q, u, v) => { this.crown[q] = 1 - step(0.3, 1, Math.hypot((u - 0.5) / 0.32, Math.max(0, v + 0.07) / 0.13)) })
     this.waves = new Waves(g); this.color = new Uint32Array(g.cols * g.rows); this.mid = { outline: new Outline(g), digits: blank(inner.cols * inner.rows) }
     this.kept.clear(); this.old = null; this.paintColor(); this.goal = this.make(); this.settle(); if (this.mesh < 1) this.wake()
   }
@@ -70,8 +67,8 @@ export class Plate {
     if (drawable(this.scene)) this.kept.set(this.scene, had)
     return had
   }
-  /** Writes whatever is different now. */
-  private paint(p: Picture, { field = true, stir }: { field?: boolean; stir?: Stir } = {}) {
+  /** Writes whatever is different now. `outline`: that has changed as well. */
+  private paint(p: Picture, { outline = false, field = true, stir }: { outline?: boolean; field?: boolean; stir?: Stir } = {}) {
     const g = this.g!, { spot: s } = this
     this.now = p
     if (field) {
@@ -80,20 +77,20 @@ export class Plate {
       if (s.on > 0.01 && !photoOf[this.scene]) for (let j = 0, q = 0; j < g.rows; j++) for (let i = 0; i < g.cols; i++, q++) { const d = ((i + 0.5 - x) / w - s.x) ** 2 + ((j + 0.5 - y) / h - s.y) ** 2; if (d < 0.03) strength[q] = clamp(strength[q] + 0.34 * s.on * Math.exp(-d / 0.006)) }
       // A face on its own fades away over its forehead. Otherwise it would end there in a straight line, halfway across the page.
       if (this.mesh < 1) for (let q = 0; q < this.crown.length; q++) strength[q] *= 1 - this.crown[q] * (1 - this.mesh)
-      for (const { slate, first } of this.halves) write(slate, g, first, strength, this.color, p.outline)
+      for (const { slate, first } of this.halves) write(slate, g, first, strength, this.color, p.outline, outline)
     }
-    this.fill(p, stir)
+    this.fill(p, outline, stir)
   }
   /** Writes the digits inside the outline, each one a little lighter or heavier as the waves go by. */
-  private fill({ digits: c, outline }: Picture, stir?: Stir) {
+  private fill({ digits: c, outline }: Picture, moving: boolean, stir?: Stir) {
     const { inner: { cols, rows, cw, ch }, g, inside: slate, waves: { tide } } = this, { x, y } = spotOf(g!), big = g!.cw
     for (let j = 0, q = 0; j < rows; j++) for (let i = 0; i < cols; i++, q++) {
-      const k = c?.size[q] ?? 1, a = i % k, b = j % k // The middle of a digit decides for all of it, so none is cut.
-      if (!c?.ink[q] || outline.at(x + (i - a + k / 2) / 2, y + ((j - b + k / 2) * ch) / big) + ROOM >= 0) { if (!slate.has(i, j, 0, 0)) slate.put(i, j, 0, 0); continue }
-      const first = q - b * cols - a, was = c.ink[q], ink = clamp(was + sway(was) * tide[(y + ((((j - b + 0.5) * ch) / big) | 0)) * g!.cols + x + ((i - a) >> 1)])
-      const n = digit(first, ink, stir), key = ink < FAINT ? 0 : (n + 1) * 16 + k, rgb = key ? colorOf(c.rgb, q * 3) : 0
-      if (slate.has(i, j, key, rgb)) continue
-      if (key) slate.put(i, j, key, rgb, digits(cw * k, ch * k), n * cw * k * ch * k + b * ch * cw * k + a * cw, cw * k); else slate.put(i, j, 0, 0)
+      const d = c?.ink[q] ? outline.at(x + (i + 0.5) / 2, y + ((j + 0.5) * ch) / big) + ROOM : 1, edge = d > -0.6
+      if (!c || d >= 0.6) { if (!slate.has(i, j, 0, 0)) slate.put(i, j, 0, 0); continue }
+      const k = c.size[q], a = i % k, b = j % k, first = q - b * cols - a, was = c.ink[q], ink = clamp(was + sway(was) * tide[(y + ((((j - b + 0.5) * ch) / big) | 0)) * g!.cols + x + ((i - a) >> 1)])
+      const n = digit(first, ink, stir), key = ink < FAINT ? 0 : (n + 1) * 16 + k + (edge ? 8 : 0), rgb = key ? colorOf(c.rgb, q * 3) : 0
+      if (slate.has(i, j, key, rgb) && !(edge && key && moving)) continue
+      if (key) slate.put(i, j, key, rgb, digits(cw * k, ch * k), n * cw * k * ch * k + b * ch * cw * k + a * cw, cw * k, edge ? outline.cut(x * big + i * cw, y * big + j * ch, cw, ch, true, ROOM) : undefined); else slate.put(i, j, 0, 0)
     }
     slate.hand()
   }
@@ -101,7 +98,7 @@ export class Plate {
   /** Once the photos are there. */
   again() { if (this.scene === 'faces' || !this.g) return; this.kept.clear(); this.goal = this.make(); this.settle() }
   /** Shows the picture that's wanted. */
-  private settle() { this.old = null; this.paint(this.goal) }
+  private settle() { this.old = null; this.paint(this.goal, { outline: true }) }
 
   mode(night: boolean) { if (night === this.night) return; this.night = night; this.kept.clear(); if (this.g) { this.paintColor(); this.goal = this.make(); this.settle() } }
   /** Changes into another picture. `up`: the change runs from the foot to the top, which suits scrolling down. */
@@ -130,7 +127,7 @@ export class Plate {
         if (wa + wb > 0) for (let m = q * 3; m < q * 3 + 3; m++) out.rgb[m] = ((a ? a.rgb[m] * wa : 0) + (b ? b.rgb[m] * wb : 0)) / (wa + wb)
       }
     }
-    this.paint(mid, { stir: q => { const s = how[(q / cols) | 0]; return (luck(q * 5 + beat * 131) - 0.5) * 26 * s * (1 - s) } })
+    this.paint(mid, { outline: true, stir: q => { const s = how[(q / cols) | 0]; return (luck(q * 5 + beat * 131) - 0.5) * 26 * s * (1 - s) } })
   }
 
   /** There's only a photo behind the square itself, and the lens stays where all of it fits. */

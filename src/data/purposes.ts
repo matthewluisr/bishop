@@ -1,4 +1,4 @@
-import type { Place, ServiceId, Text } from './services'
+import type { ServiceId, Text } from './services'
 /** What a service is for. `see` names the service that answers what this one can't. */
 export interface Purpose { why: Text; when: Text[]; limit: Text; see?: ServiceId }
 type Pair = [en: string, id: string]
@@ -6,10 +6,7 @@ const x = ([en, id]: Pair): Text => ({ en, id })
 const p = (why: Pair, when: Pair[], limit: Pair, see?: ServiceId): Purpose => ({ why: x(why), when: when.map(x), limit: x(limit), see })
 
 /** Shown on each service, in access requests and in Documentation. Each `when` finishes "Use it when", and each `limit` finishes "What it won't tell you". */
-export const purposes: Record<Place['id'], Purpose> = {
-  'full-check': p(['Runs the face checks on one photo in the order that makes sense, so nobody compares a face that’s blurry or may not be a live person.', 'Menjalankan pemeriksaan wajah pada satu foto dengan urutan yang tepat, sehingga tidak ada yang membandingkan wajah yang buram atau mungkin bukan orang sungguhan.'],
-    [['You have a new selfie and the photo on an ID', 'Anda memiliki swafoto baru dan foto di KTP'], ['You want to see at which step a photo fails', 'Anda ingin melihat di langkah mana sebuah foto tidak lolos']],
-    ['Who someone is, when you have nothing to compare the photo with.', 'Siapa seseorang, bila Anda tidak memiliki foto pembanding.'], 'face-search-inhouse'),
+export const purposes: Record<ServiceId, Purpose> = {
   'face-matching': p(['Shows how alike two faces are, so you can judge whether they belong to the same person.', 'Menunjukkan seberapa mirip dua wajah, sehingga Anda dapat menilai apakah keduanya milik orang yang sama.'],
     [['You have a selfie and an ID photo to compare', 'Anda memiliki swafoto dan foto KTP untuk dibandingkan'], ['You have a set of photos and want to know if anyone appears twice', 'Anda memiliki sekumpulan foto dan ingin tahu apakah ada orang yang muncul dua kali']],
     ['Whether a photo shows a live person or a copy.', 'Apakah foto menampilkan orang sungguhan atau salinan.'], 'spoof-detection'),
@@ -63,7 +60,7 @@ export const purposes: Record<Place['id'], Purpose> = {
     ['Whether the photo is good enough to check.', 'Apakah foto cukup baik untuk diperiksa.'], 'image-quality-check'),
   'image-quality-check': p(['Saves you from running a check on a photo that’s too small, dark or blurry.', 'Mencegah Anda memeriksa foto yang terlalu kecil, gelap, atau buram.'],
     [['You’re about to use a photo in another check', 'Anda akan memakai foto dalam pemeriksaan lain'], ['A result was unclear and you want to know if the photo is to blame', 'Hasilnya belum jelas dan Anda ingin tahu apakah fotonya penyebabnya']],
-    ['Whether the photo shows a live person.', 'Apakah foto menampilkan orang sungguhan.'], 'spoof-detection'),
+    ['Whether there’s a face in the photo.', 'Apakah ada wajah di foto.'], 'face-detection'),
   'encoding-converter': p(['Lets you move a file through a system that only takes text.', 'Memungkinkan Anda mengirim berkas melalui sistem yang hanya menerima teks.'],
     [['A form or test tool asks for Base64', 'Formulir atau alat uji meminta Base64'], ['You were given a long block of text that should be an image or recording', 'Anda menerima teks panjang yang seharusnya berupa gambar atau rekaman']],
     ['Whether a file is safe to open or share.', 'Apakah berkas aman dibuka atau dibagikan.']),

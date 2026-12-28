@@ -7,7 +7,6 @@ import { useI18n, type Key } from '../../i18n'
 import { useMe, useSession } from '../../session'
 import { Page, PageHead } from '../../Shell'
 import { Ask, Bar, Button, Check, Dialog, Loadable, Switch, Tag, TextField, useLoad, useToast } from '../../ui'
-import { lookAgain, turnedOff } from '../assistant'
 
 const permissions: Permission[] = config.features.accessRequests ? ['manage-users', 'review-requests', 'view-activity'] : ['manage-users', 'view-activity']
 const signs: Record<Permission, typeof Users> = { 'manage-users': Users, 'review-requests': UserCheck, 'view-activity': ScrollText }
@@ -55,25 +54,6 @@ function Switches() {
   )
 }
 
-/** The assistant is one switch for everyone. Without a language model it can't be turned on, but it can always be turned off. */
-function AssistantCard() {
-  const { t, time } = useI18n(), toast = useToast(), state = useLoad(() => api.assistantSwitch(), []), [busy, setBusy] = useState(false), s = state.data, name = config.productName
-  const flip = async () => {
-    setBusy(true)
-    try { await api.setAssistantOn(!s!.on); toast(t(s!.on ? 'sw_offToast' : 'sw_onToast')); if (s!.on) turnedOff(); else lookAgain() } catch { toast(t('saveFailed')) }
-    state.reload(); setBusy(false)
-  }
-  return (
-    <section data-ask="assistant-switch" className="mt-16"><h2 className="say mid">{t('sw_title')}</h2><p className="mt-2 mb-7 max-w-[68ch] text-lg text-quiet">{t('sw_lead', { name })}</p>
-      <Loadable state={state}>{s && <div className="card max-w-[46rem] p-7">
-        <Switch on={s.on} disabled={busy || (!s.on && s.model === 'none')} note={t(s.on ? 'on' : 'off')} onChange={flip}>{t('as_ask', { name })}</Switch>
-        <p className="mt-3 text-lg">{t('sw_body')}</p>
-        {s.model !== 'ready' && <p className="mt-3 font-semibold">{t(s.model === 'none' ? 'sw_none' : 'sw_away')}</p>}
-        {s.changedAt && s.changedBy && <p className="mt-3 text-quiet">{t(s.on ? 'sw_onBy' : 'sw_offBy', { name: s.changedBy, time: time(s.changedAt) })}</p>}
-      </div>}</Loadable></section>
-  )
-}
-
 export function RolesPage() {
   const { t, tx } = useI18n(), toast = useToast(), { refresh } = useSession(), list = useLoad(() => api.listRoles(), []), [editing, setEditing] = useState<(Role & { members: number }) | null | undefined>()
   return (
@@ -86,7 +66,7 @@ export function RolesPage() {
           {r.permissions.length > 0 && <ul className="mt-4 grid gap-2">{r.permissions.map(p => { const Sign = signs[p]; return <li key={p} className="flex gap-3"><Sign size={19} strokeWidth={2.1} className="mt-0.5 shrink-0" aria-hidden="true" />{t(`p_${p}`)}</li> })}</ul>}
           {r.services.length > 0 && r.services.length < engines.length && <ul className="mt-4 flex flex-wrap gap-1.5">{engines.filter(s => r.services.includes(s.id)).map(s => <li key={s.id}><Tag>{tx(s.name)}</Tag></li>)}</ul>}
         </li>
-      ))}</ul><Switches /><AssistantCard /></Loadable></Page>
+      ))}</ul><Switches /></Loadable></Page>
       {editing !== undefined && <RoleForm role={editing} onClose={() => setEditing(undefined)} onSaved={m => { toast(m); setEditing(undefined); list.reload(); refresh() }} />}
     </>
   )

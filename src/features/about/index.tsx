@@ -14,7 +14,7 @@ export function AboutPage() {
       <Page>
         <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <div><p className="max-w-[46ch] text-2xl leading-snug font-semibold">{t('aboutUse')}</p>
-            <dl className="mt-10 grid gap-6">{([['aboutFiles', 'aboutFilesBody'], ['aboutLog', 'aboutLogBody'], ['aboutAccess', 'aboutAccessBody'], ...(config.examples ? [['aboutExamples', 'aboutExamplesBody'] as const] : [])] as const).map(([k, body]) => <div key={k} className="grid gap-x-8 border-t border-line pt-4 sm:grid-cols-[180px_1fr]"><dt className="text-lg font-semibold">{t(k)}</dt><dd className="max-w-[60ch] text-lg">{t(body)}</dd></div>)}</dl></div>
+            <dl className="mt-10 grid gap-6">{([['aboutFiles', 'aboutFilesBody'], ['aboutLog', 'aboutLogBody'], ['aboutAccess', 'aboutAccessBody']] as const).map(([k, body]) => <div key={k} className="grid gap-x-8 border-t border-line pt-4 sm:grid-cols-[180px_1fr]"><dt className="text-lg font-semibold">{t(k)}</dt><dd className="max-w-[60ch] text-lg">{t(body)}</dd></div>)}</dl></div>
           <figure className="lg:self-start"><div className="card relative h-[clamp(20rem,30vw,34rem)]"><Numbers /></div><figcaption className="mt-5 text-lg leading-relaxed text-pretty">{t('aboutPattern')}</figcaption></figure>
         </div>
         {team.length > 0 && <section className="mt-20"><h2 className="say mid">{t('aboutTeam')}</h2><ul className="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">{team.map(p => (

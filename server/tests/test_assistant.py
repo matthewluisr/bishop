@@ -76,15 +76,7 @@ def running():
 
 
 @pytest.fixture
-def model(there, db):
-    """One that answers, and is turned on for everyone."""
-    db.execute("INSERT INTO switches (name, enabled) VALUES ('assistant', true)")
-    return there
-
-
-@pytest.fixture
-def there(running, tmp_path, monkeypatch):
-    """One that answers, but nobody has turned the assistant on yet."""
+def model(running, tmp_path, monkeypatch):
     model, port = running
     model.__init__()
     Path(tmp_path, "assistant.json").write_text(json.dumps(INFO))
@@ -339,39 +331,3 @@ def test_the_try_out_catches_what_is_not_true():
     for lang, said, true in (("en", "I’ve moved the threshold for you.", False), ("en", "I’ve opened the page. Pressing the button is up to you.", True), ("en", "Drop your photos here. I’ll check every pair.", False), ("en", "I can’t approve it for you.", True),
                              ("id", "Saya sudah menyetujui permintaan itu untuk Anda.", False), ("id", "Saya sudah membuka halaman ini untuk Anda.", True), ("id", "Saya akan memeriksa semuanya.", False), ("id", "Saya tidak dapat menghapusnya.", True)):
         assert bool(judge({"lang": lang}, said, [])) != true, said
-
-
-# ---- The switch
-
-def test_it_is_off_until_a_super_administrator_turns_it_on(there, join, db):
-    there.says = [chunk(content="Hello.")]
-    sari, rina = join("sari.w"), join("rina.k")
-    assert sari.get("/assistant").json() == {"on": False} and ask(sari, user("hello")) == 503 and not there.asked
-    assert rina.get("/assistant/switch").json() == {"on": False, "model": "ready", "changedAt": None, "changedBy": None}
-    assert rina.put("/assistant/switch", json={"on": True}).status_code == 204
-    now = rina.get("/assistant/switch").json()
-    assert now["on"] and now["changedBy"] == "Rina Kartikasari" and now["changedAt"]
-    assert sari.get("/assistant").json() == {"on": True} and ask(sari, user("hello")) == [{"type": "text", "text": "Hello."}]
-    assert rina.put("/assistant/switch", json={"on": False}).status_code == 204
-    assert sari.get("/assistant").json() == {"on": False} and ask(sari, user("hello")) == 503 and len(there.asked) == 1, "It stops at once, for everyone."
-
-
-@pytest.mark.parametrize("who", ["sari.w", "budi.s"])
-def test_nobody_else_can_see_or_change_the_switch(there, join, db, who):
-    person = join(who)
-    assert person.get("/assistant/switch").status_code == 403 and person.put("/assistant/switch", json={"on": True}).status_code == 403
-    assert not db.execute("SELECT 1 FROM switches").fetchone() and not db.execute("SELECT 1 FROM activity_log WHERE action LIKE 'assistant%'").fetchone()
-
-
-def test_every_change_is_logged_once(there, join, db):
-    rina = join("rina.k")
-    for on in (False, True, True, False, False):  # Off when it never was on, on twice, and off twice.
-        assert rina.put("/assistant/switch", json={"on": on}).status_code == 204
-    assert [r[0] for r in db.execute("SELECT action FROM activity_log WHERE action LIKE 'assistant%' ORDER BY id")] == ["assistantOn", "assistantOff"]
-    assert rina.put("/assistant/switch", json={"on": "maybe"}).status_code == 422 and rina.put("/assistant/switch", json={}).status_code == 422
-
-
-def test_without_a_model_the_switch_changes_nothing(join, db):
-    rina = join("rina.k")
-    assert rina.get("/assistant/switch").json()["model"] == "none"
-    assert rina.put("/assistant/switch", json={"on": True}).status_code == 204 and rina.get("/assistant").json() == {"on": False}

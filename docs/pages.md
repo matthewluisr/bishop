@@ -85,56 +85,6 @@ Under the search stands what matters to this person right now, in this order:
 - **The services they use most:** up to four, by their own checks in the last 90 days. The server counts them in the activity log and shows them to nobody else. It takes two services before the list appears.
 - **For new people,** how many services they can open and a link to *Your first day with Bishop*. That guide comes with Bishop (`src/data/firstDay.ts`), so keep it up to date when a page or a button it names changes.
 
-## The full face check
-
-One photo goes through four steps in a row, and each step gets what it needs from the ones before it (`src/features/full/`, at `/full-check`):
-
-1. **Find the face** and crop it, with face detection.
-2. **Check the quality** of the cropped face. The decision model answers a few yes-or-no questions about it, for everyone who can use that model, and the size is measured on the person's own computer. For the others, sharpness and brightness are measured there too. Someone can change the questions under **Settings**, or have the photo measured.
-3. **Check for a live person,** with spoof detection. This step gets the whole photo, because the edges of a print or a screen give it away.
-4. **Compare the faces,** with face matching, if there's a second photo.
-
-It stops at the first step that doesn't pass, and says what to do about it. Someone can still go on from there, leave a step out, or change what each step gets under **Settings**. The standard is `full` in `src/config.ts`.
-
-- Each step is an ordinary check of its own service, so the server needs nothing new, the same permissions count, and each step has its own line in the activity log. A step someone has no access to is left out, and the page says so.
-- The photos stand in one line in the field of signs (`Way.tsx`), and the field takes the color of each answer from left to right as it comes in: blue passed, orange didn't, and yellow needs a person to look.
-- The live-person step comes before matching, so a photo of a screen stops there instead of being called the same person.
-
-## The quality check
-
-The page and step 2 of the full check judge a photo the same way (`src/lib/quality.ts`). What counts is the face, not the room behind it:
-
-1. **Face detection** finds the face, and only the cut-out is judged. A photo without a face, such as a scan, is measured as a whole, and the page says that no face was found.
-2. **The decision model** answers the questions in `full.questions` in `src/config.ts`. Yes has to mean that the photo is good, and `fix` is the advice that goes with a no. They always go to the model in the language of `full.askIn`, so the same photo gets the same answer whichever language the page is in. How large the face is gets measured in the browser, because a model sees a resized copy.
-3. **Size, sharpness and brightness** are measured in the browser instead for people without access to the decision model, and when it doesn't answer. The page says so in the second case. The model's failure is in the activity log either way.
-
-- The service is still open to everyone. Face detection and the decision model are ordinary checks with their own access and their own lines in the activity log, so the server needs nothing new.
-- So a photo only stays on the computer for people who can use neither of the two. The line above the button says where the photo goes.
-- To measure for everyone and leave the decision model out, set `full.quality` to `measure`.
-
-## How it works
-
-Pages that show what a model does, in six steps with one picture that changes along with them, and then something to try (`src/features/how/`, words in `src/data/how.ts`):
-
-- `/how/face-matching`: what happens between two photos and a score, and where to draw the line.
-- `/how/face-search`: how one photo finds a person among everyone on file, why a long list isn't searched one by one, and why it goes wrong more often the longer the list gets.
-- `/how/spoof-detection`: how a live person is told from a copy held up to the camera. The small add-on on this page really learns in the browser (`live/learn.ts`), so people can leave out kinds of copies and see what slips through.
-
-They open from the documentation of the service and from **How to read this result**. A service gets such a link as soon as it has a line in `explained` in `src/data/how.ts`. A new page needs its words there, a picture that extends `Scene` (`scene.ts`) and its steps in `Story` (`Story.tsx`).
-
-The people in them are invented, and the numbers are measured with two open models, an ArcFace one and DINOv2, not with Bishop's own engines. The pages say so. How they were measured is in `src/features/how/people/README.md`. Nothing on these pages asks an engine or the server for anything.
-
-## Showing people around
-
-A tour that people can take or leave (`src/features/tour/`, words in `src/data/tour.ts`). It works the real page: everything but one part of the page goes behind a thin veil of signs, a note beside the opening says what it's for, and the button in the note does that step. People can also do each step themselves. Nothing is blocked while it runs, and Esc or the X ends it.
-
-- **It's offered once,** in a small window on the start page: to people who are new, for a service they were just given, and for something new in Bishop. "No thanks" closes it for good. Someone who just goes on finds a new service as a line on the start page the next time, and if the window comes again for something else, it has that service too, so nothing is said in two places. The tour itself stays under **Show me around** in the menu under their name, and under **Show me with an example** in each service's guide.
-- **What someone has been offered** is kept with their account, so another computer doesn't offer it again. In the database that's the table `seen`.
-- **It runs an example.** Nobody in it exists. The answer is a ready one from the browser. Nothing goes to an engine, nothing is in the activity log, and the page and the result sheet both say that it's an example. **Use an example** on a check page does the same without the tour.
-- **When you add something new,** put a line in `news` in `src/data/tour.ts`. Everyone who can use it is told once.
-- **When a page or a button changes,** run the tour once. It finds things by the `data-place` marks on the page, and leaves out what isn't there.
-- To do without all of it, set `tour` to `false` under `features` in `src/config.ts`.
-
 ## Work that isn't lost
 
 - Results of a bulk check, changes in a form and running uploads are kept nowhere else, so Bishop asks before someone leaves them, and offers to download the results first. Once they've been downloaded, it doesn't ask. A page says that it holds such work with `useWork` (`src/lib/work.ts`), and `src/leaving.tsx` asks. The browser asks before the tab is closed.
@@ -187,7 +137,7 @@ Optional, and only after someone turns it on from the menu under their name. The
 
 **Ask Bishop** in the top bar, or Ctrl+K, opens a small panel over the page. Someone types what they need, such as *I have a scanned contract and need the signature*, *Make it dark* or *What does unclear mean?* It answers in a sentence or two, and works the page: the page opens, a soft ring marks what to press, and a note beside it says why. What it changed can be undone in the panel. As soon as someone clicks on the page themselves, it lets go, and offers to go on.
 
-It never starts a check, sends anything or decides anything, and it can't see photos or results. On the server it takes two things: an address of a language model, and a super administrator who turns it on under **Roles**. It starts off, it's on or off for everyone, and only super administrators see the switch. Read *The assistant* in `server/README.md` first. While it's off there's no button, and nothing else changes. In the demo it starts on. In the demo, fixed rules answer in its place (`src/api/mock/assistant.ts`), so it knows far fewer ways of asking than a language model does.
+It never starts a check, sends anything or decides anything, and it can't see photos or results. On the server it's off until there's an address of a language model: read *The assistant* in `server/README.md`. Without one there's no button, and nothing else changes. In the demo, fixed rules answer in its place (`src/api/mock/assistant.ts`), so it knows far fewer ways of asking than a language model does.
 
 | File in `src/features/assistant/` | Does |
 |---|---|

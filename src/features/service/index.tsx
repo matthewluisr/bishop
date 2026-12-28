@@ -28,7 +28,7 @@ function SwitchedOff({ service: s }: { service: Service }) { const { t, tx } = u
 
 function ModePage({ service, list }: { service: Service; list: [Way, Key][] }) {
   const { t } = useI18n(), [mode, setMode] = useState<Way>('one'), { leave } = useLeaving()
-  const top = <div data-place="ways"><Segmented ask="ways" moving={leave} label={t('mode')} value={mode} onChange={setMode} options={list.map(([m, k]) => [m, t(k)])} /></div>
+  const top = <Segmented ask="ways" moving={leave} label={t('mode')} value={mode} onChange={setMode} options={list.map(([m, k]) => [m, t(k)])} />
   if (mode === 'many') return <BatchPanel service={service} top={top} />
   if (mode === 'pairs') return <PairsPanel service={service} top={top} />
   if (mode === 'people') return <PeoplePanel service={service} top={top} />

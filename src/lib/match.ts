@@ -1,6 +1,6 @@
 import { keywords } from '../data/keywords'
 import { purposes } from '../data/purposes'
-import { categories, type Lang, type Place } from '../data/services'
+import { categories, type Lang, type Service } from '../data/services'
 
 /** Small words people type in a question, which say nothing about the service. */
 const small = new Set('a an and any are as at be can check checking could did do does for from have how i if in is it its me my need of on or please should some something test that the their them there these they this to too want was were what where which with would you your ada adalah agar akan apa apakah atau bagaimana bahwa bisa cara cek dan dapat dari dengan di harus ingin ini itu jika kalau ke mana mau memeriksa mencari menggunakan mengecek periksa pada perlu saya sebuah seorang suatu sudah tes tolong untuk yang'.split(' '))
@@ -10,7 +10,7 @@ export const has = (text: string, w: string) => text.startsWith(w) || text.inclu
 export const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** Services that fit what someone typed, a word or a whole question. The ones that fit most of its words come first, and a word in the name counts most. */
-export function rank<T extends Place>(q: string, all: T[], lang: Lang) {
+export function rank(q: string, all: Service[], lang: Lang) {
   const typed = plain(q).split(' ').filter(Boolean), telling = typed.filter(w => !small.has(w)), words = (telling.length ? telling : typed).map(stem)
   if (!words.length) return []
   const list = all.map(s => {

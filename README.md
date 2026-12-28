@@ -4,12 +4,13 @@ An internal web portal for identity checks. Staff sign in, upload a photo, recor
 
 Bishop gives the answer. The decision stays with the person.
 
+> **This is the assistant prototype (0.12.0-assistant.1), not the main version.** It adds **Ask Bishop**, a small panel that answers questions, opens pages and points at what to press. It never runs a check or decides anything. On the server it's off until you set the address of a language model: see [The assistant](server/README.md#the-assistant). In the demo, fixed rules answer instead of a model.
+>
+> So far it has only been tried with much smaller models than the one it's meant for. Those sometimes explained scores wrongly, so test yours with `python -m bishop try-assistant` first.
+
 ![Bishop's start page](docs/pictures/start.png)
 
 - **For staff:** 18 checks and tools in one place, with an explanation of what each result means and what it doesn't
-- **Full face check:** one photo goes through finding and cropping the face, quality, a live-person check and matching, one after the other
-- **How it works:** three pages show what face matching, face search and spoof detection do with a photo, step by step, with things to try
-- **Help on the page:** a tour that people can take or leave, and **Ask Bishop**, an assistant that explains things and opens the right page. The assistant is off until a super administrator turns it on
 - **For administrators:** roles, access requests, an access review, usage figures and a full activity log
 - **In English and Indonesian**, in light and dark, for desktop and wide screens
 
@@ -24,9 +25,9 @@ Bishop gives the answer. The decision stays with the person.
 | File tools | Enhance, crop, quality check, file to text code |
 | Model tools | Decision model test, signature simulation, model registry |
 
-Crop and file to text code run on the person's own computer. The quality check uses face detection and the decision model, for people with access to them, and measures on the person's own computer for everyone else. The others send the file to an engine. **This repository doesn't contain the engines.** Bishop reaches them through a connector that you write (see [Connecting your own systems](#connecting-your-own-systems)).
+Crop, quality check and file to text code run on the person's own computer. The others send the file to an engine. **This repository doesn't contain the engines.** Bishop reaches them through a connector that you write (see [Connecting your own systems](#connecting-your-own-systems)).
 
-![A finished full face check](docs/pictures/result.png)
+![A spoof detection result](docs/pictures/result.png)
 
 ## Try the demo
 
@@ -48,7 +49,7 @@ Sign in with one of these accounts. The password is always `bishop`.
 | `sari.w` | Analyst | Some services, and asking for access to more |
 | `budi.s` | Administrator | Every service, access requests, the activity log and usage |
 | `rina.k` | Super administrator | Everything, including users, roles and documentation |
-| `tri.h` | None yet | What a new person sees, with the tour |
+| `tri.h` | None yet | What a new person sees |
 
 The people and accounts are made up, and so are the results. Nobody in the photos exists: they were made with AI.
 
@@ -74,7 +75,7 @@ python -m bishop add-manager rina.k "Rina Kartikasari"
 uvicorn bishop.app:app --port 8000
 ```
 
-Open <http://localhost:8000> and sign in as `rina.k` with the password `bishop`. All settings are in [server/README.md](server/README.md#settings). **Ask Bishop** needs the address of a language model: see [The assistant](server/README.md#the-assistant).
+Open <http://localhost:8000> and sign in as `rina.k` with the password `bishop`. All settings are in [server/README.md](server/README.md#settings).
 
 ## How it fits together
 
@@ -143,7 +144,7 @@ Use a separate, empty database with `test` in its name. **The tests delete the `
 | `3d-theme` | Another look on 0.13.0: a marble chessboard on which the bishop moves from page to page |
 | `engraved-theme` | Another look on 0.13.0: engraved lines, as on a banknote |
 | `wood-theme` | An earlier look, 0.10.1: a marble bishop on oak, and on walnut in dark mode |
-| `assistant-prototype` | The first trial of **Ask Bishop**, on 0.12.0 |
+| `assistant-prototype` | **This branch.** The first trial of **Ask Bishop**, on 0.12.0 |
 
 `main` is the version to start from. The other branches are there to compare, and later fixes are only in `main`.
 
@@ -151,7 +152,7 @@ Use a separate, empty database with `test` in its name. **The tests delete the `
 
 - [docs/pages.md](docs/pages.md): how the pages work, the design and the reasons behind it
 - [server/README.md](server/README.md): settings, commands, rules and deployment
-- [image-prompts.md](image-prompts.md): prompts for the pictures and the example photos
+- [image-prompts.md](image-prompts.md): prompts for the photos on the start page
 
 ## License
 

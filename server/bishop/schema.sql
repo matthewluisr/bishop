@@ -86,22 +86,6 @@ CREATE TABLE IF NOT EXISTS doc_pages (
   CHECK ((title_en = '') = (body_en = '') AND (title_id = '') = (body_id = '') AND (title_en <> '' OR title_id <> ''))
 );
 
--- What someone has been shown once, such as the offer of a tour or word of a new service, so another computer doesn't show it again. It says nothing about their checks.
-CREATE TABLE IF NOT EXISTS seen (
-  user_id bigint NOT NULL REFERENCES users ON DELETE CASCADE,
-  what    text   NOT NULL CHECK (what ~ '^[a-z0-9:-]{1,80}$'),
-  at      timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, what)
-);
-
--- What a super administrator turned on or off for everyone, besides the services. What isn't here is off.
-CREATE TABLE IF NOT EXISTS switches (
-  name       text PRIMARY KEY CHECK (name IN ('assistant')),
-  enabled    boolean NOT NULL,
-  changed_by bigint REFERENCES users ON DELETE SET NULL,
-  changed_at timestamptz NOT NULL DEFAULT now()
-);
-
 -- Only a fingerprint of the cookie is stored, so a leaked table can't be used to sign in.
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash     bytea PRIMARY KEY,
@@ -159,7 +143,6 @@ CREATE INDEX IF NOT EXISTS activity_log_at ON activity_log (at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS activity_log_failed_sign_ins ON activity_log (lower(username), at) WHERE action = 'signIn' AND code = 'badCredentials';
 
 CREATE INDEX IF NOT EXISTS activity_log_own_checks ON activity_log (lower(username), at DESC) WHERE action IN ('run', 'batch', 'pairs');
-CREATE INDEX IF NOT EXISTS activity_log_own_checks_by_number ON activity_log (user_id, at DESC) WHERE action IN ('run', 'batch', 'pairs');
 CREATE INDEX IF NOT EXISTS activity_log_checks ON activity_log (service_id, at DESC) WHERE action IN ('run', 'batch', 'pairs');
 
 CREATE OR REPLACE FUNCTION activity_log_is_append_only() RETURNS trigger LANGUAGE plpgsql AS $$

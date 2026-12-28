@@ -5,7 +5,7 @@
 import type { Permission } from '../../api/types'
 import { config } from '../../config'
 import { firstDay } from '../../data/firstDay'
-import { connected, full, pathOf, serviceById, type ServiceId, type Text } from '../../data/services'
+import { connected, serviceById, type ServiceId, type Text } from '../../data/services'
 import { ways, type Way } from '../../data/ways'
 import { dict, type Key } from '../../i18n/dict'
 
@@ -58,7 +58,6 @@ export const places = {
   'access-list': [x('List of access', 'Daftar akses'), x('Select what nobody needs anymore, then choose Remove access.', 'Pilih yang tidak diperlukan lagi, lalu pilih Hapus akses.')],
   'new-role': [d('newRole'), x('Opens the form: a name, the services and any administration rights.', 'Membuka formulir: nama, layanan, dan hak administrasi bila perlu.')],
   'role-list': [d('roles'), x('Choose Edit to change what a role opens.', 'Pilih Ubah untuk mengatur apa yang dibuka oleh sebuah peran.')],
-  'assistant-switch': [d('sw_title'), x('Turns this assistant on or off for everyone.', 'Mengaktifkan atau menonaktifkan asisten ini untuk semua orang.')],
   'service-switches': [d('switches'), x('Turns a service off for everyone, or on again.', 'Menonaktifkan layanan untuk semua orang, atau mengaktifkannya lagi.')],
   'request-list': [d('waiting'), x('Read the reason, set an end date if you want one, then approve or decline.', 'Baca alasannya, tetapkan tanggal berakhir bila perlu, lalu setujui atau tolak.')],
   'activity-filters': [x('Filters', 'Filter'), x('Narrow the log down by person, area, outcome or date.', 'Persempit log menurut orang, bidang, hasil, atau tanggal.')],
@@ -86,7 +85,7 @@ export function optionsOf(id: ServiceId): Option[] {
 }
 export const optionIds = [...new Set(connected.flatMap(s => optionsOf(s.id).map(o => o.id)))]
 
-export type SitePage = 'start' | 'full-check' | 'documentation' | 'first-day' | 'about' | 'users' | 'access-review' | 'roles' | 'access-requests' | 'activity-log' | 'usage'
+export type SitePage = 'start' | 'documentation' | 'first-day' | 'about' | 'users' | 'access-review' | 'roles' | 'access-requests' | 'activity-log' | 'usage'
 export type PageId = SitePage | ServiceId
 export interface Page {
   id: PageId; to: string; name: Text; what: Text
@@ -99,13 +98,12 @@ const page = (id: SitePage, to: string, name: Text, what: Text, list: PlaceId[],
 
 const site: Page[] = [
   page('start', '/', d('startPage'), x('The search, the services someone uses most, news about their requests, every service in groups and their latest checks', 'Pencarian, layanan yang paling sering dipakai, kabar tentang permintaan akses, semua layanan dalam kelompok, dan pemeriksaan terakhir'), ['search', 'most-used', 'groups', 'recent-checks', 'picture']),
-  page('full-check', pathOf(full), full.name, x('One photo through every face check in a row: finds and crops the face, checks the quality, checks for a live person, and compares it with a second photo if there is one', 'Satu foto melewati semua pemeriksaan wajah berurutan: menemukan dan memotong wajah, memeriksa kualitas, memastikan bukan tiruan, dan membandingkannya dengan foto kedua bila ada'), ['file', 'second-file', 'start-button', 'result-sheet', 'how-it-works']),
   page('documentation', '/docs', d('docs'), x('What each service is for and how to read its results, and the pages colleagues wrote', 'Kegunaan setiap layanan dan cara membaca hasilnya, serta halaman yang ditulis rekan kerja'), ['doc-list', 'add-page']),
   page('first-day', `/docs/${firstDay.id}`, firstDay.title, x('The short guide for new people, and where to begin', 'Panduan singkat untuk pengguna baru, dan dari mana memulainya'), ['doc-list']),
   page('about', '/about', d('about'), x('What Bishop is for and what it keeps. For help with an account or access, people ask an administrator', 'Kegunaan Bishop dan apa yang disimpannya. Untuk bantuan soal akun atau akses, orang menghubungi administrator'), []),
   page('users', '/users', d('users'), x('Who can sign in, and what they can use', 'Siapa yang dapat masuk dan apa yang dapat digunakannya'), ['add-user', 'find-user'], 'manage-users'),
   page('access-review', '/users/review', d('review'), x('Who has which access, and when they last used it', 'Siapa memiliki akses apa dan kapan terakhir digunakan'), ['show-access', 'access-list', 'export'], 'manage-users'),
-  page('roles', '/roles', d('roles'), x('Which services each role opens, and the switches that turn a service or this assistant off for everyone', 'Layanan yang dibuka setiap peran, serta sakelar layanan dan asisten ini untuk semua orang'), ['new-role', 'role-list', 'service-switches', 'assistant-switch'], 'manage-users'),
+  page('roles', '/roles', d('roles'), x('Which services each role opens, and the switches that turn a service off for everyone', 'Layanan yang dibuka setiap peran, dan status layanan untuk semua orang'), ['new-role', 'role-list', 'service-switches'], 'manage-users'),
   ...(config.features.accessRequests ? [page('access-requests', '/requests', d('requests'), x('People asking for a service. An administrator approves or declines', 'Orang yang meminta layanan. Administrator menyetujui atau menolaknya'), ['request-list'], 'review-requests')] : []),
   page('activity-log', '/activity', d('activity'), x('Who did what, when, and whether it worked: checks, sign-ins and changes to users, roles or access. It never says what a check found', 'Siapa melakukan apa, kapan, dan apakah berhasil: pemeriksaan, masuk dan keluar, serta perubahan pengguna, peran, atau akses. Hasil pemeriksaan tidak tercatat di sini'), ['activity-filters', 'export'], 'view-activity'),
   page('usage', '/activity/usage', d('usage'), x('How much each service is used, and how often it fails', 'Seberapa banyak setiap layanan digunakan dan seberapa sering gagal'), ['usage-filters', 'usage-figures', 'export'], 'view-activity'),

@@ -3,20 +3,19 @@ import { ChevronDown, LayoutGrid, Lock, Moon, ScanFace, Search, Sun, TriangleAle
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { api, type AccessRequest } from './api'
 import { config } from './config'
-import { categories, pathOf, type Place, type Service } from './data/services'
+import { categories, services, type Service } from './data/services'
 import { AskButton, Assistant, AssistantCtx, useAssistant } from './features/assistant'
-import { useAccess, useFind, usePlaces } from './features/catalog/find'
+import { useAccess, useFind } from './features/catalog/find'
 import { FaceSetup } from './features/auth/FaceSetup'
 import { RequestAccess } from './features/catalog/RequestAccess'
 import { StatusProvider, useStatus } from './features/status'
-import { useTour, useTouring } from './features/tour'
 import { useI18n, type Key } from './i18n'
 import { useLeaving } from './leaving'
 import { setMode, useMode } from './lib/mode'
 import { useModal } from './lib/motion'
 import { useTitle } from './lib/title'
 import { useMe, useSession } from './session'
-import { ChessBishop, Follow, Logo } from './ui'
+import { Follow, Logo } from './ui'
 import { ServiceIcon } from './ui/ServiceIcon'
 
 /** Language, and light or dark. */
@@ -40,11 +39,11 @@ export function useLinks() {
 
 /** Every service on one sheet, from any page. Typing narrows it down, and Enter opens the best match. */
 function AllServices({ onClose, onAsk }: { onClose: () => void; onAsk: (s: Service) => void }) {
-  const { t, tx } = useI18n(), find = useFind(), places = usePlaces(), access = useAccess(), status = useStatus(), go = useNavigate(), ref = useModal(), [q, setQ] = useState('')
-  const found = find(q), shown = q.trim() ? found : places, best = q.trim() ? found[0] : undefined
-  const pick = (s: Place) => { const a = access(s); if (a.open) { onClose(); go(pathOf(s)) } else if (a.can) onAsk(s as Service) }
-  const row = (s: Place) => { const a = access(s), down = s.id === 'full-check' ? undefined : status[s.id], cls = `flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left leading-snug font-semibold ${s === best ? 'ring-2 ring-strong ring-inset' : ''}`, name = <><ServiceIcon id={s.id} className={`size-[1.4rem] ${a.open ? '' : 'opacity-55'}`} /><span className="min-w-0 flex-1">{tx(s.name)}</span></>
-    return a.open ? <Link data-stop to={pathOf(s)} onClick={onClose} className={cls}>{name}{down && <TriangleAlert size={16} strokeWidth={2.2} role="img" aria-label={t(down.state === 'down' ? 'isDown' : 'isSlow')} className={`shrink-0 ${down.state === 'down' ? 'text-danger' : 'text-quiet'}`} />}</Link> : <button type="button" data-stop aria-disabled={!a.can} onClick={() => pick(s)} className={`${cls} text-quiet font-normal!`}>{name}<Lock size={14} role="img" aria-label={t(a.pending ? 'requested' : a.can ? 'requestAccess' : 'noAccess')} /></button> }
+  const { t, tx } = useI18n(), me = useMe(), find = useFind(), access = useAccess(), status = useStatus(), go = useNavigate(), ref = useModal(), [q, setQ] = useState('')
+  const found = find(q), shown = q.trim() ? found : services.filter(s => me.available.includes(s.id)), best = q.trim() ? found[0] : undefined
+  const pick = (s: Service) => { const a = access(s); if (a.open) { onClose(); go(`/s/${s.id}`) } else if (a.can) onAsk(s) }
+  const row = (s: Service) => { const a = access(s), cls = `flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left leading-snug font-semibold ${s === best ? 'ring-2 ring-strong ring-inset' : ''}`, name = <><ServiceIcon id={s.id} className={`size-[1.4rem] ${a.open ? '' : 'opacity-55'}`} /><span className="min-w-0 flex-1">{tx(s.name)}</span></>
+    return a.open ? <Link data-stop to={`/s/${s.id}`} onClick={onClose} className={cls}>{name}{status[s.id] && <TriangleAlert size={16} strokeWidth={2.2} role="img" aria-label={t(status[s.id]!.state === 'down' ? 'isDown' : 'isSlow')} className={`shrink-0 ${status[s.id]!.state === 'down' ? 'text-danger' : 'text-quiet'}`} />}</Link> : <button type="button" data-stop aria-disabled={!a.can} onClick={() => pick(s)} className={`${cls} text-quiet font-normal!`}>{name}<Lock size={14} role="img" aria-label={t(a.pending ? 'requested' : a.can ? 'requestAccess' : 'noAccess')} /></button> }
   return (
     <dialog ref={ref} aria-label={t('backToServices')} onCancel={e => { e.preventDefault(); onClose() }} onMouseDown={e => { if (e.target === ref.current) onClose() }} className="sheet m-0 max-h-dvh w-full max-w-none overflow-y-auto rounded-b-3xl bg-paper p-0">
       <div className="wrap pt-3.5 pb-12">
@@ -59,12 +58,10 @@ function AllServices({ onClose, onAsk }: { onClose: () => void; onAsk: (s: Servi
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { t, clock } = useI18n(), { me, signOut, ended, setEarly, refresh } = useSession(), { pathname } = useLocation(), links = useLinks().filter(l => !l.inside), { leave } = useLeaving(), tour = useTour()
+  const { t, clock } = useI18n(), { me, signOut, ended, setEarly, refresh } = useSession(), { pathname } = useLocation(), links = useLinks().filter(l => !l.inside), { leave } = useLeaving()
   const [open, setOpen] = useState(false), [all, setAll] = useState(false), [asking, setAsking] = useState<Service | null>(null), [ending, setEnding] = useState(false), [face, setFace] = useState(false), box = useRef<HTMLDivElement>(null)
-  const [talking, setTalking] = useState(false), answers = useAssistant(() => setTalking(false)), [met, setMet] = useState(false) // The conversation stays, even when the assistant is away for a moment.
+  const answers = useAssistant(), [talking, setTalking] = useState(false), [met, setMet] = useState(false) // The conversation stays, even when the assistant is away for a moment.
   useEffect(() => { if (answers) setMet(true) }, [answers])
-  const touring = useTouring()
-  useEffect(() => { if (touring) setTalking(false) }, [touring]) // One at a time.
   const [list, setList] = useState<AccessRequest[]>([]), id = me?.id, reviews = !!me?.permissions.includes('review-requests') && config.features.accessRequests
   const reload = useCallback(() => { if (reviews) api.listRequests().then(l => setList(l.filter(q => q.status === 'pending' && q.userId !== id)), () => {}); else setList([]) }, [reviews, id])
   useEffect(() => { setOpen(false); setAll(false); reload() }, [pathname, reload])
@@ -103,10 +100,10 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="topbar sticky top-0 z-20 bg-paper">
         <div className="flex h-(--barh) items-center gap-[clamp(.8rem,1.4vw,1.6rem)] px-(--gutter)">
           <Link to="/" aria-label={`${config.productName}: ${t('startPage')}`} className="rounded-xl"><Logo /></Link>
-          <button type="button" data-ask="all-services" data-place="all" aria-haspopup="dialog" onClick={() => setAll(true)} className="flex min-h-10 items-center gap-2 rounded-full px-4 font-semibold whitespace-nowrap ring-1 ring-edge ring-inset hover:bg-tint hover:ring-strong lg:ml-3"><LayoutGrid size={17} strokeWidth={2.1} aria-hidden="true" />{t('backToServices')}</button>
-          <Follow as="nav" hover rest plate="rounded-full bg-tint" className="hidden xl:flex">{links.map(l => <NavLink key={l.to} data-stop data-place={l.to === '/docs' ? undefined : 'manage'} to={l.to} className="flex h-10 items-center gap-2 rounded-full px-[clamp(.7rem,.95vw,1rem)] whitespace-nowrap text-quiet transition-colors hover:text-strong aria-[current]:text-strong">{t(l.key)}{l.to === '/requests' && count}</NavLink>)}</Follow>
+          <button type="button" data-ask="all-services" aria-haspopup="dialog" onClick={() => setAll(true)} className="flex min-h-10 items-center gap-2 rounded-full px-4 font-semibold whitespace-nowrap ring-1 ring-edge ring-inset hover:bg-tint hover:ring-strong lg:ml-3"><LayoutGrid size={17} strokeWidth={2.1} aria-hidden="true" />{t('backToServices')}</button>
+          <Follow as="nav" hover rest plate="rounded-full bg-tint" className="hidden xl:flex">{links.map(l => <NavLink key={l.to} data-stop to={l.to} className="flex h-10 items-center gap-2 rounded-full px-[clamp(.7rem,.95vw,1rem)] whitespace-nowrap text-quiet transition-colors hover:text-strong aria-[current]:text-strong">{t(l.key)}{l.to === '/requests' && count}</NavLink>)}</Follow>
           <div ref={box} className="relative ml-auto flex min-w-0 items-center gap-1.5">{(answers || talking) && <AskButton open={talking} onClick={() => setTalking(!talking)} />}<Preferences className="max-sm:hidden" />
-            <button type="button" data-ask="account" data-place="account" aria-expanded={open} onClick={() => setOpen(!open)} className="-mr-3 flex min-h-12 min-w-0 items-center gap-2.5 rounded-2xl px-3 text-right leading-tight hover:bg-tint">
+            <button type="button" data-ask="account" aria-expanded={open} onClick={() => setOpen(!open)} className="-mr-3 flex min-h-12 min-w-0 items-center gap-2.5 rounded-2xl px-3 text-right leading-tight hover:bg-tint">
               <span className="max-w-52 min-w-0"><span className="block truncate font-semibold">{me.displayName}</span><span className="flex justify-end gap-1 text-sm text-quiet"><span className="truncate">{me.roleNames[0] ?? t('noRole')}</span>{me.roleNames.length > 1 && <span><span aria-hidden="true">+{me.roleNames.length - 1}</span><span className="sr-only">, {me.roleNames.slice(1).join(', ')}</span></span>}</span></span>
               <ChevronDown size={17} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" /><span className="sr-only">{t('menu')}</span>
             </button>
@@ -114,7 +111,6 @@ export function Shell({ children }: { children: ReactNode }) {
               <nav className="mb-3 grid border-b border-line pb-3 xl:hidden">{links.map(l => <NavLink key={l.to} to={l.to} className="flex min-h-11 items-center gap-2 font-semibold hover:underline aria-[current]:underline">{t(l.key)}{l.to === '/requests' && count}</NavLink>)}</nav>
               <p className="text-lg font-semibold break-words">{me.displayName}</p><p className="text-quiet">{me.department ?? t('noDepartment')}</p><p className="text-quiet">{me.roleNames.join(', ') || t('noRole')}</p>
               {me.face && <button type="button" onClick={() => { setOpen(false); setFace(true) }} className="textlink mt-3 flex h-11 items-center gap-2"><ScanFace size={20} strokeWidth={2.2} aria-hidden="true" />{t(me.face === 'on' ? 'faceMenuOn' : 'faceMenu')}</button>}
-              {config.features.tour && <button type="button" onClick={() => { setOpen(false); tour('welcome') }} className={`textlink flex h-11 items-center gap-2 ${me.face ? '' : 'mt-3'}`}><span className="grid w-5 place-items-center"><ChessBishop className="h-5" /></span>{t('tour_show')}</button>}
               <Preferences className="mt-2 -ml-3 sm:hidden" />
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2"><button type="button" onClick={() => leave(signOut)} className="min-h-11 rounded-full bg-strong px-5 font-semibold text-ground hover:bg-strong-soft">{t('signOut')}</button><Link to="/about" className="textlink flex h-11 items-center">{t('about', { name: config.productName })}</Link></div>
             </div>}

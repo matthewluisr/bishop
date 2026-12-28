@@ -15,16 +15,8 @@ export const peopleReady = Promise.all(Object.entries(urls).map(async ([name, ur
 export const peopleHere = () => Object.keys(cutouts).length === Object.keys(urls).length
 
 /** The space between the two faces of the logo: a chess bishop. On a full page its foot goes on to the edge. */
-export const BISHOP = 'M91.2 120C91.2 111.6 85.99 106.55 81 106.2C75.01 105.78 70.71 101.6 70.8 96.4C70.85 93.6 73.45 92.59 73.2 90.2C72.95 87.81 69.15 87.2 69 84.4C68.86 81.7 70.44 80 72.3 79.6C70.22 79.89 68.33 78.4 68.4 76.5C68.51 73.4 72.89 72.48 72.6 70.4C72.29 68.22 70.91 66.84 68.7 65.9C66.21 64.85 65.18 62.46 66.1 60.8C69.78 54.15 77.2 49.6 77.2 40.6C77.2 27.2 67.05 22.55 60 17.8C52.95 22.55 42.8 27.2 42.8 40.6C42.8 49.6 50.22 54.15 53.9 60.8C54.82 62.46 53.79 64.85 51.3 65.9C49.09 66.84 47.71 68.22 47.4 70.4C47.11 72.48 51.49 73.4 51.6 76.5C51.67 78.4 49.78 79.89 47.7 79.6C49.56 80 51.14 81.7 51 84.4C50.85 87.2 47.05 87.81 46.8 90.2C46.55 92.59 49.15 93.6 49.2 96.4C49.29 101.6 44.99 105.78 39 106.2C34.01 106.55 28.8 111.6 28.8 120V480H91.2Z'
-const BALL = 5.6, piece = (x: CanvasRenderingContext2D, ball = BALL) => { x.save(); x.scale(1 / 120, 1 / 120); x.fill(new Path2D(BISHOP)); x.beginPath(); x.arc(60, 8.8, ball, 0, 7); x.fill(); x.restore() }
-export const bishop: Paint = x => piece(x)
-
-/** The bishop where it stands on a page or a card. Its ball gets the nearest size that whole signs can make round. */
-const standing = (g: Grid): Paint => x => {
-  if (!g.stand) { bishop(x); return }
-  const { foot, tall } = g.stand, unit = (tall * spotOf(g).w) / 120, r = BALL * unit, n = Math.max(2, Math.round(r)), round = n < 3 ? clamp(r, 1.64, 2.06) : clamp(r, Math.hypot(n - 0.5, 1.5) + 0.05, Math.hypot(n + 0.5, 0.5) - 0.07)
-  x.translate(0.5 - tall / 2, foot - tall); x.scale(tall, tall); piece(x, round / unit)
-}
+export const BISHOP = 'M95 120C95 112 91.97 107.9 87.2 107.4C82.43 106.9 78.78 103.38 78.4 99C78.14 96.01 79.5 95.4 79.4 92.4C79.3 89.6 73.9 88.6 73.8 85.6C73.66 81.6 79.2 81.19 79 78.4C78.79 75.41 75.6 73.29 72.4 73.4C70 73.48 67.05 71.57 67.4 69.6C69.66 56.8 83.13 53.9 83 46.4C82.74 31.4 67.97 25.97 60 20.8C52.03 25.97 37.26 31.4 37 46.4C36.87 53.9 50.34 56.8 52.6 69.6C52.95 71.57 50 73.48 47.6 73.4C44.4 73.29 41.21 75.41 41 78.4C40.8 81.19 46.34 81.6 46.2 85.6C46.1 88.6 40.7 89.6 40.6 92.4C40.5 95.4 41.86 96.01 41.6 99C41.22 103.38 37.57 106.9 32.8 107.4C28.03 107.9 25 112 25 120V480H95Z'
+export const bishop: Paint = x => { x.save(); x.scale(1 / 120, 1 / 120); x.fill(new Path2D(BISHOP)); x.beginPath(); x.arc(60, 10, 6.8, 0, 7); x.fill(); x.restore() }
 
 const css = (c: number[], a = 1) => `rgb(${c.map(Math.round).join(' ')} / ${a})`, sideOf = (night: boolean) => (night ? 'dark' : 'light')
 /** A person: a square from the top of the photo, as wide as the photo. The rest of the photo goes on below it, and what's lowest in it as far as it has to. */
@@ -124,6 +116,6 @@ export function picture(scene: Scene, g: Grid, inner: Grid, night: boolean): Pic
     case 'screening': return screening(g, inner, night)
     case 'image': return files(g, inner, night)
     case 'models': return models(g, inner, night)
-    default: return { outline: new Outline(g, standing(g)) }
+    default: return { outline: new Outline(g, bishop) }
   }
 }

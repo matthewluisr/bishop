@@ -1,6 +1,6 @@
 """The assistant: passes questions to the company's own language model, and what it answers back to the page.
 
-There is none unless there's an address for it, and a super administrator has turned it on. The model can only ask for what's on a fixed list, and the page does that itself, after checking it against what this person may do.
+There is none unless there's an address for it. The model can only ask for what's on a fixed list, and the page does that itself, after checking it against what this person may do.
 No conversation is stored or logged here: with every question, the page sends along what was said before.
 """
 import asyncio
@@ -19,8 +19,8 @@ import httpx
 from fastapi import APIRouter, Depends, Request
 from pydantic import Field
 
-from .admin import Body, Switch, manager
-from .core import Me, Problem, log, many, one, signed_in
+from .admin import Body
+from .core import Me, Problem, many, one, signed_in
 from .services import CATEGORY
 from .settings import AssistantSettings
 from .streams import stream
@@ -342,42 +342,15 @@ class Assistant:
 
 # ---- Routes
 
-SWITCH = "SELECT s.enabled, s.changed_at, u.display_name FROM switches s LEFT JOIN users u ON u.id = s.changed_by WHERE s.name = 'assistant'"
-
-
-async def switched_on(request: Request) -> bool:
-    """Read each time, so turning it off counts right away on every copy of this server."""
-    async with request.app.state.pool.connection() as conn:
-        return bool((await one(conn, SWITCH) or {}).get("enabled"))
-
-
 @router.get("/assistant")
 async def is_ready(request: Request, again: bool = False, me: Me = Depends(signed_in)):
-    return {"on": await switched_on(request) and await request.app.state.assistant.ready(again)}
-
-
-@router.get("/assistant/switch")
-async def see_switch(request: Request, me: Me = Depends(manager)):
-    """For whoever may turn it on or off: also whether there's a language model, and whether it answers now."""
-    assistant = request.app.state.assistant
-    async with request.app.state.pool.connection() as conn:
-        now = await one(conn, SWITCH) or {}
-    return {"on": bool(now.get("enabled")), "model": "none" if not assistant.http else "ready" if await assistant.ready(True) else "away", "changedAt": now.get("changed_at"), "changedBy": now.get("display_name")}
-
-
-@router.put("/assistant/switch", status_code=204)
-async def switch(body: Switch, request: Request, me: Me = Depends(manager)):
-    async with request.app.state.pool.connection() as conn:
-        # Turning off what was never on changes nothing, so it isn't logged either.
-        if await one(conn, """INSERT INTO switches (name, enabled, changed_by) SELECT 'assistant', %(on)s, %(me)s WHERE %(on)s OR EXISTS (SELECT 1 FROM switches WHERE name = 'assistant')
-                             ON CONFLICT (name) DO UPDATE SET enabled = EXCLUDED.enabled, changed_by = EXCLUDED.changed_by, changed_at = now() WHERE switches.enabled <> EXCLUDED.enabled RETURNING name""", {"on": body.on, "me": me.id}):
-            await log(conn, me, "assistantOn" if body.on else "assistantOff", "admin")
+    return {"on": await request.app.state.assistant.ready(again)}
 
 
 @router.post("/assistant")
 async def talk(question: Question, request: Request, me: Me = Depends(signed_in)):
     state = request.app.state
-    if not await switched_on(request) or not await state.assistant.ready():
+    if not await state.assistant.ready():
         raise Problem("unavailable")
     async with state.pool.connection() as conn:
         today = (await one(conn, "SELECT (now() AT TIME ZONE %s)::date AS day", [state.settings.time_zone]))["day"]

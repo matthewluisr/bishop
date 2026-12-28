@@ -38,7 +38,7 @@ so it refuses to load unless `BISHOP_DEMO=yes`.
 | `BISHOP_FACE_SIGN_IN` | no | Set to `yes` to let people sign in by face. Read the section below first |
 | `BISHOP_FACE_MATCH` | 0.7 | How alike two faces must be, from 0 to 1 |
 | `BISHOP_FACE_DAYS` | 14 | How many days a face works after someone last used their password |
-| `BISHOP_ASSISTANT_URL` | none | The address of your language model, ending in `/v1`. Without one there's no assistant, and nobody can turn it on. Read the section below first |
+| `BISHOP_ASSISTANT_URL` | none | The address of your language model, ending in `/v1`. Without one there's no assistant. Read the section below first |
 | `BISHOP_ASSISTANT_MODEL` | the first one offered | The model's name, as that address calls it |
 | `BISHOP_ASSISTANT_KEY` | none | The key for that address, if it needs one |
 | `BISHOP_ASSISTANT_OPTIONS` | `{}` | JSON that's sent along with every question, over the defaults at the top of `bishop/assistant.py` |
@@ -95,10 +95,7 @@ If your computers have Windows Hello or a fingerprint reader, passkeys are a saf
 
 ## The assistant
 
-People ask in their own words, in a small panel over the page. The assistant answers in a sentence or two and works the page for them: it opens a service, points at the button they need, switches to dark mode or fills in a filter. The answers come from your own language model, at any address that speaks the OpenAI chat format and can call tools, such as vLLM. It takes two things to have it:
-
-1. An address for the model, in `BISHOP_ASSISTANT_URL`. Whoever runs the server sets it.
-2. The switch, under **Roles** in Bishop itself. Only super administrators, the people who may manage users and roles, see it and can change it. The server checks that too. It starts off, it's off or on for everyone, and it needs no restart. Every change is in the activity log. It's kept in the table `switches`: coming from 0.12.0, `migrate` makes that table. Run `grant` after it.
+People ask in their own words, in a small panel over the page. The assistant answers in a sentence or two and works the page for them: it opens a service, points at the button they need, switches to dark mode or fills in a filter. The answers come from your own language model, at any address that speaks the OpenAI chat format and can call tools, such as vLLM. It's off until `BISHOP_ASSISTANT_URL` is set.
 
 What it can do is a fixed list: open a page or a guide, point at something, change light, dark, language or the moving picture, choose a way of working or an engine, type in the search, fill in the filters of the activity log, and open the form to ask for access. Bishop's own page does each of these, on that person's screen and with that person's rights, after checking it against the list. Nothing on the list starts a check, sends or approves a request, or adds, changes or deletes anything. As soon as the person clicks something themselves, it leaves the page alone.
 
@@ -152,9 +149,6 @@ Everyone signed in can see this for the services they know about. Bishop works i
 - Extra access has no end date unless one is set, and works through the whole of its last day.
 - Everyone who signs in can read the documentation. Only people with `manage-users` can add, change or delete pages. A page is stored as plain text and never shown as HTML. If two people change the same page, the second is told instead of overwriting the first.
 - The start page's list of services someone uses most is counted from their own checks in the activity log. Nobody can ask for someone else's.
-- The table `seen` keeps what someone has been shown once, such as the offer of a tour, so another computer doesn't show it again. It's names of offers and services only, at most 400 for each person, and nobody else can read them. Coming from 0.12.0, `migrate` makes this table. Run `grant` after it, as always.
-- An example, with or without the tour, never reaches the server.
-- The full face check is four ordinary checks, one after the other. Each has its own permission, its own place in the queue and its own line in the activity log.
 - Usage is for people with `view-activity`, and the access review for people with `manage-users`. The review never takes away a role that carries a permission.
 - Nobody can decide their own request, and there is always at least one active person who can manage users.
 - ID numbers from the external search reach the page locked, showing three digits. Opening one is logged first, and works only for the person who searched, within an hour.

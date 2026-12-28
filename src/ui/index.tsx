@@ -69,12 +69,6 @@ export function ScoreBar({ score, marks = [], className = 'h-5' }: { score: numb
   )
 }
 
-/** A part of an answer, with its number and a bar. For in a `dl`. */
-export function Scored({ name, score, marks }: { name: ReactNode; score: number; marks?: number[] }) {
-  const { num } = useI18n()
-  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4"><dt className="break-words">{name}</dt><dd className="num text-base font-semibold">{num(score, 2)}</dd><dd aria-hidden="true" className="col-span-full"><ScoreBar score={score} marks={marks} className="mt-1 h-2.5" /></dd></div>
-}
-
 export function Notice({ title, children, tone = 'bg-tint', action }: { title: string; children?: ReactNode; tone?: string; action?: ReactNode }) {
   return <div className={`rounded-3xl p-6 sm:p-8 ${tone}`}><h2 className="say text-2xl leading-tight">{title}</h2>{children && <div className="mt-2 max-w-[60ch] text-lg">{children}</div>}{action && <div className="mt-5">{action}</div>}</div>
 }
@@ -148,7 +142,7 @@ export function Toaster({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<{ text: string } | null>(null)
   const show = useCallback((text: string) => setMsg({ text }), [])
   useEffect(() => { if (msg) { const id = setTimeout(() => setMsg(null), 6000); return () => clearTimeout(id) } }, [msg])
-  return <ToastCtx value={show}>{children}<div role="status" className="toast pointer-events-none fixed inset-x-4 bottom-5 z-40 flex justify-center">{msg && <p key={msg.text} className="rise rounded-full bg-ink px-6 py-3.5 font-semibold text-ground shadow-xl">{msg.text}</p>}</div></ToastCtx>
+  return <ToastCtx value={show}>{children}<div role="status" className="pointer-events-none fixed inset-x-4 bottom-5 z-40 flex justify-center">{msg && <p key={msg.text} className="rise rounded-full bg-ink px-6 py-3.5 font-semibold text-ground shadow-xl">{msg.text}</p>}</div></ToastCtx>
 }
 
 /** Loads data, keeps the old rows visible while refreshing, and offers a retry when it fails. */

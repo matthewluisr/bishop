@@ -26,10 +26,10 @@ export function ConvertPage({ service }: { service: Service }) {
     <Bench service={service} job={job} visual={visual} actions={
       job.running ? null : <>
         {encoded !== null ? <Button big onClick={copy}><Copy size={20} aria-hidden="true" />{t('copy')}</Button> : file ? <Button big onClick={() => saveFile(`decoded.${file.extension}`, file.url)}><Download size={20} aria-hidden="true" />{t('download')}</Button>
-          : <Button big data-ask="start-button" data-place="start" disabled={mode === 'text' ? !a : !text.trim()} onClick={() => job.run(mode === 'text' ? { a } : { text })}>{job.failed ? t('retry') : t('runConvert')}</Button>}
+          : <Button big data-ask="start-button" disabled={mode === 'text' ? !a : !text.trim()} onClick={() => job.run(mode === 'text' ? { a } : { text })}>{job.failed ? t('retry') : t('runConvert')}</Button>}
         {file?.media === 'image' && <SendOn from={service.id} url={file.url} change="decoded" />}
-        {mode === 'text' && !a && config.examples && <Button data-place="example" big variant="light" onClick={load}>{t('useSample')}</Button>}
-        {job.done && <Button data-place="again" variant="quiet" onClick={() => { clear(); setText('') }}>{t('startOver')}</Button>}
+        {mode === 'text' && !a && config.demo && <Button big variant="light" onClick={load}>{t('useSample')}</Button>}
+        {job.done && <Button variant="quiet" onClick={() => { clear(); setText('') }}>{t('startOver')}</Button>}
       </>}>
       {!job.running && !job.done && <Segmented ask="ways" label={t('runConvert')} value={mode} onChange={m => { job.reset(); setMode(m) }} options={[['text', t('toText')], ['file', t('toFile')]]} />}
       {encoded !== null && <TextArea label={t('encoded')} readOnly rows={8} value={encoded.slice(0, SHOWN)} hint={encoded.length > SHOWN ? t('encoded_cut') : undefined} className="font-num text-base break-all" />}

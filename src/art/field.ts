@@ -33,6 +33,7 @@ function nearest(solid: (q: number) => number, cols: number, rows: number) {
   return f
 }
 
+const mask = new Uint8Array(1 << 14)
 /** The outline of what's shown. It knows how far every place is from it, in cells: more than 0 is outside, less than 0 is inside. */
 export class Outline {
   /** For the middle of every cell. */ readonly cell: Float32Array
@@ -51,6 +52,15 @@ export class Outline {
   }
   /** How far a place is, in cells from the corner. */
   at(x: number, y: number) { const i = clamp((x * FINE) | 0, 0, this.g.cols * FINE - 1), j = clamp((y * FINE) | 0, 0, this.g.rows * FINE - 1); return this.far[j * this.g.cols * FINE + i] }
+  /** How much of each pixel in an area is outside, or inside with some room to spare. `x`, `y`, `w` and `h` are in pixels. */
+  cut(x: number, y: number, w: number, h: number, inside = false, room = 0) {
+    const { far, g: { cw, cols, rows } } = this, unit = FINE / cw, wide = cols * FINE, high = rows * FINE
+    for (let k = 0, n = 0; k < h; k++) {
+      const b = clamp((y + k + 0.5) * unit - 0.5, 0, high - 1.001), j = b | 0, t = b - j
+      for (let m = 0; m < w; m++) { const a = clamp((x + m + 0.5) * unit - 0.5, 0, wide - 1.001), i = a | 0, s = a - i, q = j * wide + i, d = (far[q] * (1 - s) + far[q + 1] * s) * (1 - t) + (far[q + wide] * (1 - s) + far[q + wide + 1] * s) * t; mask[n++] = 255 * clamp(0.5 + (inside ? -d - room : d) * cw) }
+    }
+    return mask
+  }
 }
 
 /** A sine, from a table: a full page needs a hundred thousand of them for every step. */
@@ -94,13 +104,13 @@ export function tones(g: Grid, night: boolean, mesh = 1, out = new Uint32Array(g
   return out
 }
 
-/** Writes the field on a slate that holds its columns from `first` on. A sign is there as a whole or not at all: the middle of its cell decides, so an outline never cuts through one. */
-export function write(slate: Slate, g: Grid, first: number, strength: Float32Array, color: Uint32Array, outline: Outline) {
+/** Writes the field on a slate that holds its columns from `first` on. What's inside the outline stays empty. `moving`: the outline has changed. */
+export function write(slate: Slate, g: Grid, first: number, strength: Float32Array, color: Uint32Array, outline: Outline, moving = false) {
   const { cols, rows, cw } = g, sheet = signs(cw)
   for (let j = 0; j < rows; j++) for (let k = 0, q = j * cols + first; k < slate.cols; k++, q++) {
-    const p = strength[q], n = Math.min(MARKS - 1, (p * MARKS) | 0), key = outline.cell[q] <= 0 || p < 0.012 ? 0 : n + 1
-    if (slate.has(k, j, key, color[q])) continue
-    if (key) slate.put(k, j, key, color[q], sheet, n * cw * cw); else slate.put(k, j, 0, 0)
+    const d = outline.cell[q], p = strength[q], edge = d < 0.75, n = Math.min(MARKS - 1, (p * MARKS) | 0), key = d <= -0.75 || p < 0.012 ? 0 : n + 1 + (edge ? 128 : 0)
+    if (slate.has(k, j, key, color[q]) && !(edge && key && moving)) continue
+    if (key) slate.put(k, j, key, color[q], sheet, n * cw * cw, cw, edge ? outline.cut((first + k) * cw, j * cw, cw, cw) : undefined); else slate.put(k, j, 0, 0)
   }
   slate.hand()
 }

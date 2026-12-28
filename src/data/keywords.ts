@@ -1,8 +1,7 @@
-import type { Place } from './services'
+import type { ServiceId } from './services'
 
 /** Other words people search for, in both languages. The names and explanations are searched too. */
-export const keywords: Record<Place['id'], string> = {
-  'full-check': 'complete whole entire all steps pipeline combined onboarding verify verification kyc ekyc selfie id card ktp crop quality live liveness pad spoof match identity lengkap semua langkah gabungan verifikasi swafoto identitas foto kualitas asli palsu cocok sekaligus',
+export const keywords: Record<ServiceId, string> = {
   'face-matching': 'compare identity id card two many bulk batch zip photos same person banyak sekaligus ktp dua foto orang yang sama cocok',
   'face-search-inhouse': 'find who person is this duplicate company enroll siapa orang ini ganda daftar', 'face-search-external': 'find who person is this database siapa orang ini basis data',
   'face-detection': 'find crop cut out many bulk batch zip photos potong temukan banyak sekaligus foto', 'spoof-detection': 'fake screen printed print replay real live liveness mask selfie person photo many bulk batch zip banyak sekaligus foto orang palsu layar cetak topeng swafoto asli',

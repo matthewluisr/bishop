@@ -15,13 +15,13 @@ const root = document.documentElement
 const less = matchMedia('(prefers-reduced-motion: reduce)')
 export const calm = () => less.matches
 
-interface Extra { parts?: Parts; /** Blends the whole page into the new one: quick between pages, slow for signing in and out. */ whole?: 'quick' | 'slow'; /** Runs once the change is on the page. */ then?: () => void; /** Whether it should still happen when its turn comes. Someone can be quicker than the browser, and go back right after opening a page. */ wanted?: () => boolean }
+interface Extra { parts?: Parts; /** Blends the whole page into the new one: quick between pages, slow for signing in and out. */ whole?: 'quick' | 'slow'; /** Runs once the change is on the page. */ then?: () => void }
 /**
  * Makes a change, and moves the parts that go from one place to another. The browser ignores clicks on anything it's moving,
  * so a change within a page leaves the rest of it out, and a change of page is over in a fifth of a second.
  */
-export function glide(update: () => void, { parts = {}, whole, then, wanted }: Extra = {}) {
-  const run = () => { if (wanted && !wanted()) return; flushSync(update); then?.() }, both = Object.fromEntries(Object.entries(parts).filter(([, where]) => seen(where))) // Something new has nowhere to come from.
+export function glide(update: () => void, { parts = {}, whole, then }: Extra = {}) {
+  const run = () => { flushSync(update); then?.() }, both = Object.fromEntries(Object.entries(parts).filter(([, where]) => seen(where))) // Something new has nowhere to come from.
   if (!document.startViewTransition || calm() || !(whole || Object.keys(both).length)) return queueMicrotask(run)
   tidy()
   let marked = dress(both)
@@ -50,11 +50,11 @@ let homeAt = 0, back = false
 /** Whether someone is on their way back to the start page from a service, to the place where they left it. */
 export const comesBack = () => back
 /** Between pages. A service's icon and name move from the start page to the top of its own page, and back to the same place. */
-export function travel(from: string, to: string, update: () => void, wanted?: () => boolean) {
-  const id = (from === '/' ? to : to === '/' ? from : '').match(/^\/(?:s\/([\w-]+)|(full-check))$/)?.slice(1).find(Boolean)
+export function travel(from: string, to: string, update: () => void) {
+  const id = (from === '/' ? to : to === '/' ? from : '').match(/^\/s\/([\w-]+)$/)?.[1]
   arriving = false; back = !!id && to === '/'
   if (from === '/') homeAt = scrollY
-  glide(update, { whole: 'quick', wanted, ...(id && { parts: { heading: `[data-service="${id}"], [data-heading]`, icon: `[data-icon="${id}"], [data-icon-heading]` } }), then: () => scrollTo(0, back ? homeAt : 0) })
+  glide(update, { whole: 'quick', ...(id && { parts: { heading: `[data-service="${id}"], [data-heading]`, icon: `[data-icon="${id}"], [data-icon-heading]` } }), then: () => scrollTo(0, back ? homeAt : 0) })
 }
 /** The opening plays once, right after signing in. A reload or a way back to the start page goes straight to the list. */
 let arriving = false

@@ -15,7 +15,7 @@ interface Props { from: ServiceId; /** What was put in. */ input?: Sample; /** T
 export function SendOn({ from, input, url, change, big = true, className }: Props) {
   const { t, tx } = useI18n(), me = useMe(), go = useNavigate(), toast = useToast(), [open, setOpen] = useState(false), [busy, setBusy] = useState(false)
   const edited = (!!change && change !== 'decoded') || !!input?.edited, mine = services.filter(s => me.services.includes(s.id) && takesPicture(s, from, change)), left = edited ? mine.filter(s => needsOriginal.includes(s.id)) : [], list = mine.filter(s => !left.includes(s)), shown = url ?? input?.url
-  if (!list.length || !shown || input?.example) return null
+  if (!list.length || !shown) return null
   const send = async (to: ServiceId) => {
     setBusy(true)
     try {
