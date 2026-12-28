@@ -5,8 +5,7 @@ import { batchSamples } from '../../api/mock/demo'
 import { config } from '../../config'
 import type { Service } from '../../data/services'
 import { useI18n, type Key } from '../../i18n'
-import { useWork } from '../../lib/work'
-import { Badge, Bar, Button, buttonClass, Dialog, Empty, Loadable, Pager, TextField, useLoad, useToast } from '../../ui'
+import { Badge, Bar, Button, buttonClass, Dialog, Loadable, Notice, Pager, TextField, useLoad, useToast } from '../../ui'
 import { FileLabel, Thumbs, useImages } from './inputs'
 import { Head } from './Frame'
 
@@ -18,7 +17,6 @@ function PersonForm({ person, onClose, onChanged }: { person: Person | null; onC
   const { t } = useI18n(), [ref, setRef] = useState(''), [description, setDescription] = useState(person?.description ?? ''), [tags, setTags] = useState(person?.tags.join(', ') ?? '')
   const [kept, setKept] = useState(person?.photos ?? []), images = useImages(personPhotos - kept.length), [progress, setProgress] = useState<Record<number, PhotoEvent>>({}), [busy, setBusy] = useState(false), [tried, setTried] = useState(false), [error, setError] = useState<ErrorCode | null>(null), [removing, setRemoving] = useState(false)
   const changed = !!ref || description !== (person?.description ?? '') || tags !== (person?.tags.join(', ') ?? '') || images.items.length > 0
-  useWork(busy && 'changes')
   const list = splitTags(tags), tagError = list.length > personTags ? t('tooManyTags', { n: personTags }) : list.some(x => x.length > tagLength) ? t('tagTooLong', { n: tagLength }) : '', name = person ? person.description || person.ref : ''
   const attempt = async (work: () => Promise<void>) => { setBusy(true); setError(null); try { await work() } catch (e) { setError(codeOf(e)) } setBusy(false) }
   const submit = (e: FormEvent) => {
@@ -60,9 +58,9 @@ export function PeoplePanel({ service, top }: { service: Service; top: ReactNode
   const { t, time } = useI18n(), toast = useToast(), [q, setQ] = useState({ search: '', page: 1 }), list = useLoad(() => api.listPeople(q), [q]), [editing, setEditing] = useState<Person | null | undefined>()
   return (
     <div className="flex-1 pb-32"><Head service={service} top={top} label="howItWorks" /><div className="wrap">
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-5 border-t border-line pt-7"><h2 className="say mid">{t('people')}</h2><Button big data-ask="enroll-person" onClick={() => setEditing(null)}><UserPlus size={20} aria-hidden="true" />{t('enrolPerson')}</Button></div>
-      <div className="mb-5 max-w-lg"><TextField type="search" data-ask="find-person" label={t('findPerson')} value={q.search} onChange={e => setQ({ search: e.target.value, page: 1 })} /></div>
-      <Loadable state={list}>{list.data?.total === 0 ? <Empty title={t(q.search ? 'noPeople' : 'noPeopleYet')} action={q.search ? <Button onClick={() => setQ({ search: '', page: 1 })}>{t('clearSearch')}</Button> : undefined} /> : <>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-5 border-t-[1.5px] border-line pt-7"><h2 className="say mid">{t('people')}</h2><Button big onClick={() => setEditing(null)}><UserPlus size={20} aria-hidden="true" />{t('enrolPerson')}</Button></div>
+      <div className="mb-5 max-w-lg"><TextField type="search" label={t('findPerson')} value={q.search} onChange={e => setQ({ search: e.target.value, page: 1 })} /></div>
+      <Loadable state={list}>{list.data?.total === 0 ? <Notice title={t(q.search ? 'noPeople' : 'noPeopleYet')} action={q.search ? <Button onClick={() => setQ({ search: '', page: 1 })}>{t('clearSearch')}</Button> : undefined} /> : <>
         <ul className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 min-[118.75rem]:grid-cols-4 ${list.busy ? 'opacity-50' : ''}`}>{list.data?.items.map(p => (
           <li key={p.ref} className="flex gap-4 card p-5">{p.photos[0] ? <img src={p.photos[0].url} alt="" className={`h-32 w-26 shrink-0 object-cover photo`} /> : <span className="photo h-32 w-26 shrink-0 bg-paper" />}
             <div className="flex min-w-0 flex-1 flex-col"><h3 className="text-lg leading-tight font-semibold break-words">{p.description || p.ref}</h3><p className="text-sm text-quiet">{p.description && <>{p.ref}, </>}{p.photos.length === 1 ? t('photoCount_one') : t('photoCount_many', { n: p.photos.length })}</p>{p.createdAt && <p className="text-sm text-quiet">{time(p.createdAt)}</p>}

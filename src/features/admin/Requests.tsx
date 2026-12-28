@@ -5,7 +5,7 @@ import { useI18n, type Key } from '../../i18n'
 import { day } from '../../lib/dates'
 import { useMe } from '../../session'
 import { Page, PageHead, useWaitingReload } from '../../Shell'
-import { Badge, Button, Cancel, Check, DataTable, DateField, Dialog, Empty, Loadable, TextArea, useLoad, useToast } from '../../ui'
+import { Badge, Button, Check, DataTable, Dialog, Loadable, Notice, TextArea, TextField, useLoad, useToast } from '../../ui'
 
 type Settled = { approved: boolean; expiresOn: string | null }
 /**
@@ -21,7 +21,7 @@ function Waiting({ q, own, settled, onDecide, onDecline, onUndo }: { q: AccessRe
       <h3 className="say mt-3 text-2xl leading-tight">{tx(serviceById(q.serviceId)!.name)}</h3><p className="mt-3 rounded-2xl bg-paper p-4 text-lg break-words">{q.reason}</p><p className="mt-3 text-sm">{time(q.createdAt)}</p>
       {own ? <p className="mt-4 font-semibold">{t('e_ownRequest')}</p> : settled ? <div role="status" className="mt-4"><Badge wrap tone={settled.approved ? 'good' : 'plain'}>{t(settled.approved ? 'approvedTitle' : 'declinedTitle')}</Badge>{settled.approved && <p className="mt-1.5">{settled.expiresOn ? t('until', { date: date(settled.expiresOn) }) : t('noEnd')}</p>}</div> : <>
         <div className="mt-2 mb-4"><Check checked={limited} onChange={() => setLimited(!limited)}><b>{t('setEnd')}</b>{!limited && <span className="block text-sm">{t('noEndHint')}</span>}</Check>
-          {limited && <div className="mt-1 max-w-72"><DateField label={t('lastDay')} min={day()} value={until} onChange={setUntil} error={late ? t('endInPast') : ''} /></div>}</div>
+          {limited && <div className="mt-1 max-w-72"><TextField type="date" label={t('lastDay')} min={day()} value={until} onChange={e => setUntil(e.target.value)} error={late ? t('endInPast') : ''} /></div>}</div>
         <div className="mt-auto flex flex-wrap gap-3"><Button disabled={busy || late} onClick={() => hold(() => onDecide(limited ? until : null))}>{t('approve')}</Button><Button variant="outline" disabled={busy} onClick={onDecline}>{t('decline')}</Button></div></>}
     </li>
   )
@@ -48,12 +48,12 @@ export function RequestsPage() {
       <PageHead title={t('requests')} lead={t('requestsLead')} />
       <Page><Loadable state={list}>
         <h2 className="say mb-5 text-2xl">{t('waiting')}</h2>
-        {waiting.length === 0 ? <Empty low={decided.length > 0} title={t('noRequests')}>{t('noRequestsBody')}</Empty> : <ul data-ask="request-list" className="grid gap-5 lg:grid-cols-2 min-[118.75rem]:grid-cols-3">{waiting.map(q => <Waiting key={q.id} q={q} own={q.userId === me.id} settled={settled[q.id] ?? undefined} onUndo={() => undo(q)} onDecide={d => decide(q, true, d)} onDecline={() => setDeclining(q)} />)}</ul>}
+        {waiting.length === 0 ? <Notice title={t('noRequests')}>{t('noRequestsBody')}</Notice> : <ul className="grid gap-5 lg:grid-cols-2 min-[118.75rem]:grid-cols-3">{waiting.map(q => <Waiting key={q.id} q={q} own={q.userId === me.id} settled={settled[q.id] ?? undefined} onUndo={() => undo(q)} onDecide={d => decide(q, true, d)} onDecline={() => setDeclining(q)} />)}</ul>}
         {decided.length > 0 && <><h2 className="say mt-14 mb-3 text-2xl">{t('decided')}</h2><DataTable label={t('decided')} rows={decided} rowKey={q => q.id} columns={[
           { head: t('person'), cell: q => <b>{q.userName}</b> }, { head: t('service'), cell: name }, { head: t('why'), className: 'lg:max-w-sm', cell: q => <div className="[overflow-wrap:anywhere]">{q.reason}{q.note && <span className="block text-quiet">“{q.note}”</span>}</div> },
           { head: t('outcome'), cell: q => <><Badge wrap tone={q.status === 'approved' ? 'good' : 'plain'}>{t(q.status === 'approved' ? 'approvedBy' : 'declinedBy', { name: q.decidedBy ?? '' })}</Badge>{q.status === 'approved' && <span className="mt-1 block text-sm">{q.expiresOn ? t('until', { date: date(q.expiresOn) }) : t('noEnd')}</span>}</> }, { head: t('when'), cell: q => q.decidedAt && time(q.decidedAt) }]} /></>}
       </Loadable></Page>
-      {declining && <Dialog changed={!!note.trim() && !busy} title={t('declineTitle', { name: declining.userName })} onClose={() => { setDeclining(null); setNote('') }}><TextArea label={t('declineNote')} rows={3} maxLength={300} value={note} onChange={e => setNote(e.target.value)} /><div className="mt-5 flex flex-wrap gap-3"><Button variant="danger" disabled={busy} onClick={() => decide(declining, false, null)}>{t('decline')}</Button><Cancel /></div></Dialog>}
+      {declining && <Dialog title={t('declineTitle', { name: declining.userName })} onClose={() => setDeclining(null)}><TextArea label={t('declineNote')} rows={3} maxLength={300} value={note} onChange={e => setNote(e.target.value)} /><div className="mt-5 flex flex-wrap gap-3"><Button variant="danger" disabled={busy} onClick={() => decide(declining, false, null)}>{t('decline')}</Button><Button variant="outline" onClick={() => setDeclining(null)}>{t('cancel')}</Button></div></Dialog>}
     </>
   )
 }

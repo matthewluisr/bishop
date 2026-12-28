@@ -18,7 +18,7 @@ export function Written({ text, level }: { text: string; level: 3 | 4 }) {
       {blocks(text).map((b, i) => {
         if (b.kind === 'heading') return <H key={i} className="say mt-4 text-2xl leading-tight first:mt-0">{say(b.text)}</H>
         if (b.kind === 'steps') return <ol key={i} start={b.start} className="grid list-outside list-decimal gap-2 pl-7 marker:font-semibold">{b.items.map((x, n) => <li key={n} className="pl-1.5">{say(x)}</li>)}</ol>
-        if (b.kind === 'list') return <ul key={i} className="grid gap-2">{b.items.map((x, n) => <li key={n} className="flex gap-3"><span aria-hidden="true" className="flex h-[1lh] shrink-0 items-center"><i className="h-[1.5px] w-3 bg-yes" /></span><span className="min-w-0">{say(x)}</span></li>)}</ul>
+        if (b.kind === 'list') return <ul key={i} className="grid gap-2">{b.items.map((x, n) => <li key={n} className="flex gap-3"><span aria-hidden="true" className="flex h-[1lh] shrink-0 items-center"><i className="h-[2px] w-3 bg-strong" /></span><span className="min-w-0">{say(x)}</span></li>)}</ul>
         return <p key={i}>{say(b.text)}</p>
       })}
     </div>

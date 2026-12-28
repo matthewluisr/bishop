@@ -297,23 +297,6 @@ def test_activity(join, db):
     assert rina.get("/activity", params={"from": "soon"}).status_code == 422
 
 
-def test_going_through_the_whole_log_while_it_grows(join, db):
-    rina = join("rina.k")
-    row = "INSERT INTO activity_log (at, username, area, action, outcome, code) SELECT now() - n / 2 * interval '1 minute', 'x', 'face', 'run', 'success', 'ok' FROM generate_series(%s::int, %s::int) n"
-    db.execute(row, [1, 25])  # Two at a time share a moment.
-    everything = [x["id"] for x in rina.get("/activity", params={"area": "face", "pageSize": 100}).json()["items"]]
-    seen, after = [], {}
-    for _ in range(5):
-        r = rina.get("/activity", params={"area": "face", "pageSize": 10, **after}).json()
-        seen += [x["id"] for x in r["items"]]
-        if len(r["items"]) >= r["total"]:
-            break
-        after = {"after": seen[-1]}
-        db.execute(row, [0, 0])  # Someone does something in the meantime.
-    assert seen == everything and len(set(seen)) == 25
-    assert rina.get("/activity", params={"after": "x"}).status_code == 422 and rina.get("/activity", params={"after": 10**9}).json()["total"] == 0
-
-
 def test_the_server_account_cannot_rewrite_the_log(join, db):
     from conftest import APP
     join("rina.k")
@@ -362,49 +345,6 @@ def test_own_last_checks(join, db):
     for n in range(10, 20):
         db.execute(row, [n, "sari.w", "run", "face-detection", None, "success"])
     assert len(sari.get("/session/recent").json()) == 5
-
-
-def test_own_checks_stay_after_a_new_username(join, db):
-    rina, sari = join("rina.k"), join("sari.w")
-    uid = db.execute("SELECT id FROM users WHERE username = 'sari.w'").fetchone()[0]
-    db.execute("INSERT INTO user_services (user_id, service_id) VALUES (%s, 'face-detection')", [uid])
-    assert sari.run("face-detection", photo(1))
-    before = sari.get("/session/recent").json()
-    assert len(before) == 1 and sari.get("/session/most-used").json() == ["face-detection"]
-    u = next(x for x in rina.get("/users", params={"search": "sari"}).json()["items"] if x["username"] == "sari.w")
-    assert rina.put(f"/users/{u['id']}", json={"username": "sari.wulandari", "displayName": u["displayName"], "status": "active", "roleIds": u["roleIds"], "extraServices": u["extraServices"]}).status_code < 300
-    assert sari.get("/session").json()["username"] == "sari.wulandari"
-    assert sari.get("/session/recent").json() == before and sari.get("/session/most-used").json() == ["face-detection"]
-    # Whoever gets the old name next doesn't get what was done under it.
-    db.execute("INSERT INTO users (username, display_name, created_at) VALUES ('sari.w', 'Someone Else', now() - interval '1 day')")
-    other = join()
-    assert other.sign_in("sari.w").status_code == 200 and other.post("/session/terms").status_code == 200
-    assert other.get("/session/recent").json() == [] and other.get("/session/most-used").json() == []
-
-
-def test_most_used(join, db):
-    rina, sari = join("rina.k"), join("sari.w")
-    assert sari.get("/session/most-used").json() == []
-    assert join().get("/session/most-used").status_code == 401
-    db.execute("UPDATE users SET created_at = now() - interval '200 days' WHERE username = 'sari.w'")
-    uid = db.execute("SELECT id FROM users WHERE username = 'sari.w'").fetchone()[0]
-    for service in ("face-matching", "face-detection", "spoof-detection", "voice-liveness", "image-enhancer"):
-        db.execute("INSERT INTO user_services (user_id, service_id) VALUES (%s, %s)", [uid, service])
-    row = "INSERT INTO activity_log (at, username, area, action, service_id, outcome, code, seconds) VALUES (now() - %s * interval '1 day', %s, 'face', %s, %s, 'success', 'ok', 1)"
-    for days, who, action, service, times in [
-        (120, "sari.w", "run", "voice-liveness", 9),  # Long ago.
-        (3, "sari.w", "run", "face-matching", 2), (2, "Sari.W", "pairs", "face-matching", 1), (1, "sari.w", "batch", "spoof-detection", 2), (5, "sari.w", "run", "face-detection", 2),
-        (1, "sari.w", "run", "signature-extraction", 5),  # Can't open it (any more).
-        (1, "sari.w", "requestAccess", "image-enhancer", 5), (1, "budi.s", "run", "image-enhancer", 5),  # Asking isn't using, and neither is what someone else does.
-    ]:
-        for _ in range(times):
-            db.execute(row, [days, who, action, service])
-    assert sari.get("/session/most-used").json() == ["face-matching", "spoof-detection", "face-detection"]  # As often as each other: the latest first.
-    for service in ("image-cropper", "encoding-converter", "voice-liveness"):
-        db.execute(row, [0, "sari.w", "run", service])
-    assert len(sari.get("/session/most-used").json()) == 4
-    assert rina.put("/services/face-matching", json={"on": False}).status_code < 300
-    assert "face-matching" not in sari.get("/session/most-used").json()
 
 
 SECOND = "INSERT INTO activity_log (at, username, user_id, area, action, service_id, subject, outcome, code, seconds) VALUES (now() - %s * interval '1 minute', %s, %s, 'face', %s, %s, %s, %s, %s, %s)"
@@ -505,9 +445,7 @@ def test_access_review(join, db):
     rows = {(x["username"], x["roleName"] or x["serviceId"]): x for x in r["items"]}
     assert ("gone", "User") not in rows and ("tri.h", "voice-liveness") not in rows and ("tri.h", "sensitive-crop") not in rows
     user = rows[("sari.w", "User")]
-    # The same moment can be written with or without a last zero.
-    assert db.execute("SELECT %s::timestamptz = %s::timestamptz", [user["lastUsed"], next(s["lastUsed"] for s in user["services"] if s["serviceId"] == "face-matching")]).fetchone()[0] is True
-    assert [s["serviceId"] for s in user["services"]] == ["face-matching", "spoof-detection"]
+    assert user["lastUsed"] == next(s["lastUsed"] for s in user["services"] if s["serviceId"] == "face-matching") and [s["serviceId"] for s in user["services"]] == ["face-matching", "spoof-detection"]
     assert user["services"][1]["lastUsed"] is None and user["permissions"] == [] and user["serviceId"] is None and user["since"]
     assert rows[("sari.w", "face-detection")]["lastUsed"] is None and rows[("tri.h", "image-enhancer")]["lastUsed"] is None
     assert rows[("tri.h", "image-enhancer")]["expiresOn"] == str(TODAY + timedelta(days=3))
@@ -523,28 +461,3 @@ def test_access_review(join, db):
     assert remove({"userId": ids["rina.k"], "roleId": 1}).json() == {"removed": 0}
     for bad in ([], [{"userId": 1}], [{"userId": 1, "roleId": 1, "serviceId": "x"}], [{"userId": 1, "roleId": 1, "x": 1}]):
         assert rina.post("/access-review/remove", json={"items": bad}).status_code == 422
-
-
-def test_what_someone_was_shown_follows_them_to_every_computer(join, db):
-    sari, elsewhere, budi = join("sari.w"), join("sari.w"), join("budi.s")
-    assert sari.get("/session").json()["seen"] == []
-    entries = db.execute("SELECT count(*) FROM activity_log").fetchone()
-    assert sari.post("/session/seen", json={"what": ["tour", "service:face-matching", "tour"]}).status_code == 204
-    assert sari.post("/session/seen", json={"what": ["tour"]}).status_code == 204  # Once more does no harm.
-    assert elsewhere.get("/session").json()["seen"] == ["service:face-matching", "tour"]
-    assert budi.get("/session").json()["seen"] == []  # Everyone has their own.
-    assert db.execute("SELECT count(*) FROM activity_log").fetchone() == entries  # It says nothing about anyone's work, so the log doesn't have it.
-
-
-def test_seen_takes_only_short_plain_names(join, db):
-    p = join()
-    assert p.post("/session/seen", json={"what": ["tour"]}).status_code == 401
-    p.sign_in("sari.w")
-    assert p.post("/session/seen", json={"what": ["tour"]}).json() == {"code": "forbidden"}  # The terms come first.
-    p.post("/session/terms")
-    for bad in (["Tour"], ["a b"], [""], ["x" * 81], ["tour\n"], [], ["x"] * 61, "tour"):
-        assert p.post("/session/seen", json={"what": bad}).status_code in (400, 422), bad
-    assert p.get("/session").json()["seen"] == []
-    for n in range(12):  # Nobody can fill the table with it either.
-        assert p.post("/session/seen", json={"what": [f"x{n}-{i}" for i in range(60)]}).status_code == 204
-    assert db.execute("SELECT count(*) FROM seen").fetchone()[0] < 500

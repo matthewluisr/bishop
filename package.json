@@ -1,7 +1,7 @@
 {
   "name": "bishop",
   "private": true,
-  "version": "0.13.2",
+  "version": "0.10.1",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -12,8 +12,8 @@
     "build:server": "tsc --noEmit && vite build --mode server"
   },
   "dependencies": {
-    "@fontsource-variable/azeret-mono": "^5.3.1",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/ysabeau-office": "^5.3.1",
     "fflate": "^0.8.4",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",

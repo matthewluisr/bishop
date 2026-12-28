@@ -6,7 +6,7 @@ import { useI18n, type Key } from '../../i18n'
 import { dayOf } from '../../lib/dates'
 import { useSession } from '../../session'
 import { Page, PageHead } from '../../Shell'
-import { Button, DataTable, Dialog, Empty, Loadable, Pager, saveCsv, SelectField, TextField, useLoad, useToast } from '../../ui'
+import { Button, DataTable, Dialog, Loadable, Notice, Pager, saveCsv, SelectField, TextField, useLoad, useToast } from '../../ui'
 import { UserForm } from './Users'
 
 const DAY = 86_400_000, SIZE = 25, spans = ['30', '90', '180', 'never', 'all'] as const
@@ -36,17 +36,17 @@ export function ReviewPage() {
   const csv = () => saveCsv('bishop-access.csv', [[t('person'), t('username'), t('department'), t('access'), t('rv_kind'), t('service'), t('rv_since'), t('lastDay'), t('rv_lastUsed')], ...shown.flatMap(g => g.services.map(x => [g.displayName, g.username, g.department ?? '', what(g), t(g.roleId ? 'role' : 'rv_extra'), tx(serviceById(x.serviceId)!.name), dayOf(g.since), g.expiresOn ?? '', x.lastUsed ? dayOf(x.lastUsed) : t('rv_never')]))])
   return (
     <>
-      <PageHead title={t('review')} lead={t('reviewLead')} tabs={[['/users', 'users'], ['/users/review', 'review']]} action={<Button big data-ask="export" disabled={!shown.length} onClick={csv}><Download size={20} aria-hidden="true" />{t('exportCsv')}</Button>} />
+      <PageHead title={t('review')} lead={t('reviewLead')} tabs={[['/users', 'users'], ['/users/review', 'review']]} action={<Button big disabled={!shown.length} onClick={csv}><Download size={20} aria-hidden="true" />{t('exportCsv')}</Button>} />
       <Page>
         <div className="mb-5 grid items-end gap-3 lg:grid-cols-[2fr_1fr_1fr]">
           <TextField type="search" label={t('findUser')} value={q.search} onChange={e => filter({ search: e.target.value })} />
           <SelectField label={t('department')} value={q.department} onChange={e => filter({ department: e.target.value })} options={[['', t('all')], ...[...new Set(all.flatMap(g => g.department ?? []))].sort().map(d => [d, d] as [string, string])]} />
-          <SelectField data-ask="show-access" label={t('rv_show')} value={q.span} onChange={e => filter({ span: e.target.value as typeof q.span })} options={spans.map(x => [x, t(`rv_${x}` as Key)] as [string, string])} />
+          <SelectField label={t('rv_show')} value={q.span} onChange={e => filter({ span: e.target.value as typeof q.span })} options={spans.map(x => [x, t(`rv_${x}` as Key)] as [string, string])} />
         </div>
         {tooSoon && <p className="mb-5 rounded-2xl bg-tint px-5 py-3.5">{t('rv_short', { date: date(dayOf(began)), n: q.span })}</p>}
-        <Loadable state={list}>{!shown.length ? <Empty title={t('rv_none')} action={(s || q.department || q.span !== 'all') && <Button onClick={() => filter({ ...blank, span: 'all' })}>{t('rv_seeAll')}</Button>}>{!tooSoon && !s && !q.department && t('rv_none_body')}</Empty> : <>
+        <Loadable state={list}>{!shown.length ? <Notice title={t('rv_none')} action={(s || q.department || q.span !== 'all') && <Button onClick={() => filter({ ...blank, span: 'all' })}>{t('rv_seeAll')}</Button>}>{!tooSoon && !s && !q.department && t('rv_none_body')}</Notice> : <>
           {free.length > 1 && <Button variant="quiet" className="mb-1" onClick={() => setPicked(chosen.length === free.length ? [] : free.map(keyOf))}>{chosen.length === free.length ? t('rv_clear') : t('rv_selectAll', { n: num(free.length) })}</Button>}
-          <DataTable ask="access-list" label={t('review')} busy={list.busy} rows={shown.slice((page - 1) * SIZE, page * SIZE)} rowKey={keyOf} columns={[
+          <DataTable label={t('review')} busy={list.busy} rows={shown.slice((page - 1) * SIZE, page * SIZE)} rowKey={keyOf} columns={[
             { head: t('person'), className: 'lg:max-w-xs', cell: g => <span className="flex items-center gap-4">{removable(g) ? <input type="checkbox" className="tick" checked={picked.includes(keyOf(g))} onChange={() => toggle(g)} aria-label={t('rv_select', { what: what(g), name: g.displayName })} /> : <span className="w-5.5 shrink-0 max-lg:hidden" />}<span className="min-w-0"><span className="block leading-snug font-semibold">{g.displayName}</span><span className="block text-sm text-quiet">{g.department ?? t('noDepartment')}</span></span></span> },
             { head: t('access'), className: 'lg:max-w-sm', cell: g => <><span className="font-semibold">{what(g)}</span>{g.roleId ? g.services.length > 1 ? <details><summary className="w-fit min-h-9 content-center text-sm textlink">{t('rv_used', { used: num(g.services.filter(x => x.lastUsed).length), n: num(g.services.length) })}</summary><ul className="mt-1 mb-2 grid gap-1 text-sm">{g.services.map(x => <li key={x.serviceId} className="flex justify-between gap-6"><span>{tx(serviceById(x.serviceId)!.name)}</span><span className="text-right text-quiet">{x.lastUsed ? ago(x.lastUsed) : t('rv_never')}</span></li>)}</ul></details> : <span className="block text-sm text-quiet">{tx(serviceById(g.services[0].serviceId)!.name)}</span> : <span className="block text-sm text-quiet">{t('rv_extra')}{g.expiresOn && `, ${t('until', { date: date(g.expiresOn) }).replace(/^./, c => c.toLowerCase())}`}</span>}</> },
             { head: t('rv_since'), className: 'tabular-nums', cell: g => date(dayOf(g.since)) },

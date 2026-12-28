@@ -5,7 +5,7 @@ import { useI18n, type Key } from '../../i18n'
 import { inWindow } from '../../lib/motion'
 import { useMe, useSession } from '../../session'
 import { Button, Check, Dialog, Notice, Sign, TextField, useToast } from '../../ui'
-import { AtWork } from '../../ui/Reading'
+import { AtWork } from '../../ui/Dots'
 import { Camera } from './Camera'
 
 /** The photo itself is no good, so there's no point in keeping it. */
@@ -27,7 +27,7 @@ export function FaceSetup({ onClose }: { onClose: () => void }) {
     try { await api.faceOn(photo, password); await done('faceOnDone') } catch (x) { inWindow(() => { setError(x instanceof ApiError ? x.code : 'unavailable'); setBusy(false) }) }
   }
   const spoiled = !!error && BAD_PHOTO.includes(error), wrong = error === 'badCredentials' ? t('faceWrongPassword') : error === 'tooManyAttempts' ? t('e_tooManyAttempts') : ''
-  const failure = error && !wrong && <p role="alert" className="flex items-start gap-3 text-lg font-semibold"><Sign tone={spoiled ? 'alert' : 'bad'} />{t(`e_${error}` as Key)}. {t(spoiled ? 'faceAgain' : error === 'noStorage' ? 'faceNoStorage' : 'faceLater')}</p>
+  const failure = error && !wrong && <p role="alert" className="flex items-start gap-3 text-lg font-semibold"><Sign tone={spoiled ? 'alert' : 'bad'} />{t(`e_${error}` as Key)}. {t(spoiled ? 'faceAgain' : 'faceLater')}</p>
   const isOn = !!state?.computers
   return (
     <Dialog title={t(step === 'photo' ? 'faceStepPhoto' : 'faceSignIn')} onClose={onClose}>

@@ -26,7 +26,6 @@ class Problem(Exception):
 
 def open_pool(url: str) -> AsyncConnectionPool:
     return AsyncConnectionPool(url, open=False, min_size=1, max_size=8, timeout=10,
-                               check=AsyncConnectionPool.check_connection,  # After the database restarts, the old connections are dead. This replaces them before anyone gets one.
                                kwargs={"row_factory": dict_row, "options": "-c search_path=bishop -c timezone=UTC"})
 
 
@@ -56,7 +55,6 @@ SELECT ARRAY(SELECT r.name FROM roles r JOIN user_roles x ON x.role_id = r.id WH
        ARRAY(SELECT service_id FROM user_services WHERE user_id = %(id)s AND (expires_on IS NULL OR expires_on >= (now() AT TIME ZONE %(tz)s)::date)) AS extra,
        ARRAY(SELECT id FROM services WHERE enabled) AS available,
        ARRAY(SELECT id FROM services WHERE runs_in = 'browser') AS open_to_all,
-       ARRAY(SELECT what FROM seen WHERE user_id = %(id)s ORDER BY what) AS seen,
        EXISTS (SELECT 1 FROM face_sign_ins WHERE user_id = %(id)s) AS face"""
 
 
@@ -99,7 +97,7 @@ async def load_me(conn: AsyncConnection, token_hash: bytes, settings) -> Me:
     extra = [x for x in user["extraServices"] if x["serviceId"] in a["extra"] and x["serviceId"] not in a["by_role"]]
     requests = await many(conn, f"{REQUEST} WHERE q.user_id = %s ORDER BY q.id DESC", [s["user_id"]])
     view = {**user, "extraServices": extra, "roleNames": a["role_names"], "permissions": a["permissions"], "requests": requests,
-            "services": services, "available": available, "termsAccepted": s["terms_accepted"], "sessionEndsAt": s["ends_at"], "seen": a["seen"],
+            "services": services, "available": available, "termsAccepted": s["terms_accepted"], "sessionEndsAt": s["ends_at"],
             # None when nobody can sign in by face. `blocked` for people who manage users: their account opens everything, so it takes a password.
             "face": None if not settings.face_sign_in else "blocked" if "manage-users" in a["permissions"] else "on" if a["face"] else "off"}
     return Me(s["user_id"], user["username"], user["displayName"], a["role_names"], a["permissions"], services, available, s["terms_accepted"], token_hash, view)

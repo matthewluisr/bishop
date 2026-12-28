@@ -1,12 +1,10 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { ChevronDown, Download, FilePlus2, Plus, X } from 'lucide-react'
 import { ApiError, api, type ErrorCode, type Model, type ModelVersion, type Stage, type UploadEvent } from '../../api'
 import { config } from '../../config'
 import type { Service } from '../../data/services'
 import { useI18n, type Key } from '../../i18n'
-import { useTab } from '../../lib/title'
-import { useWork } from '../../lib/work'
-import { Badge, Bar, Button, buttonClass, Cancel, Dialog, Empty, Loadable, Pager, saveFile, ScoreBar, TextArea, TextField, type Tone, useLoad, useToast, Working } from '../../ui'
+import { Badge, Bar, Button, buttonClass, Dialog, Loadable, Notice, Pager, saveFile, ScoreBar, TextArea, TextField, useLoad, useToast, Working, type Tone } from '../../ui'
 import { FileLabel } from './inputs'
 import { Head } from './Frame'
 
@@ -17,14 +15,10 @@ const codeOf = (e: unknown): ErrorCode => (e instanceof ApiError ? e.code : 'una
 const Problem = ({ code }: { code: ErrorCode }) => { const { t } = useI18n(); return <p role="alert" className="rounded-3xl bg-alarm p-4 font-semibold">{t(`e_${code}` as Key)}. {code !== 'unavailable' && t(`e_${code}_body` as Key)}</p> }
 
 function AddVersion({ names, onClose, onAdded }: { names: string[]; onClose: () => void; onAdded: (model: string, version: string) => void }) {
-  const { t, size } = useI18n(), toast = useToast(), listId = useId(), stop = useRef<AbortController | null>(null), sending = useRef(false)
+  const { t, size } = useI18n(), toast = useToast(), listId = useId(), stop = useRef<AbortController | null>(null)
   const [model, setModel] = useState(''), [note, setNote] = useState(''), [files, setFiles] = useState<File[]>([]), [refused, setRefused] = useState(''), [tried, setTried] = useState(false), [event, setEvent] = useState<UploadEvent | null>(null), [error, setError] = useState<ErrorCode | null>(null)
   const name = model.trim(), total = files.reduce((n, f) => n + f.size, 0), busy = event !== null
   const problem = !files.length ? (tried ? t('filesMissing') : '') : files.length > maxFiles ? t('filesTooMany', { n: maxFiles }) : total > maxGb * 1024 ** 3 ? t('filesTooBig', { size: size(total), gb: maxGb }) : '', nameBad = !name || /[/\\?#%]/.test(name)
-  // Once all of it has arrived, the version gets added even when nobody waits for that.
-  sending.current = event?.type === 'sent'
-  useEffect(() => () => { if (sending.current) stop.current?.abort() }, [])
-  useWork(event?.type === 'sent' && 'upload'); useTab(busy && (event.type === 'sent' ? `${Math.round((event.sent / event.total) * 100)}%` : t('saving')), t(error ? 'tabStopped' : 'tabDone'))
   const take = (added: File[]) => {
     const notes: string[] = [], good = [...files]
     for (const f of added) {
@@ -57,7 +51,7 @@ function AddVersion({ names, onClose, onAdded }: { names: string[]; onClose: () 
         {event?.type === 'saving' && <div role="status"><p className="mb-2 font-semibold">{t('uploadSaving')}</p><Working className="bg-tint!" /></div>}
         {error && <Problem code={error} />}
         {/* The key stops React from turning this button into the submit button mid-click, which would start the upload again. */}
-        <Bar>{busy ? event.type === 'sent' && <Button key="stop" variant="outline" onClick={() => stop.current?.abort()}>{t('cancel')}</Button> : <><Button type="submit">{error ? t('retry') : t('addVersion')}</Button><Cancel /></>}</Bar>
+        <Bar>{busy ? event.type === 'sent' && <Button key="stop" variant="outline" onClick={() => stop.current?.abort()}>{t('cancel')}</Button> : <><Button type="submit">{error ? t('retry') : t('addVersion')}</Button><Button variant="outline" onClick={onClose}>{t('cancel')}</Button></>}</Bar>
       </form>
     </Dialog>
   )
@@ -68,12 +62,12 @@ function StageDialog({ model, version: v, live, needsApproval, onClose, onSaved 
   const effect = asking ? t('needsApproval') : stage === 'live' && live && live !== v.version ? t('replacesLive', { n: live }) : v.stage === 'live' && stage !== 'live' ? t('removesLive') : ''
   const submit = async (e: FormEvent) => { e.preventDefault(); setTried(true); if (asking && short) return; setBusy(true); setError(null); try { await api.setStage(model, v.version, stage, asking ? reason.trim() : ''); onSaved(stage) } catch (x) { setError(codeOf(x)); setBusy(false) } }
   return (
-    <Dialog changed={!!reason.trim() && !busy} title={t('changeStageOf', { name: model, n: v.version })} onClose={onClose}>
+    <Dialog title={t('changeStageOf', { name: model, n: v.version })} onClose={onClose}>
       <form onSubmit={submit} className="grid gap-5">
         <fieldset className="grid gap-2"><legend className="sr-only">{t('stage')}</legend>{stages.filter(s => s === v.stage || v.moves.includes(s)).map(s => <label key={s} className={`flex cursor-pointer items-start gap-4 rounded-2xl border-2 px-4 py-3 ${s === stage ? 'border-strong bg-tint' : 'border-line hover:border-quiet'}`}><input type="radio" name="stage" checked={s === stage} onChange={() => setStage(s)} className="tick mt-0.5" /><span><b className="block text-lg">{t(`stage_${s}`)}</b>{t(`stage_${s}_body`)}</span></label>)}</fieldset>
         <p role="status" className={effect ? 'rounded-3xl bg-marker p-4 font-semibold' : 'hidden'}>{effect}</p>{asking && v.asked && <p>{t('askedBefore', { name: v.asked.by, time: time(v.asked.at) })}</p>}
         {asking && <TextArea label={t('approvalReason')} hint={t('approvalReasonHint')} rows={3} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} error={tried && short ? t('approvalReasonRule') : ''} />}{error && <Problem code={error} />}
-        <div className="flex flex-wrap gap-3"><Button type="submit" disabled={busy || stage === v.stage}>{busy ? t('saving') : t(asking ? 'askApproval' : 'save')}</Button><Cancel /></div>
+        <div className="flex flex-wrap gap-3"><Button type="submit" disabled={busy || stage === v.stage}>{busy ? t('saving') : t(asking ? 'askApproval' : 'save')}</Button><Button variant="outline" onClick={onClose}>{t('cancel')}</Button></div>
       </form>
     </Dialog>
   )
@@ -102,12 +96,12 @@ export function ModelsPage({ service }: { service: Service }) {
   const { t } = useI18n(), toast = useToast(), [q, setQ] = useState({ search: '', page: 1 }), list = useLoad(() => api.listModels(q), [q]), [adding, setAdding] = useState(false), [open, setOpen] = useState<string | null | undefined>()
   const items = list.data?.items ?? [], shown = open === undefined ? items[0]?.name : open // The first one starts open.
   return (
-    <div className="flex-1 pb-32"><Head service={service} label="howItWorks" action={<Button big data-ask="add-version" data-place="add" onClick={() => setAdding(true)}><Plus size={20} aria-hidden="true" />{t('addVersion')}</Button>} /><div className="wrap">
-      <div className="mb-5 max-w-lg"><TextField type="search" data-ask="find-model" label={t('findModel')} value={q.search} onChange={e => { setOpen(undefined); setQ({ search: e.target.value, page: 1 }) }} /></div>
-      <Loadable state={list}>{list.data?.total === 0 ? <Empty title={t(q.search ? 'noModels' : 'noModelsYet')} action={q.search ? <Button onClick={() => setQ({ search: '', page: 1 })}>{t('clearSearch')}</Button> : undefined}>{!q.search && t('noModelsYetBody')}</Empty> : <>
+    <div className="flex-1 pb-32"><Head service={service} label="howItWorks" action={<Button big onClick={() => setAdding(true)}><Plus size={20} aria-hidden="true" />{t('addVersion')}</Button>} /><div className="wrap">
+      <div className="mb-5 max-w-lg"><TextField type="search" label={t('findModel')} value={q.search} onChange={e => { setOpen(undefined); setQ({ search: e.target.value, page: 1 }) }} /></div>
+      <Loadable state={list}>{list.data?.total === 0 ? <Notice title={t(q.search ? 'noModels' : 'noModelsYet')} action={q.search ? <Button onClick={() => setQ({ search: '', page: 1 })}>{t('clearSearch')}</Button> : undefined}>{!q.search && t('noModelsYetBody')}</Notice> : <>
         <ul className={`grid gap-4 ${list.busy ? 'opacity-60' : ''}`}>{items.map(m => { const on = m.name === shown, inUse = m.versions !== null && <Badge tone={m.live ? 'good' : 'plain'}>{m.live ? t('versionInUse', { n: m.live }) : t('noneInUse')}</Badge>; return (
           <li key={m.name} className="card px-5 sm:px-8">
-            <h2 data-place={m === items[0] ? 'models' : undefined}><button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : m.name)} className="flex w-full items-center gap-4 rounded-2xl py-5 text-left"><span className="min-w-0 flex-1"><span className="say block text-2xl leading-tight break-words">{m.name}</span><span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold">{m.description && <span>{m.description}</span>}{m.versions !== null && <span className="text-quiet">{m.versions === 1 ? t('versions_one') : t('versions_many', { n: m.versions })}</span>}<span className="sm:hidden">{inUse}</span></span></span>
+            <h2><button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : m.name)} className="flex w-full items-center gap-4 rounded-2xl py-5 text-left"><span className="min-w-0 flex-1"><span className="say block text-2xl leading-tight break-words">{m.name}</span><span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold">{m.description && <span>{m.description}</span>}{m.versions !== null && <span className="text-quiet">{m.versions === 1 ? t('versions_one') : t('versions_many', { n: m.versions })}</span>}<span className="sm:hidden">{inUse}</span></span></span>
               <span className="max-sm:hidden">{inUse}</span><ChevronDown className={`shrink-0 transition-transform ${on ? 'rotate-180' : ''}`} aria-hidden="true" /></button></h2>
             {on && <Versions model={m} onChanged={list.reload} />}
           </li>

@@ -2,11 +2,10 @@
 import logging
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 from psycopg import AsyncConnection
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
 from .core import COMPUTER, COOKIE, Me, Problem, fingerprint, load_me, log, many, one, session, signed_in
 from .ports import DirectoryPerson
@@ -15,24 +14,11 @@ from .services import CATEGORY
 router = APIRouter()
 # Fewer tries than a company directory usually allows, so guessing here can't lock someone out everywhere.
 MAX_TRIES, WINDOW_MINUTES = 5, 5
-# Far more than the site has to tell anyone, so nobody can fill the table.
-MAX_SEEN = 400
-# Someone's own checks, by their number, so a new username keeps them. Older entries have no number and go by name, but only since this account exists: someone else may have had the name earlier.
-OWN = """(user_id = %(id)s OR (user_id IS NULL AND lower(username) = lower(%(name)s) AND at >= %(since)s))
-         AND action IN ('run', 'batch', 'pairs') AND service_id = ANY(%(services)s)"""
-
-
-def own(me: Me, services: list[str]) -> dict:
-    return {"id": me.id, "name": me.username, "since": me.view["createdAt"], "services": services}
 
 
 class SignIn(BaseModel):
     username: str = Field(max_length=256)
     password: str = Field(max_length=1024, repr=False)
-
-
-class Seen(BaseModel):
-    what: list[Annotated[str, StringConstraints(pattern=r"^[a-z0-9:-]{1,80}$")]] = Field(min_length=1, max_length=60)
 
 
 async def prove(request: Request, name: str, password: str) -> DirectoryPerson:
@@ -67,7 +53,7 @@ async def begin(conn: AsyncConnection, request: Request, response: Response, use
     """Starts a session, once someone has shown who they are."""
     token, s = secrets.token_urlsafe(32), request.app.state.settings
     await conn.execute("DELETE FROM sessions WHERE ends_at < now()")
-    await conn.execute("DELETE FROM face_sign_ins WHERE password_at < now() - interval '90 days'")  # A key isn't kept once it's of no more use.
+    await conn.execute("DELETE FROM face_sign_ins WHERE password_at < now() - interval '90 days'")  # A photo isn't kept once it's of no more use.
     await conn.execute("UPDATE users SET last_sign_in_at = now(), department = COALESCE(%s, department) WHERE id = %s", [department, user_id])
     await conn.execute("INSERT INTO sessions (token_hash, user_id, ends_at) VALUES (%s, %s, %s)", [fingerprint(token), user_id, datetime.now(timezone.utc) + timedelta(minutes=s.session_minutes)])
     me = await load_me(conn, fingerprint(token), s)
@@ -108,27 +94,11 @@ async def accept_terms(request: Request, me: Me = Depends(session)):
 
 @router.get("/session/recent")
 async def recent_checks(request: Request, me: Me = Depends(signed_in)):
-    """The person's own last checks, so they can go back to one."""
+    """The person's own last checks, so they can go back to one. The log is by username, so nothing from before this account existed is shown."""
     async with request.app.state.pool.connection() as conn:
-        return await many(conn, f"""SELECT id::text, at, action, service_id AS "serviceId", subject, outcome FROM activity_log
-                                    WHERE {OWN} ORDER BY at DESC, id DESC LIMIT 5""", own(me, list(CATEGORY)))
-
-
-@router.get("/session/most-used")
-async def most_used(request: Request, me: Me = Depends(signed_in)):
-    """The services this person uses most, out of the ones they can open now. Only the last 90 days count, so what someone used to do makes room for what they do now."""
-    async with request.app.state.pool.connection() as conn:
-        rows = await many(conn, f"""SELECT service_id FROM activity_log WHERE {OWN} AND at >= now() - interval '90 days'
-                                    GROUP BY service_id ORDER BY count(*) DESC, max(at) DESC LIMIT 4""", own(me, me.services))
-    return [r["service_id"] for r in rows]
-
-
-@router.post("/session/seen", status_code=204)
-async def mark_seen(seen: Seen, request: Request, me: Me = Depends(signed_in)):
-    """Remembers what this person has been shown once, so no other computer shows it again. It isn't part of the log: it's about the site, not about their work."""
-    async with request.app.state.pool.connection() as conn:
-        await conn.execute("""INSERT INTO seen (user_id, what) SELECT %(id)s, unnest(%(what)s::text[]) WHERE (SELECT count(*) FROM seen WHERE user_id = %(id)s) < %(most)s
-                              ON CONFLICT DO NOTHING""", {"id": me.id, "what": seen.what, "most": MAX_SEEN})
+        return await many(conn, """SELECT id::text, at, action, service_id AS "serviceId", subject, outcome FROM activity_log
+                                   WHERE lower(username) = lower(%s) AND action IN ('run', 'batch', 'pairs') AND service_id = ANY(%s) AND at >= %s ORDER BY at DESC, id DESC LIMIT 5""",
+                          [me.username, list(CATEGORY), me.view["createdAt"]])
 
 
 @router.delete("/session", status_code=204)

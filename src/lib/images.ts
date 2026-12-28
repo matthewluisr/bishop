@@ -43,8 +43,7 @@ export async function enhance(url: string) {
   return { url: c.toDataURL('image/png'), width: w, height: h }
 }
 export async function measure(url: string) {
-  const wide = Math.min(256, (await loadImage(url)).naturalWidth) // A small picture isn't blown up first: that would make it look blurry.
-  const { c, g, W, H } = await draw(url, wide), { width: w, height: h } = c, d = g.getImageData(0, 0, w, h).data
+  const { c, g, W, H } = await draw(url, 256), { width: w, height: h } = c, d = g.getImageData(0, 0, w, h).data
   const lum = new Float32Array(w * h)
   let sum = 0
   for (let i = 0; i < lum.length; i++) sum += lum[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11

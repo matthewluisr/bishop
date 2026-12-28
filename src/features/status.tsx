@@ -4,7 +4,6 @@ import { useLocation } from 'react-router'
 import { api, type Statuses } from '../api'
 import type { ServiceId } from '../data/services'
 import { useI18n } from '../i18n'
-import { useSession } from '../session'
 import { Sign } from '../ui'
 
 const Ctx = createContext<Statuses>({})
@@ -15,14 +14,13 @@ export const statusChanged = () => dispatchEvent(new Event(CHANGED))
 
 /** Keeps track of which services have a problem, so people know before they choose a file. When it can't be read, nothing is said. */
 export function StatusProvider({ children }: { children: ReactNode }) {
-  const [now, setNow] = useState<Statuses>({}), { pathname } = useLocation(), { ended } = useSession()
+  const [now, setNow] = useState<Statuses>({}), { pathname } = useLocation()
   useEffect(() => {
-    if (ended) return
     let live = true
     const ask = () => { if (!document.hidden) api.status().then(s => live && setNow(s), () => {}) }, timer = setInterval(ask, EVERY)
     ask(); addEventListener(CHANGED, ask); document.addEventListener('visibilitychange', ask)
     return () => { live = false; clearInterval(timer); removeEventListener(CHANGED, ask); document.removeEventListener('visibilitychange', ask) }
-  }, [pathname, ended])
+  }, [pathname])
   return <Ctx value={now}>{children}</Ctx>
 }
 

@@ -1,20 +1,14 @@
 /** Talks to the Bishop server. Long checks stream one JSON object per line, so progress shows and idle connections stay open. */
-import { onHold, signedInAgain } from './again'
-import { canKeepPhotos, dropPhoto, keepPhoto, lockedPhotos, type LockedPhoto } from '../lib/lockedPhotos'
 import { ApiError, errorCodes, type BishopApi, type ErrorCode, type ItemEvent, type Sample, type UploadEvent } from './types'
 
 const known = (c: unknown): ErrorCode => (errorCodes.includes(c as ErrorCode) ? (c as ErrorCode) : 'unavailable')
-/** Signing in is the one thing that doesn't wait for someone to sign in. */
-const signingIn = /^\/session(\/(terms|face))?$/
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
-  const waits = !signingIn.test(path), back = async () => { if (!(await signedInAgain(init.signal))) throw new ApiError(init.signal?.aborted ? 'cancelled' : 'signedOut') }
-  if (waits && onHold()) await back()
   let r: Response
   try { r = await fetch(`/api${path}`, { credentials: 'same-origin', ...init, headers: { 'X-Bishop': '1', ...init.headers } }) }
   catch { throw new ApiError(init.signal?.aborted ? 'cancelled' : 'unavailable') }
   if (r.ok) return r
   const code = known(await r.json().then(b => b.code, () => (r.status === 413 ? 'tooLarge' : 'unavailable')))
-  if (code === 'signedOut' && waits) { await back(); return call(path, init) }
+  if (code === 'signedOut') dispatchEvent(new Event('bishop-signed-out'))
   throw new ApiError(code)
 }
 const send = (method: string, path: string, body?: unknown) => call(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -25,10 +19,7 @@ const get = async <T,>(path: string, q: object = {}): Promise<T> => {
 async function form(files: [string, Sample][], fields: Record<string, unknown> = {}) {
   const f = new FormData()
   for (const [k, v] of Object.entries(fields)) f.set(k, typeof v === 'string' ? v : JSON.stringify(v))
-  for (const [k, s] of files) {
-    if (s.example) throw new ApiError('invalidFile') // Every file goes through here, and an example has no business at an engine, whatever page it got to.
-    f.append(k, await (await fetch(s.url)).blob(), s.name)
-  }
+  for (const [k, s] of files) f.append(k, await (await fetch(s.url)).blob(), s.name)
   return f
 }
 async function* lines<T>(path: string, body?: FormData | string, signal?: AbortSignal): AsyncGenerator<T> {
@@ -45,40 +36,19 @@ async function* lines<T>(path: string, body?: FormData | string, signal?: AbortS
   } catch (e) { throw e instanceof ApiError ? e : new ApiError(signal?.aborted ? 'cancelled' : 'unavailable') } finally { reader.cancel().catch(() => {}) }
 }
 const enc = encodeURIComponent
-/** Clears the locked photos whose key is gone, such as after someone turned it off on another computer. Gives back whether one of the rest can be used now. */
-async function facesHere() {
-  const here = await lockedPhotos()
-  if (!here.length) return false
-  const { able, kept } = await get<{ able: string[]; kept: string[] }>('/session/face')
-  await Promise.all(here.filter(p => !kept.includes(p.slot)).map(p => dropPhoto(p.slot)))
-  return here.some(p => able.includes(p.slot))
-}
 /** Uploads stay small enough to finish before the network's cut-off. */
 const GROUP = 10
 
 export const httpApi: BishopApi = {
   signIn: async (username, password) => (await send('POST', '/session', { username, password })).json(),
-  faceReady: facesHere,
-  signInByFace: async photo => {
-    const body = await form([['photo', photo]])
-    for (const p of await lockedPhotos()) body.append('sealed', new Blob([p.sealed]), p.slot)
-    return (await call('/session/face', { method: 'POST', body })).json()
-  },
-  faceState: async () => {
-    const { slot, ...s } = await get<{ slot: string | null; computers: number; days: number }>('/face'), here = !!slot && (await lockedPhotos()).some(p => p.slot === slot)
-    return { ...s, here, computers: s.computers - (slot && !here ? 1 : 0) } // Without the photo, the key alone does nothing: this browser's data was cleared.
-  },
-  faceOn: async (photo, password) => {
-    if (!(await canKeepPhotos())) throw new ApiError('noStorage')
-    const locked: LockedPhoto = await (await call('/face', { method: 'POST', body: await form([['photo', photo]], { password: JSON.stringify(password) }) })).json()
-    try { await keepPhoto({ slot: locked.slot, sealed: locked.sealed }) } catch { throw new ApiError('noStorage') }
-    await facesHere().catch(() => {}) // The one it replaces.
-  },
-  faceOff: async () => { await call('/face', { method: 'DELETE' }); await facesHere().catch(() => {}) },
+  faceReady: async () => (await get<{ ready: boolean }>('/session/face')).ready,
+  signInByFace: async photo => (await call('/session/face', { method: 'POST', body: await form([['photo', photo]]) })).json(),
+  faceState: () => get('/face'),
+  faceOn: async (photo, password) => { await call('/face', { method: 'POST', body: await form([['photo', photo]], { password: JSON.stringify(password) }) }) },
+  faceOff: async () => { await call('/face', { method: 'DELETE' }) },
   signOut: async () => { await send('DELETE', '/session') },
   me: async () => { try { return await get('/session') } catch (e) { if (e instanceof ApiError && e.code === 'signedOut') return null; throw e } },
   acceptTerms: async () => (await send('POST', '/session/terms')).json(),
-  markSeen: async what => { await send('POST', '/session/seen', { what }) },
 
   async *run(id, { a, b, options = {} }, signal) {
     yield { type: 'progress', step: 'uploading' }
@@ -128,7 +98,6 @@ export const httpApi: BishopApi = {
   },
 
   recentChecks: () => get('/session/recent'),
-  mostUsed: () => get('/session/most-used'),
 
   requestAccess: async (serviceId, reason) => { await send('POST', '/requests', { serviceId, reason }) },
   listRequests: () => get('/requests'),
@@ -149,10 +118,6 @@ export const httpApi: BishopApi = {
   // An empty department means something here, so it's sent too.
   usage: async ({ days, service, department }) => (await call(`/usage?${new URLSearchParams({ days: String(days), ...(service && { service }), ...(department !== undefined && { department }) })}`)).json(),
   status: () => get('/status'),
-  assistantSwitch: () => get('/assistant/switch'),
-  setAssistantOn: async on => { await send('PUT', '/assistant/switch', { on }) },
-  assistantReady: async again => (await get<{ on: boolean }>(`/assistant${again ? '?again=true' : ''}`)).on,
-  async *talk(lang, turns, signal) { yield* lines('/assistant', JSON.stringify({ lang, turns }), signal) },
   reviewAccess: () => get('/access-review'),
   removeAccess: async items => (await (await send('POST', '/access-review/remove', { items: items.map(({ userId, roleId, serviceId }) => (roleId ? { userId, roleId } : { userId, serviceId })) })).json()).removed,
 }

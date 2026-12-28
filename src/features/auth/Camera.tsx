@@ -4,7 +4,7 @@ import { config } from '../../config'
 import { useI18n, type Key } from '../../i18n'
 import { portraits } from '../../api/mock/faces'
 import { Button, Notice } from '../../ui'
-import { Reading } from '../../ui/Reading'
+import { Dots } from '../../ui/Dots'
 
 type Trouble = 'Blocked' | 'Missing' | 'Busy' | 'Unsafe'
 const WIDEST = 1280, LOOK = 2400
@@ -68,7 +68,7 @@ export function Camera({ photo, busy, auto, onPhoto, children }: { photo: Sample
         {(photo || still) && <img decoding="sync" src={photo?.url ?? still} alt={t('facePhoto')} className={`absolute inset-0 h-full w-full object-cover ${photo?.isSample ? 'object-[50%_30%]' : '-scale-x-100'}`} />}
         <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${photo ? 'opacity-0' : ''}`}><path d={`M0 0H400V300H0Z${OVAL}`} fillRule="evenodd" className="fill-rind/60" /><path d={OVAL} className="fill-none stroke-white/45" strokeWidth="3" />
           {on && auto && <path d={OVAL} pathLength="1" className="look fill-none stroke-white" strokeWidth="4" strokeLinecap="round" style={{ animationDuration: `${LOOK}ms` }} />}</svg>
-        <Reading on={!!busy} src={photo?.url} flip={!photo?.isSample} middle={photo?.isSample ? 0.3 : 0.5} />
+        <Dots on={!!busy} />
       </div>
       {photo ? children && <div className={`mt-4 ${room}`}>{children}</div> : <div className={`mt-4 ${auto ? room : ''}`}>
         <p role="status" className="text-lg">{t(!on ? 'cameraStarting' : auto ? 'faceLookAuto' : 'faceLook')}</p>

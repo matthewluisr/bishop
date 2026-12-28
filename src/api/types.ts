@@ -3,7 +3,7 @@
  * `http.ts` implements it against the Bishop server; `mock/` implements it in the browser for demos.
  * The interface only hides what a person may not do. The server enforces it.
  */
-import type { CategoryId, Lang, ServiceId, Text } from '../data/services'
+import type { CategoryId, ServiceId, Text } from '../data/services'
 
 export type Permission = 'manage-users' | 'review-requests' | 'view-activity'
 export interface Role { id: string; name: string; description: string; services: ServiceId[]; permissions: Permission[] }
@@ -25,8 +25,6 @@ export interface Me extends User {
   /** Services switched on for the organisation, whether or not this person may use them. */
   available: ServiceId[]
   termsAccepted: boolean; sessionEndsAt: string
-  /** What they've been shown once, such as the offer of a tour, on any computer. The keys are up to the pages: `tour`, `news:…` and `service:…`, see `features/tour/Offer.tsx`. */
-  seen: string[]
 }
 export type UserDraft = Pick<User, 'username' | 'displayName' | 'status' | 'roleIds' | 'extraServices'> & { id?: string }
 /** A documentation page written here. A language nobody wrote is empty, and its readers see the other one. */
@@ -43,7 +41,7 @@ export interface Decision { approve: boolean; note: string; expiresOn: string | 
 export type Outcome = 'success' | 'partial' | 'rejected' | 'failed'
 export type Action =
   | 'run' | 'batch' | 'pairs' | 'revealId' | 'signIn' | 'signOut' | 'faceSignIn' | 'faceOn' | 'faceOff' | 'acceptTerms' | 'requestAccess' | 'approveAccess' | 'declineAccess' | 'reopenRequest'
-  | 'enrolUser' | 'updateUser' | 'removeAccess' | 'createRole' | 'updateRole' | 'deleteRole' | 'switchOn' | 'switchOff' | 'assistantOn' | 'assistantOff' | 'addDoc' | 'updateDoc' | 'deleteDoc' | 'enrolPerson' | 'updatePerson' | 'deletePerson'
+  | 'enrolUser' | 'updateUser' | 'removeAccess' | 'createRole' | 'updateRole' | 'deleteRole' | 'switchOn' | 'switchOff' | 'addDoc' | 'updateDoc' | 'deleteDoc' | 'enrolPerson' | 'updatePerson' | 'deletePerson'
   | 'addModel' | 'stageModel' | 'downloadModel'
 export type Area = CategoryId | 'account' | 'admin'
 export interface ActivityRecord {
@@ -75,16 +73,16 @@ export interface Grant {
 }
 /** The log can't say what happened before `recordsSince`. */
 export interface AccessReview { recordsSince: string | null; items: Grant[] }
-export interface ActivityQuery { search?: string; area?: string; outcome?: string; from?: string; to?: string; page?: number; pageSize?: number; /** Only what comes after this entry in the list, so going through all of it isn't thrown off by new ones. */ after?: string }
+export interface ActivityQuery { search?: string; area?: string; outcome?: string; from?: string; to?: string; page?: number; pageSize?: number }
 
 export const errorCodes = [
-  'badCredentials', 'notSetUp', 'accountDisabled', 'tooManyAttempts', 'signedOut', 'forbidden', 'serviceOff', 'usernameTaken', 'roleNameTaken', 'lastAdmin', 'ownRequest', 'alreadyDecided', 'docChanged', 'personExists', 'faceNotRecognized', 'faceNeedsPassword', 'notLive', 'noStorage',
+  'badCredentials', 'notSetUp', 'accountDisabled', 'tooManyAttempts', 'signedOut', 'forbidden', 'serviceOff', 'usernameTaken', 'roleNameTaken', 'lastAdmin', 'ownRequest', 'alreadyDecided', 'docChanged', 'personExists', 'faceNotRecognized', 'faceNeedsPassword', 'notLive',
   'noFace', 'noFacePair', 'noFaceA', 'noFaceB', 'noSignature', 'noArea', 'invalidFile', 'invalidText', 'tooLarge', 'unavailable', 'cancelled',
 ] as const
 export type ErrorCode = (typeof errorCodes)[number]
 export class ApiError extends Error { constructor(public code: ErrorCode) { super(code) } }
 
-export interface Sample { kind: 'photo' | 'audio' | 'document' | 'signature' | 'media'; name: string; url: string; size: number; type: string; isSample?: boolean; /** Drawn, to show how a check works. It gets a ready answer from `examples.ts` and never leaves the computer. */ example?: boolean; /** Cropped or sharpened first, so checks that judge the original photo would be misled. */ edited?: boolean }
+export interface Sample { kind: 'photo' | 'audio' | 'document' | 'signature' | 'media'; name: string; url: string; size: number; type: string; isSample?: boolean; /** Cropped or sharpened first, so checks that judge the original photo would be misled. */ edited?: boolean }
 /** Position on an image, as fractions of its width and height. */
 export interface Box { x: number; y: number; w: number; h: number }
 export interface Options { engine?: string; category?: string; sampleRate?: number; speaker?: string; box?: Box; calibrations?: string[]; model?: string; pipeline?: string; questions?: Question[] }
@@ -92,8 +90,6 @@ export interface Options { engine?: string; category?: string; sampleRate?: numb
 export interface Question { kind: 'yesNo' | 'choice' | 'rating'; text: string; options: string[] }
 /** How likely the model thinks each answer is, or its number for a rating. Neither if it can't answer. */
 export interface Answered { kind: Question['kind']; question: string; chances: { name: string; value: number }[]; rating: number | null }
-/** Measured, or `asked`: a question to the decision model, where yes means that the photo is good. */
-export interface QualityCheck { key: 'resolution' | 'sharpness' | 'brightness' | 'asked'; pass: boolean; detail: string; asked?: Answered }
 export interface RunInput { a?: Sample; b?: Sample; text?: string; options?: Options }
 export type Verdict = 'match' | 'noMatch' | 'inconclusive' | 'real' | 'spoof' | 'notExplicit' | 'explicit' | 'authentic' | 'manipulated'
 export type PartKey = 'live' | 'copy' | 'mask' | 'faceSwap' | 'aiGenerated' | 'combined' | 'genuine' | 'altered'
@@ -109,17 +105,15 @@ export type RunResult =
   | { kind: 'image'; url: string; width: number; height: number }
   | { kind: 'liveness'; rows: LivenessRow[]; width: number; height: number }
   | { kind: 'attributes'; items: { key: string; value: string; confidence: number }[] }
-  /** `face` is the cut-out that was judged. `note` says what couldn't be done: no face found, the face couldn't be looked for, the decision model didn't answer, or neither of the two did. */
-  | { kind: 'quality'; checks: QualityCheck[]; face?: string; note?: 'noFace' | 'noFind' | 'noModel' | 'noEngine' }
+  | { kind: 'quality'; checks: { key: 'resolution' | 'sharpness' | 'brightness'; pass: boolean; detail: string }[] }
   | { kind: 'media'; media: 'image' | 'audio' | 'video'; url: string; extension: string }
   | { kind: 'text'; text: string }
   | { kind: 'answers'; items: Answered[] }
   /** Values exactly as the engine gave them, ready to copy. `secret` is null when the server won't show it. */
   | { kind: 'signed'; signature: string; signKey: string; secret: string | null; timestamp: string; expires: string }
 export type RunEvent =
-  /** The Quality check has two parts, `finding` the face and `judging` it. */
-  | { type: 'progress'; step: 'uploading' | 'analysing' | 'slow' | 'finding' | 'judging' }
-  | { type: 'done'; result: RunResult; at: string; /** Made up, for an example. */ example?: boolean }
+  | { type: 'progress'; step: 'uploading' | 'analysing' | 'slow' }
+  | { type: 'done'; result: RunResult; at: string }
   | { type: 'failed'; code: ErrorCode }
 export type ItemEvent = { index: number } & ({ status: 'working' } | { status: 'done'; result: RunResult } | { status: 'failed'; code: ErrorCode })
 /** One comparison, or (with `b` missing) an image that couldn't be used. */
@@ -140,16 +134,6 @@ export type UploadEvent = { type: 'sent'; sent: number; total: number } | { type
 /** On how many computers it's on, whether this is one of them, and how many days it works after a sign-in with a password. */
 export interface FaceState { computers: number; here: boolean; days: number }
 
-/** What the assistant wants done on the page. The page checks it before it does anything: see `features/assistant/hands.ts`. */
-export interface ToolCall { id: string; name: string; input: Record<string, unknown> }
-/** Where someone was when they asked. Only what kind of page it is and which parts it has, never what's in them. */
-export interface Where { page: string; /** The service that the documentation is open at. */ reading?: string; places: string[]; mode: 'light' | 'dark'; still: boolean }
-/** Whether super administrators have the assistant on for everyone, and whether there's a language model that can answer. */
-export interface AssistantSwitch { on: boolean; model: 'none' | 'ready' | 'away'; changedAt: string | null; changedBy: string | null }
-/** One step in a conversation with the assistant. What came of a call goes back as a `tool` turn. */
-export type Turn = { role: 'user'; text: string; where: Where } | { role: 'assistant'; text: string; calls: ToolCall[] } | { role: 'tool'; id: string; text: string }
-export type TalkEvent = { type: 'text'; text: string } | ({ type: 'call' } & ToolCall)
-
 export interface BishopApi {
   signIn(username: string, password: string): Promise<Me>
   /** Whether someone turned on signing in by face on this computer. */
@@ -158,13 +142,11 @@ export interface BishopApi {
   faceState(): Promise<FaceState>
   /** Turns it on for this computer, with a new photo. Takes the person's password again. */
   faceOn(photo: Sample, password: string): Promise<void>
-  /** On every computer. The keys are deleted, so no photo can be opened again. */
+  /** On every computer. The photo is deleted. */
   faceOff(): Promise<void>
   signOut(): Promise<void>
   me(): Promise<Me | null>
   acceptTerms(): Promise<Me>
-  /** Adds to what they've been shown. */
-  markSeen(what: string[]): Promise<void>
 
   run(serviceId: ServiceId, input: RunInput, signal: AbortSignal): AsyncGenerator<RunEvent>
   runBatch(serviceId: ServiceId, samples: Sample[], options: Options, signal: AbortSignal): AsyncGenerator<ItemEvent>
@@ -192,8 +174,6 @@ export interface BishopApi {
 
   /** The last five checks the signed-in person ran. */
   recentChecks(): Promise<RecentCheck[]>
-  /** The services they use most, at most four, out of the ones they can open now. Only the last 90 days count. */
-  mostUsed(): Promise<ServiceId[]>
 
   requestAccess(serviceId: ServiceId, reason: string): Promise<void>
   listRequests(): Promise<AccessRequest[]>
@@ -216,13 +196,6 @@ export interface BishopApi {
   usage(q: UsageQuery): Promise<Usage>
   /** For everyone signed in. */
   status(): Promise<Statuses>
-  /** For super administrators only. The server checks that. */
-  assistantSwitch(): Promise<AssistantSwitch>
-  setAssistantOn(on: boolean): Promise<void>
-  /** Whether the assistant is on and can answer now. When it can't, there's no button for it. After an answer that failed, the page asks the server to look `again`. */
-  assistantReady(again?: boolean): Promise<boolean>
-  /** The assistant's next step, word by word. The conversation is only in this tab: the server gets it with every question and keeps nothing. */
-  talk(lang: Lang, turns: Turn[], signal: AbortSignal): AsyncGenerator<TalkEvent>
   reviewAccess(): Promise<AccessReview>
   /** All or none. Leaves out roles that let someone manage Bishop, and anything already gone. Returns how many were removed. */
   removeAccess(items: Pick<Grant, 'userId' | 'roleId' | 'serviceId'>[]): Promise<number>

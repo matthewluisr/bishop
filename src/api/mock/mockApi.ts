@@ -1,31 +1,22 @@
 import { strToU8, zipSync } from 'fflate'
-import { blankPaper, emptyRoom, portraits } from '../../art/samples'
+import { blankPaper, casualPoints, emptyRoom, letterSignature, portraits } from '../../art/samples'
 import { connected, openToAll, serviceById, type ServiceId } from '../../data/services'
 import { day, dayOf, expired } from '../../lib/dates'
-import { crop, loadImage } from '../../lib/images'
+import { crop, enhance, loadImage } from '../../lib/images'
 import { groupOf } from '../../lib/scores'
-import { onHold, signedInAgain } from '../again'
-import { reply } from './assistant'
-import { answerTo, hash, spoofParts, wait } from '../examples'
-import { ApiError, type AccessReview, type ActivityRecord, type BishopApi, type ErrorCode, type Me, type Options, type Outcome, type Permission, type PhotoEvent, type RecentCheck, type RunResult, type Sample, type Stage, type Statuses, type Tally, type User } from '../types'
+import { ApiError, type AccessReview, type ActivityRecord, type BishopApi, type ErrorCode, type Me, type Options, type Outcome, type Permission, type PhotoEvent, type RecentCheck, type RunResult, type Sample, type Stage, type Statuses, type Tally, type User, type Verdict } from '../types'
 import { demo, scenarios } from './demo'
 import { directory, seed, type Db } from './seed'
 
-const KEY = 'bishop-demo-8', SESSION = 'bishop-session-5', PASSWORD = 'bishop', HOUR = 3_600_000
+const KEY = 'bishop-demo-7', SESSION = 'bishop-session-5', PASSWORD = 'bishop', HOUR = 3_600_000
 interface Session { userId: string; endsAt: number; terms: boolean }
 const load = <T,>(key: string): T | null => { try { return JSON.parse(localStorage.getItem(key) ?? 'null') } catch { return null } }
 const store = (key: string, v: unknown) => { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)) } catch { /* storage blocked: stay in memory */ } }
 seed() // Fills the pretend directory.
 let db: Db = load<Db>(KEY) ?? seed(), session = load<Session>(SESSION)
 const save = () => store(KEY, db)
-/** On to begin with, so there's something to see. On a real server it's off until a super administrator turns it on. */
-const assistantOn = () => db.assistant ?? { on: true, changedAt: null, changedBy: null }
 const setSession = (s: Session | null) => { session = s; store(SESSION, s) }
-/** Lets the windows that are shown once come up again for whoever is signed in. */
-export const forgetSeen = () => { delete db.seen[current().id]; save() }
 export const resetDemo = () => { db = seed(); save(); setSession(null) }
-/** What an hour does. */
-export const endDemoSession = () => { if (session) setSession({ ...session, endsAt: Date.now() }); dispatchEvent(new Event('bishop-signed-out')) }
 
 /** Three failures in a row within fifteen minutes. Choosing "Service unavailable" or "Slow answer" in the demo panel shows the same at once. */
 function statuses(): Statuses {
@@ -42,6 +33,10 @@ function statuses(): Statuses {
 const CHECKS: string[] = ['run', 'batch', 'pairs']
 const median = (n: number[]) => (n.length ? n.sort((a, b) => a - b)[Math.floor((n.length - 1) / 2)] : null)
 
+const wait = (ms: number, signal?: AbortSignal) => new Promise<void>((ok, no) => {
+  const stop = () => { clearTimeout(t); no(new ApiError('cancelled')) }, t = setTimeout(() => { signal?.removeEventListener('abort', stop); ok() }, ms)
+  if (signal?.aborted) stop(); else signal?.addEventListener('abort', stop, { once: true })
+})
 const FACE_DAYS = 14
 /** Whoever can sign in by face now, the latest to turn it on first. */
 const faces = () => Object.entries(db.faces).filter(([, f]) => f.tries < 5 && Date.parse(f.passwordAt) > Date.now() - FACE_DAYS * 24 * HOUR).map(([id]) => db.users.find(u => u.id === id)!).filter(u => u?.status === 'active' && view(u).face === 'on')
@@ -54,13 +49,13 @@ function view(u: User): Me {
   const byRole = new Set(roles.flatMap(r => r.services))
   return structuredClone({
     ...u, extraServices: u.extraServices.filter(x => !byRole.has(x.serviceId) && !expired(x.expiresOn)), roleNames: roles.map(r => r.name), permissions: [...new Set(roles.flatMap(r => r.permissions))], face: roles.some(r => r.permissions.includes('manage-users')) ? 'blocked' : db.faces[u.id] ? 'on' : 'off', requests: db.requests.filter(q => q.userId === u.id),
-    services: on.filter(id => mine.has(id)), available: on, termsAccepted: session?.terms ?? false, sessionEndsAt: new Date(session?.endsAt ?? 0).toISOString(), seen: db.seen[u.id] ?? [],
+    services: on.filter(id => mine.has(id)), available: on, termsAccepted: session?.terms ?? false, sessionEndsAt: new Date(session?.endsAt ?? 0).toISOString(),
   })
 }
 const signedIn = () => (session && session.endsAt > Date.now() ? db.users.find(x => x.id === session!.userId && x.status === 'active') : undefined)
 function current(permission?: Permission): Me {
   const u = signedIn()
-  if (!u) throw new ApiError('signedOut')
+  if (!u) { dispatchEvent(new Event('bishop-signed-out')); throw new ApiError('signedOut') }
   const me = view(u)
   if (permission && !me.permissions.includes(permission)) throw new ApiError('forbidden')
   return me
@@ -77,26 +72,48 @@ const hasManager = () => db.users.some(u => u.status === 'active' && db.roles.so
 function guarded(change: () => void) { const before = structuredClone(db); change(); if (!hasManager()) { db = before; throw new ApiError('lastAdmin') } }
 
 const speakers = [{ id: 'V-201', name: 'Ratna Wijayanti', score: 0.91 }, { id: 'V-187', name: 'Joko Prasetyo', score: 0.64 }]
+const scores: Partial<Record<Verdict, number>> = { match: 0.93, noMatch: 0.24, inconclusive: 0.58 }
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 /** The registry's own rules. Putting a version in use needs someone else's approval there. */
 const moves: Record<Stage, Stage[]> = { new: ['testing', 'live'], testing: ['live'], live: [], retired: [] }
 const failures: string[] = ['noFace', 'noFaceB', 'noSignature', 'noArea']
 
 async function compute(id: ServiceId, a: Sample, options: Options, scenario: string): Promise<RunResult> {
+  const two = options.engine === '2', verdict = scenario as Verdict
   switch (id) {
+    case 'face-detection': { const c = await crop(a.url, a.isSample ? { x: 0.17, y: 0.16, w: 0.62, h: 0.49 } : { x: 0.25, y: 0.12, w: 0.5, h: 0.6 }); return { kind: 'face', url: c.url, points: a.isSample ? casualPoints : [] } }
+    case 'spoof-detection': { return { kind: 'verdict', verdict, score: null, parts: spoofParts(verdict === 'real' ? 0.96 : 0.09, two) } }
+    case 'deepfake-detection': {
+      const fake = verdict === 'manipulated'
+      return two ? { kind: 'verdict', verdict, score: null, parts: [{ key: 'genuine', value: fake ? 0.11 : 0.94 }, { key: 'altered', value: fake ? 0.89 : 0.06 }] }
+        : { kind: 'verdict', verdict, score: null, parts: [{ key: 'faceSwap', value: fake ? 0.91 : 0.04 }, { key: 'aiGenerated', value: fake ? 0.22 : 0.07 }, { key: 'combined', value: fake ? 0.92 : 0.08 }] }
+    }
+    case 'nudity-detection': return { kind: 'verdict', verdict, score: null, parts: [] }
+    case 'sensitive-crop': return { kind: 'image', ...(await crop(a.url, { x: 0.2, y: 0.55, w: 0.6, h: 0.4 })) }
+    case 'signature-extraction': return { kind: 'image', ...(await crop(a.url, a.isSample ? letterSignature : { x: 0.45, y: 0.62, w: 0.5, h: 0.25 })) }
+    case 'image-enhancer': return { kind: 'image', ...(await enhance(a.url)) }
+    case 'voice-liveness': return { kind: 'score', score: options.sampleRate === 8000 ? 0.9312 : 0.6127, probability: options.sampleRate === 8000 ? 0.9705 : null }
     case 'face-search-inhouse': return { kind: 'candidates', items: scenario === 'zero' ? [] : db.people.slice(0, 3).map((p, i) => ({ ref: p.ref, description: p.description, tags: p.tags, photo: p.photos[0]?.url ?? null, score: [0.93, 0.81, 0.68][i] })) }
     // 99 is not a real region code, so these can't be anyone's number.
     case 'face-search-external': return { kind: 'candidates', items: scenario === 'zero' ? [] : [portraits.sariId, portraits.bobTwo].map((photo, i) => ({ ref: `C-${i + 1}`, photo, nationalId: { ending: String(2000 + i * 317).slice(-3), sealed: btoa(`999900000${200 + i}${2000 + i * 317}`) }, score: [0.9, 0.77][i] })) }
     case 'voice-identification': return { kind: 'candidates', items: scenario === 'zero' ? [] : speakers.map(s => ({ ref: s.id, name: s.name, score: s.score, photo: null })) }
     case 'face-attributes': return { kind: 'attributes', items: [{ key: 'glasses', value: 'yes', confidence: 0.98 }, { key: 'headCover', value: 'no', confidence: 0.97 }] }
+    case 'decision-model': return { kind: 'answers', items: (options.questions ?? []).map((q, i, all) => {
+      const names = q.kind === 'yesNo' ? ['yes', 'no'] : q.options, silent = scenario === 'partial' && i === all.length - 1, h = hash(q.text) % 20, top = 0.62 + h / 100, rest = (1 - top) / (names.length - 1)
+      return { kind: q.kind, question: q.text, rating: q.kind === 'rating' && !silent ? +(top + 0.1).toFixed(2) : null, chances: q.kind === 'rating' || silent ? [] : names.map((name, n) => ({ name, value: +(n ? rest : top).toFixed(2) })) }
+    }) }
+    case 'signature-simulation': { const at = Math.floor(Date.now() / 1000), hex = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''); return { kind: 'signed', signature: hex, signKey: 'demo-sign-key', secret: 'demo-secret-not-real', timestamp: String(at), expires: String(at + 900) } }
     case 'face-liveness': {
       const img = await loadImage(a.url), h = hash(a.name)
       return { kind: 'liveness', width: img.naturalWidth, height: img.naturalHeight, rows: (options.calibrations ?? []).map((calibration, i) => { const v = spreadOut(named(a), a.name + calibration.repeat(i + 1) + (options.model === '2' ? 'm' : '') + (options.pipeline === '2' ? 'p' : '')); return { calibration, probability: +v.toFixed(2), score: +(v * 0.96).toFixed(4), quality: +(0.6 + (h % 35) / 100).toFixed(2) } }) }
     }
-    default: return answerTo(id, a, options, scenario)
+    default: return { kind: 'verdict', verdict, score: scores[verdict] ?? 0.9, thresholds: { match: 0.7, unclear: 0.4 }, parts: [] }
   }
 }
 const typical: Partial<Record<ServiceId, string[]>> = { 'spoof-detection': ['real', 'real', 'spoof'], 'deepfake-detection': ['authentic', 'manipulated', 'authentic'], 'signature-biometrics': ['match', 'match', 'noMatch', 'inconclusive'] }
-/** The two examples without a face or signature. */
+/** Engine 1 stops at a print or a screen. Past that, it only looks for a mask, and says nothing about how sure it was before. */
+const spoofParts = (live: number, two: boolean): (RunResult & { kind: 'verdict' })['parts'] => { const rest = +(1 - live).toFixed(2); return !two && live >= 0.4 ? [{ key: 'mask', value: rest }] : [{ key: 'live', value: live }, { key: 'copy', value: rest }] }
+/** The two drawn samples without a face or signature. */
 const unusable = (s: Sample) => s.url === emptyRoom || s.url === blankPaper
 /** Made-up scores that mostly agree with the file name and sometimes don't, as real ones would. */
 const spreadOut = (truth: boolean, seed: string) => { const h = (hash(seed) % 997) / 997; return +(truth ? 0.97 - h ** 2 * 0.5 : 0.03 + h ** 2 * 0.72).toFixed(2) }
@@ -122,7 +139,7 @@ async function* photoJob(ref: string, photos: Sample[]): AsyncGenerator<PhotoEve
   return ok
 }
 
-const sample: BishopApi = {
+export const mockApi: BishopApi = {
   async signIn(username, password) {
     await wait(500)
     const name = username.trim(), key = name.toLowerCase(), u = db.users.find(x => x.username.toLowerCase() === key)
@@ -162,7 +179,6 @@ const sample: BishopApi = {
   async signOut() { if (signedIn()) log('signOut', 'account'); setSession(null) },
   async me() { const u = signedIn(); return u ? view(u) : null },
   async acceptTerms() { current(); setSession({ ...session!, terms: true }); log('acceptTerms', 'account'); return current() },
-  async markSeen(what) { const { id } = current(); db.seen[id] = [...new Set([...(db.seen[id] ?? []), ...what])]; save() },
 
   async *run(id, input, signal) {
     may(id)
@@ -260,12 +276,6 @@ const sample: BishopApi = {
     await wait(120); const me = current()
     return db.log.filter(l => l.username === me.username && l.serviceId && (l.action === 'run' || l.action === 'batch' || l.action === 'pairs')).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5) as RecentCheck[]
   },
-  async mostUsed() {
-    await wait(120); const me = current(), since = new Date(Date.now() - 90 * 86_400_000).toISOString(), count = new Map<ServiceId, number>()
-    // Newest first, and sorting keeps that order for services used equally often.
-    for (const l of [...db.log].sort((a, b) => b.at.localeCompare(a.at))) if (l.username === me.username && l.at >= since && l.serviceId && me.services.includes(l.serviceId) && (l.action === 'run' || l.action === 'batch' || l.action === 'pairs')) count.set(l.serviceId, (count.get(l.serviceId) ?? 0) + 1)
-    return [...count].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => id)
-  },
   async requestAccess(serviceId, reason) {
     await wait(300)
     const me = current()
@@ -331,18 +341,6 @@ const sample: BishopApi = {
     guarded(() => { db.roles = db.roles.filter(r => r.id !== id); db.users.forEach(u => { u.roleIds = u.roleIds.filter(x => x !== id) }) })
     log('deleteRole', 'admin', { subject: name })
   },
-  async assistantReady() { await wait(120); current(); return assistantOn().on && demo.get('assistant') !== 'off' },
-  async assistantSwitch() { await wait(120); current('manage-users'); return { ...assistantOn(), model: demo.get('assistant') === 'off' ? 'none' : 'ready' } },
-  async setAssistantOn(on) { await wait(200); const me = current('manage-users'); if (on === assistantOn().on) return; db.assistant = { on, changedAt: new Date().toISOString(), changedBy: me.displayName }; log(on ? 'assistantOn' : 'assistantOff', 'admin') },
-  async *talk(lang, turns, signal) {
-    const me = current(), how = demo.get('assistant'), again = turns.at(-1)?.role !== 'user'
-    if (!assistantOn().on) throw new ApiError('unavailable')
-    await wait(how === 'slow' ? 5000 : again ? 260 : 620, signal)
-    if (how === 'unavailable' || how === 'off') throw new ApiError('unavailable')
-    const { say, calls = [] } = reply({ lang, turns, me, docs: db.docs.filter(d => !d.serviceId || !db.off.includes(d.serviceId)), today: day() })
-    for (const text of say.match(/\S+\s*/g) ?? []) { yield { type: 'text', text }; await wait(26, signal) }
-    for (const [n, [name, input]] of calls.entries()) yield { type: 'call', id: `c${Date.now()}-${n}`, name, input }
-  },
   async listDocs() { await wait(150); current(); return structuredClone(db.docs.filter(p => !p.serviceId || !db.off.includes(p.serviceId))) },
   async saveDoc({ id, version, ...draft }) {
     await wait(300)
@@ -360,11 +358,10 @@ const sample: BishopApi = {
     db.docs = db.docs.filter(p => p !== old); log('deleteDoc', 'admin', { serviceId: old.serviceId, subject: old.title.en || old.title.id })
   },
   async setServiceOn(id, on) { await wait(200); current('manage-users'); db.off = on ? db.off.filter(x => x !== id) : [...new Set([...db.off, id])]; log(on ? 'switchOn' : 'switchOff', 'admin', { serviceId: id }) },
-  async listActivity({ search = '', area, outcome, from, to, page: n, pageSize = 12, after }) {
+  async listActivity({ search = '', area, outcome, from, to, page: n, pageSize = 12 }) {
     await wait(250); current('view-activity')
     const s = search.trim().toLowerCase()
-    const all = db.log.filter(l => `${l.displayName ?? ''} ${l.username}`.toLowerCase().includes(s) && (!area || l.area === area) && (!outcome || l.outcome === outcome) && (!from || dayOf(l.at) >= from) && (!to || dayOf(l.at) <= to)).sort((a, b) => b.at.localeCompare(a.at))
-    return page(after ? all.slice(all.findIndex(l => l.id === after) + 1) : all, n, pageSize)
+    return page(db.log.filter(l => `${l.displayName ?? ''} ${l.username}`.toLowerCase().includes(s) && (!area || l.area === area) && (!outcome || l.outcome === outcome) && (!from || dayOf(l.at) >= from) && (!to || dayOf(l.at) <= to)).sort((a, b) => b.at.localeCompare(a.at)), n, pageSize)
   },
 
   async usage({ days, service, department }) {
@@ -406,11 +403,3 @@ const sample: BishopApi = {
     return done
   },
 }
-
-/** A call waits when the session has ended, and goes on once the person is signed in again. `http.ts` does the same for the server. */
-const signingIn = ['signIn', 'faceReady', 'signInByFace', 'signOut', 'me', 'acceptTerms'], streams = ['run', 'runBatch', 'runPairs', 'addVersion', 'enrolPerson', 'addPhotos', 'talk']
-type Call<T> = (...a: unknown[]) => T
-const back = async (a: unknown[]) => { const signal = a.find(x => x instanceof AbortSignal); if (!(await signedInAgain(signal))) throw new ApiError(signal?.aborted ? 'cancelled' : 'signedOut') }, out = (e: unknown) => e instanceof ApiError && e.code === 'signedOut'
-const once = (f: Call<Promise<unknown>>): Call<Promise<unknown>> => async (...a) => { if (onHold()) await back(a); try { return await f(...a) } catch (e) { if (!out(e)) throw e; await back(a); return once(f)(...a) } }
-const each = (f: Call<AsyncIterable<unknown>>): Call<AsyncIterable<unknown>> => async function* (...a) { if (onHold()) await back(a); try { yield* f(...a) } catch (e) { if (!out(e)) throw e; await back(a); yield* each(f)(...a) } }
-export const mockApi = Object.fromEntries(Object.entries(sample).map(([name, f]) => [name, signingIn.includes(name) ? f : streams.includes(name) ? each(f as Call<AsyncIterable<unknown>>) : once(f as Call<Promise<unknown>>)])) as unknown as BishopApi

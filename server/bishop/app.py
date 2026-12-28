@@ -10,14 +10,12 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from . import accounts, admin, assistant, checks, docs, face, models, people, review, usage
+from . import accounts, admin, checks, docs, face, models, people, review, usage
 from .core import Problem, one, open_pool
 from .settings import ServerSettings
 from .streams import settle
 
 MB = 1024 * 1024
-# The photo someone turns signing in by face on with, and at each sign-in a new one with the locked photos of up to five people. A locked photo is a third larger.
-FACE = {"/api/face": 3 * MB, "/api/session/face": 24 * MB}
 HEADERS = {
     "content-security-policy": "default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "permissions-policy": "camera=(self), geolocation=(), microphone=(self)",
@@ -38,9 +36,7 @@ class Guard:
 
         async def send_with_headers(message):
             if message["type"] == "http.response.start":
-                # A file that isn't there yet, such as halfway through an update, mustn't be remembered as missing.
-                forever = path.startswith("/assets/") and message["status"] < 400
-                extra = {**HEADERS, "cache-control": "no-store" if api else "max-age=31536000, immutable" if forever else "no-cache"}
+                extra = {**HEADERS, "cache-control": "no-store" if api else "max-age=31536000, immutable" if path.startswith("/assets/") else "no-cache"}
                 message["headers"] = [*message["headers"], *((k.encode(), v.encode()) for k, v in extra.items())]
             await send(message)
 
@@ -50,7 +46,7 @@ class Guard:
         # Another website can make a browser send our cookie, but not this header.
         if api and scope["method"] not in ("GET", "HEAD") and headers.get(b"x-bishop") != b"1":
             return await refuse("forbidden", 403)
-        limit = 210 * MB if path.startswith(("/api/checks/", "/api/people")) else 6 * MB if path.startswith("/api/models/uploads/") else FACE.get(path, MB)
+        limit = 210 * MB if path.startswith(("/api/checks/", "/api/people")) else 6 * MB if path.startswith("/api/models/uploads/") else MB
         length, seen = headers.get(b"content-length", b"0"), 0
         if not length.isdigit() or int(length) > limit:
             return await refuse("tooLarge", 413)
@@ -70,7 +66,7 @@ async def lifespan(app: FastAPI):
     state = app.state
     state.settings, state.locker, state.directory, state.engines = s, checks.locker(s.secret_key), s.load_directory(), s.load_engines()
     state.engine_slots, state.registry_slots = asyncio.Semaphore(s.engine_concurrency), asyncio.Semaphore(2)
-    state.health, state.assistant = usage.Health(), assistant.Assistant(s)
+    state.health = usage.Health()
     state.sign_in_turns = [asyncio.Lock() for _ in range(256)]
     state.pool = open_pool(s.database_url)
     await state.pool.open(wait=True)
@@ -80,7 +76,6 @@ async def lifespan(app: FastAPI):
         logging.getLogger("bishop").warning("No pages at %s. Run `npm run build:server` first.", s.static_dir)
     yield
     await settle()  # Let the last log entries land before the database closes.
-    await state.assistant.close()
     await state.pool.close()
 
 
@@ -113,6 +108,6 @@ async def health(request: Request):
     return {"ok": True}
 
 
-for part in (accounts, face, checks, people, models, docs, admin, review, usage, assistant):
+for part in (accounts, face, checks, people, models, docs, admin, review, usage):
     api.include_router(part.router)
 app.include_router(api)

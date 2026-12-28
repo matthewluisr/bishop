@@ -6,7 +6,7 @@ import { useI18n, type Key } from '../../i18n'
 import { day, expired } from '../../lib/dates'
 import { useSession } from '../../session'
 import { Page, PageHead } from '../../Shell'
-import { Badge, Bar, Button, Check, DataTable, DateField, Dialog, Empty, Loadable, Pager, SelectField, TextField, useLoad, useToast } from '../../ui'
+import { Badge, Bar, Button, Check, DataTable, Dialog, Loadable, Notice, Pager, SelectField, TextField, useLoad, useToast } from '../../ui'
 
 const engines = connected.filter(s => s.runsIn === 'engine')
 export function UserForm({ user, roles, onClose, onSaved }: { user: User | null; roles: Role[]; onClose: () => void; onSaved: (u: User) => void }) {
@@ -33,7 +33,7 @@ export function UserForm({ user, roles, onClose, onSaved }: { user: User | null;
           {categories.filter(c => engines.some(s => s.category === c.id)).map(c => <fieldset key={c.id} className="mt-3"><legend className="font-semibold">{tx(c.name)}</legend>{engines.filter(s => s.category === c.id).map(s => {
             const x = extra(s.id), inRole = byRole.has(s.id)
             return <div key={s.id}><Check disabled={inRole} note={inRole ? t('fromRole') : x && expired(x.expiresOn) ? t('ended') : undefined} checked={inRole || !!x} onChange={() => (x ? set({ extraServices: d.extraServices.filter(y => y !== x) }) : put({ serviceId: s.id, expiresOn: null }))}>{tx(s.name)}</Check>
-              {x && !inRole && <div className="mb-3 ml-8.5 max-w-64"><DateField label={t('lastDayOf', { service: tx(s.name) })} empty={t('noEnd')} min={day()} value={x.expiresOn ?? ''} onChange={d => put({ serviceId: s.id, expiresOn: d || null })} /></div>}</div>
+              {x && !inRole && <div className="mb-3 ml-8.5 max-w-64"><TextField type="date" label={t('lastDayOf', { service: tx(s.name) })} hint={x.expiresOn ? undefined : t('blankNoEnd')} min={day()} value={x.expiresOn ?? ''} onChange={e => put({ serviceId: s.id, expiresOn: e.target.value || null })} /></div>}</div>
           })}</fieldset>)}</details>
         <Check checked={d.status === 'active'} onChange={() => set({ status: d.status === 'active' ? 'disabled' : 'active' })}><b>{t('canSignIn')}</b></Check>
         {error && error !== 'usernameTaken' && <p role="alert" className="rounded-3xl bg-alarm p-4 font-semibold">{t(`e_${error}` as Key)}</p>}
@@ -51,16 +51,16 @@ export function UsersPage() {
   const filter = (p: Partial<typeof q>) => setQ(x => ({ ...x, page: 1, ...p })), Sort = q.descending ? ArrowUpAZ : ArrowDownAZ, role = (id: string) => roles.data?.find(r => r.id === id)?.name ?? ''
   return (
     <>
-      <PageHead title={t('users')} lead={t('usersLead')} tabs={[['/users', 'users'], ['/users/review', 'review']]} action={<Button variant="primary" big data-ask="add-user" disabled={!roles.data} onClick={() => setEditing(null)}><UserPlus size={20} aria-hidden="true" />{t('enrol')}</Button>} />
+      <PageHead title={t('users')} lead={t('usersLead')} tabs={[['/users', 'users'], ['/users/review', 'review']]} action={<Button variant="primary" big disabled={!roles.data} onClick={() => setEditing(null)}><UserPlus size={20} aria-hidden="true" />{t('enrol')}</Button>} />
       <Page>
         <div className="mb-5 grid items-end grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
-          <div className="max-lg:col-span-2"><TextField type="search" data-ask="find-user" label={t('findUser')} value={q.search} onChange={e => filter({ search: e.target.value })} /></div>
+          <div className="max-lg:col-span-2"><TextField type="search" label={t('findUser')} value={q.search} onChange={e => filter({ search: e.target.value })} /></div>
           <SelectField label={t('department')} value={q.department} onChange={e => filter({ department: e.target.value })} options={[['', t('all')], ...(departments.data ?? []).map(d => [d, d] as [string, string])]} />
           <SelectField label={t('role')} value={q.roleId} onChange={e => filter({ roleId: e.target.value })} options={[['', t('all')], ...(roles.data ?? []).map(r => [r.id, r.name] as [string, string])]} />
           <SelectField label={t('status')} value={q.status} onChange={e => filter({ status: e.target.value })} options={[['', t('all')], ['active', t('active')], ['disabled', t('disabled')]]} />
-          <button type="button" aria-label={t('sortName')} title={t('sortName')} onClick={() => filter({ descending: !q.descending })} className="flex size-12 items-center justify-center rounded-2xl border border-edge text-strong hover:border-strong hover:bg-tint"><Sort /></button>
+          <button type="button" aria-label={t('sortName')} title={t('sortName')} onClick={() => filter({ descending: !q.descending })} className="flex size-12 items-center justify-center rounded-2xl border-[1.5px] border-strong text-strong hover:bg-tint"><Sort /></button>
         </div>
-        <Loadable state={list}>{list.data?.total === 0 ? <Empty title={t('noUsers')} action={<Button onClick={() => setQ(blank)}>{t('clearFilters')}</Button>} /> : <>
+        <Loadable state={list}>{list.data?.total === 0 ? <Notice title={t('noUsers')} action={<Button onClick={() => setQ(blank)}>{t('clearFilters')}</Button>} /> : <>
           <DataTable label={t('users')} busy={list.busy} rows={list.data?.items ?? []} rowKey={u => u.id} columns={[
             { head: t('name'), className: 'lg:max-w-xs', cell: u => <><span className="block leading-snug font-semibold">{u.displayName}</span><span className="typed text-quiet">{u.username}</span></> },
             { head: t('department'), className: 'lg:max-w-56', cell: u => u.department ?? <span className="text-quiet">{t('noDepartment')}</span> },

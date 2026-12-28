@@ -6,7 +6,7 @@ import { serviceById, type ServiceId } from '../../data/services'
 import { useI18n, type Key } from '../../i18n'
 import { dayOf } from '../../lib/dates'
 import { Page, PageHead } from '../../Shell'
-import { Badge, Button, DataTable, Empty, Loadable, saveCsv, SelectField, Sign, useLoad } from '../../ui'
+import { Badge, Button, DataTable, Loadable, Notice, saveCsv, SelectField, Sign, useLoad } from '../../ui'
 import { StatusMark, useStatus, useStatusText } from '../status'
 
 /** Whole weeks, so every bar in the longer ones covers seven days. */
@@ -61,16 +61,16 @@ export function UsagePage() {
   const csv = () => { const cells = (x: Tally) => [x.n, x.people, x.failed, x.rejected]; saveCsv('bishop-usage.csv', [[t('service'), t('department'), t('us_n'), t('us_people'), t('us_failed'), t('us_rejected'), t('us_seconds')], ...services.map(s => [name(s.serviceId), q.department === EVERYONE ? t('all') : where(q.department), ...cells(s), s.seconds ?? '']), ...departments.map(d => [q.service ? name(q.service as ServiceId) : t('all'), where(d.department), ...cells(d), ''])]) }
   return (
     <>
-      <PageHead title={t('usage')} lead={t('usageLead')} tabs={[['/activity', 'activity'], ['/activity/usage', 'usage']]} action={<Button big data-ask="export" disabled={!u?.n} onClick={csv}><Download size={20} aria-hidden="true" />{t('exportCsv')}</Button>} />
+      <PageHead title={t('usage')} lead={t('usageLead')} tabs={[['/activity', 'activity'], ['/activity/usage', 'usage']]} action={<Button big disabled={!u?.n} onClick={csv}><Download size={20} aria-hidden="true" />{t('exportCsv')}</Button>} />
       <Page>
         <RightNow />
-        <div data-ask="usage-filters" className="mb-9 grid gap-3 sm:grid-cols-3">
+        <div className="mb-9 grid gap-3 sm:grid-cols-3">
           <SelectField label={t('period')} value={q.days} onChange={e => set({ days: +e.target.value })} options={periods.map(([n, k]) => [String(n), t(k)] as [string, string])} />
           <SelectField label={t('service')} value={q.service} onChange={e => set({ service: e.target.value })} options={[['', t('all')], ...choices(u?.services.map(s => s.serviceId) ?? [], q.service, '').map(id => [id, name(id)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]))]} />
           <SelectField label={t('department')} value={q.department} onChange={e => set({ department: e.target.value })} options={[[EVERYONE, t('all')], ...choices(u?.departments.map(d => d.department) ?? [], q.department, EVERYONE).map(d => [d, where(d)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]))]} />
         </div>
-        <Loadable state={list}>{u && (!u.n ? <Empty title={t('us_none')} action={(q.service || q.department !== EVERYONE) && <Button onClick={() => set({ service: '', department: EVERYONE })}>{t('clearFilters')}</Button>}>{u.recordsSince && t('logSince', { date: date(dayOf(u.recordsSince)) })}</Empty> : <div aria-busy={list.busy} className={`transition-opacity ${list.busy ? 'opacity-50' : ''}`}>
-          <dl data-ask="usage-figures" className="mb-10 grid grid-cols-2 gap-x-[clamp(1.5rem,3vw,4rem)] gap-y-7 lg:grid-cols-4">{stat('us_n', u.n, versus || (u.recordsSince && dayOf(u.recordsSince) > u.first ? t('us_since', { date: date(dayOf(u.recordsSince)) }) : t('dayRange', { from: date(u.first), to: date(u.last) })))}{stat('us_people', u.people, t('us_people_body'))}{stat('us_failed', u.failed, u.failed ? t('us_share', { p: percent(u.failed, u.n) }) : t('us_failed_body'))}{stat('us_rejected', u.rejected, t('us_rejected_body'))}</dl>
+        <Loadable state={list}>{u && (!u.n ? <Notice title={t('us_none')} action={(q.service || q.department !== EVERYONE) && <Button onClick={() => set({ service: '', department: EVERYONE })}>{t('clearFilters')}</Button>}>{u.recordsSince && t('logSince', { date: date(dayOf(u.recordsSince)) })}</Notice> : <div aria-busy={list.busy} className={`transition-opacity ${list.busy ? 'opacity-50' : ''}`}>
+          <dl className="mb-10 grid grid-cols-2 gap-x-[clamp(1.5rem,3vw,4rem)] gap-y-7 lg:grid-cols-4">{stat('us_n', u.n, versus || (u.recordsSince && dayOf(u.recordsSince) > u.first ? t('us_since', { date: date(dayOf(u.recordsSince)) }) : t('dayRange', { from: date(u.first), to: date(u.last) })))}{stat('us_people', u.people, t('us_people_body'))}{stat('us_failed', u.failed, u.failed ? t('us_share', { p: percent(u.failed, u.n) }) : t('us_failed_body'))}{stat('us_rejected', u.rejected, t('us_rejected_body'))}</dl>
           <Columns data={bars(u.days)} title={t(u.days.length <= 28 ? 'us_perDay' : 'us_perWeek')} />
           <h2 className="mt-14 mb-3 say text-2xl">{t('us_byService')}</h2>
           <DataTable label={t('us_byService')} rows={services} rowKey={s => s.serviceId} columns={[

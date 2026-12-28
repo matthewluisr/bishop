@@ -1,6 +1,5 @@
 """Everything configurable, read from environment variables. Nothing secret has a default."""
 import importlib
-import json
 import os
 import tempfile
 from dataclasses import dataclass, field
@@ -11,10 +10,6 @@ def _env(name: str, default: str | None = None) -> str:
     if not value:
         raise SystemExit(f"Set BISHOP_{name}. See server/README.md.")
     return value
-
-
-def _optional(name: str) -> str:
-    return os.environ.get(f"BISHOP_{name}", "").strip()
 
 
 def _load(path: str):
@@ -29,18 +24,7 @@ class Settings:
 
 
 @dataclass(frozen=True)
-class AssistantSettings:
-    """The way to a language model with an OpenAI-compatible address, such as vLLM. Without one, there's no assistant."""
-    assistant_url: str = field(default_factory=lambda: _optional("ASSISTANT_URL").rstrip("/"))  # Up to and including /v1.
-    assistant_model: str = field(default_factory=lambda: _optional("ASSISTANT_MODEL"))  # Empty takes the first one the address offers.
-    assistant_key: str = field(default_factory=lambda: _optional("ASSISTANT_KEY"), repr=False)
-    assistant_options: dict = field(default_factory=lambda: json.loads(_optional("ASSISTANT_OPTIONS") or "{}"))  # Goes into every question, over what's in assistant.py.
-    assistant_concurrency: int = field(default_factory=lambda: int(_env("ASSISTANT_CONCURRENCY", "8")))
-    static_dir: str = field(default_factory=lambda: _env("STATIC_DIR", "../dist-server"))
-
-
-@dataclass(frozen=True)
-class ServerSettings(Settings, AssistantSettings):
+class ServerSettings(Settings):
     secret_key: str = field(default_factory=lambda: _env("SECRET_KEY"), repr=False)
     directory: str = field(default_factory=lambda: _env("DIRECTORY"))
     engines: str = field(default_factory=lambda: _env("ENGINES"))
@@ -48,6 +32,7 @@ class ServerSettings(Settings, AssistantSettings):
     cookie_secure: bool = field(default_factory=lambda: _env("COOKIE_SECURE", "yes") == "yes")
     engine_concurrency: int = field(default_factory=lambda: int(_env("ENGINE_CONCURRENCY", "4")))
     engine_timeout: int = field(default_factory=lambda: int(_env("ENGINE_TIMEOUT", "90")))
+    static_dir: str = field(default_factory=lambda: _env("STATIC_DIR", "../dist-server"))
     upload_dir: str = field(default_factory=lambda: _env("UPLOAD_DIR", os.path.join(tempfile.gettempdir(), "bishop-uploads")))
     model_mb: int = field(default_factory=lambda: int(_env("MODEL_MB", "2048")))
     registry_timeout: int = field(default_factory=lambda: int(_env("REGISTRY_TIMEOUT", "600")))

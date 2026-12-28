@@ -1,5 +1,4 @@
-"""Set-up commands: python -m bishop migrate | new-key | grant <database role> | add-manager <username> <name> | import-users <file.json>
-To try the language model behind the assistant: python -m bishop try-assistant [en | id | words in the question]"""
+"""Set-up commands: python -m bishop migrate | new-key | grant <database role> | add-manager <username> <name> | import-users <file.json>"""
 import json
 import sys
 from pathlib import Path
@@ -90,17 +89,9 @@ def new_key():
     print(Fernet.generate_key().decode())
 
 
-def try_assistant(only: str = ""):
-    """Puts a list of real questions to the language model, and says which ones it got right."""
-    import asyncio
-    from .tryout import run
-    if not asyncio.run(run(only)):
-        raise SystemExit(1)
-
-
 if __name__ == "__main__":
-    commands = {"migrate": (migrate, 0), "new-key": (new_key, 0), "grant": (grant, 1), "add-manager": (add_manager, 2), "import-users": (import_users, 1), "try-assistant": (try_assistant, 0)}
+    commands = {"migrate": (migrate, 0), "new-key": (new_key, 0), "grant": (grant, 1), "add-manager": (add_manager, 2), "import-users": (import_users, 1)}
     name, *args = sys.argv[1:] or [""]
-    if name not in commands or commands[name][1] != len(args) and not (name == "try-assistant" and len(args) == 1):
+    if name not in commands or commands[name][1] != len(args):
         raise SystemExit(__doc__)
     commands[name][0](*args)

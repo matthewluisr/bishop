@@ -1,25 +1,44 @@
-import { createContext, useCallback, useContext, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { Check as Tick, Eye, Minus, TriangleAlert, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { glide, useModal } from '../lib/motion'
-import { useWork } from '../lib/work'
-import { Follow } from './Follow'
 export * from './Brand'
-export * from './fields'
-export * from './Follow'
-export * from './Half'
-export * from './Quiet'
 
 type Variant = 'primary' | 'outline' | 'light' | 'quiet' | 'danger'
 const variants: Record<Variant, string> = {
-  primary: 'bg-strong text-ground hover:bg-strong-soft', outline: 'text-strong ring-1 ring-edge ring-inset hover:bg-strong/7 hover:ring-strong',
-  light: 'bg-paper text-strong ring-1 ring-edge ring-inset hover:bg-tint hover:ring-strong', quiet: 'textlink px-1!', danger: 'bg-brick text-white hover:brightness-88',
+  primary: 'bg-strong text-ground hover:bg-strong-soft', outline: 'border-[1.5px] border-current text-strong hover:bg-strong/10',
+  light: 'bg-paper text-strong ring-[1.5px] ring-strong ring-inset hover:bg-tint', quiet: 'underline decoration-1 underline-offset-4 hover:decoration-2 px-1!', danger: 'bg-brick text-white hover:brightness-88',
 }
 export const buttonClass = (variant: Variant = 'primary', big = false) =>
-  `inline-flex items-center justify-center gap-2 rounded-full font-semibold leading-tight transition enabled:active:scale-97 disabled:opacity-40 ${big ? 'min-h-13 px-7 py-2 text-lg' : 'min-h-11 px-5 py-2 text-base'} ${variants[variant]}`
+  `inline-flex items-center justify-center gap-2 rounded-2xl font-semibold leading-tight transition enabled:active:scale-97 disabled:opacity-45 ${big ? 'min-h-14 px-7 py-2 text-lg' : 'min-h-11 px-4.5 py-2 text-base'} ${variants[variant]}`
 export const Button = ({ variant, big, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; big?: boolean; ref?: Ref<HTMLButtonElement> }) =>
   <button type="button" {...p} className={`${buttonClass(variant, big)} ${className}`} />
 
+const control = 'on-paper w-full rounded-2xl border-[1.5px] border-strong bg-paper px-4 text-base text-ink outline-none placeholder:text-quiet focus:ring-3 focus:ring-yes/45 aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger'
+interface FieldProps { label: string; hint?: string; error?: string; hideLabel?: boolean }
+function Field({ id, label, hint, error, hideLabel, children }: FieldProps & { id: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'mb-1.5 block font-semibold'}>{label}</label>
+      {children}
+      {(error || hint) && <p id={`${id}-note`} className={`mt-1.5 text-sm ${error ? 'font-semibold text-danger' : 'text-quiet'}`}>{error || hint}</p>}
+    </div>
+  )
+}
+const aria = (id: string, p: FieldProps) => ({ id, 'aria-invalid': p.error ? true : undefined, 'aria-describedby': p.error || p.hint ? `${id}-note` : undefined })
+export function TextField({ label, hint, error, hideLabel, ...p }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+  // The browser writes a date its own way, so it's repeated underneath in ours.
+  const id = useId(), { t, date } = useI18n(), f = { label, hint: hint ?? (p.type === 'date' && /^\d{4}-\d\d-\d\d$/.test(String(p.value)) ? t('dateRead', { date: date(String(p.value)) }) : undefined), error, hideLabel }
+  return <Field id={id} {...f}><input {...p} {...aria(id, f)} className={`h-12 ${control} ${p.type === 'date' ? 'pr-2! pl-3!' : ''}`} /></Field>
+}
+export function TextArea({ label, hint, error, hideLabel, className = '', ...p }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) {
+  const id = useId(), f = { label, hint, error, hideLabel }
+  return <Field id={id} {...f}><textarea {...p} {...aria(id, f)} className={`py-3 ${control} ${className}`} /></Field>
+}
+export function SelectField({ label, hint, error, hideLabel, options, ...p }: FieldProps & SelectHTMLAttributes<HTMLSelectElement> & { options: [string, string][] }) {
+  const id = useId(), f = { label, hint, error, hideLabel }
+  return <Field id={id} {...f}><select {...p} {...aria(id, f)} className={`h-12 ${control}`}>{options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
+}
 export function Check({ children, note, className = '', ...p }: InputHTMLAttributes<HTMLInputElement> & { note?: string }) {
   return (
     <label className={`flex min-h-11 items-center gap-3 py-1.5 ${p.disabled ? 'text-quiet' : 'cursor-pointer'} ${className}`}>
@@ -33,17 +52,17 @@ export function Switch({ children, on, note, disabled, onChange }: { children: R
   return (
     <label className={`flex min-h-12 items-center gap-3 py-1.5 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) ${disabled ? 'opacity-60' : 'cursor-pointer'}`}>
       <input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={onChange} className="sr-only" />
-      <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 items-center rounded-full border-2 px-0.5 transition-colors ${on ? 'border-strong bg-strong' : 'border-edge'}`}><i className={`size-5 rounded-full transition-transform ${on ? 'translate-x-5 bg-ground' : 'bg-edge'}`} /></span>
+      <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 items-center rounded-full border-2 px-0.5 transition-colors ${on ? 'border-strong bg-strong' : 'border-quiet'}`}><i className={`size-5 rounded-full transition-transform ${on ? 'translate-x-5 bg-ground' : 'bg-quiet'}`} /></span>
       <span className="flex-1 leading-snug">{children}</span><span className="text-sm text-quiet">{note}</span>
     </label>
   )
 }
 
-export function Segmented<T extends string>({ label, value, onChange, options, moving, ask }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][]; /** Only for the one at the top of a page. The rest of the page changes with it, so the plate has to be carried over to the new one, and `moving` may ask first. */ moving?: (go: () => void) => void; /** What the assistant calls it. */ ask?: string }) {
+export function Segmented<T extends string>({ label, value, onChange, options, moving }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][]; /** The highlight slides across. Only for the one at the top of a page. */ moving?: boolean }) {
   return (
-    <Follow rest role="group" aria-label={label} data-ask={ask} plate="rounded-full bg-strong" name={moving ? 'pill' : undefined} className="inline-flex w-fit max-w-full flex-wrap rounded-3xl bg-tint p-1">
-      {options.map(([v, n]) => <button key={v} type="button" data-stop data-option={v} aria-pressed={v === value} onClick={() => (moving && v !== value ? moving(() => glide(() => onChange(v), { parts: { pill: '[data-plate="pill"]' } })) : onChange(v))} className={`min-h-10 rounded-full px-4.5 font-semibold transition-colors ${v === value ? 'text-ground' : 'text-quiet hover:text-strong'}`}>{n}</button>)}
-    </Follow>
+    <div role="group" aria-label={label} className="inline-flex w-fit max-w-full flex-wrap rounded-2xl bg-paper ring-[1.5px] ring-strong ring-inset">
+      {options.map(([v, n]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => (moving ? glide(() => onChange(v), { parts: { pill: '[data-pill]' } }) : onChange(v))} data-pill={(moving && v === value) || undefined} className={`min-h-11 rounded-2xl px-4 font-semibold transition-colors ${v === value ? 'bg-strong text-ground' : 'text-strong hover:bg-strong/8'}`}>{n}</button>)}
+    </div>
   )
 }
 
@@ -51,14 +70,12 @@ export type Tone = 'good' | 'info' | 'warn' | 'alert' | 'bad' | 'plain'
 const tones: Partial<Record<Tone, [string, typeof Tick]>> = { good: ['bg-yes text-ground', Tick], alert: ['bg-no text-ground', X], warn: ['bg-marker text-ink ring-1 ring-ink/50', Eye], bad: ['bg-ink text-ground', TriangleAlert], info: ['bg-quiet text-ground', Minus] }
 /** The sign for a result. It always stands next to the words. */
 export const Sign = ({ tone, className = 'size-[1.4em]' }: { tone: Tone; className?: string }) => { const [color, Icon] = tones[tone] ?? tones.info!; return <span aria-hidden="true" className={`inline-grid shrink-0 place-items-center rounded-full ${color} ${className}`}><Icon className="size-[62%]" strokeWidth={3.4} /></span> }
-/** Something to read, not to press: only what can be pressed has round ends. */
-export const Tag = ({ className = '', children }: { className?: string; children: ReactNode }) => <span className={`inline-block rounded-md bg-strong/8 px-2.5 py-1 text-sm leading-tight ${className}`}>{children}</span>
 /** A result or state in a list. `plain` is a label without a judgment. `wrap` is for one with a name in it, which can be too long for one line. */
-export const Badge = ({ tone = 'plain', wrap, children }: { tone?: Tone; wrap?: boolean; children: ReactNode }) => tone === 'plain' ? <Tag className={wrap ? '' : 'whitespace-nowrap'}>{children}</Tag>
+export const Badge = ({ tone = 'plain', wrap, children }: { tone?: Tone; wrap?: boolean; children: ReactNode }) => tone === 'plain' ? <span className={`inline-block rounded-lg border border-quiet/60 px-2.5 py-1 text-sm leading-tight ${wrap ? '' : 'whitespace-nowrap'}`}>{children}</span>
   : <span className={`inline-flex items-center gap-2 leading-tight font-semibold ${wrap ? '' : 'whitespace-nowrap'}`}><Sign tone={tone} />{children}</span>
 
 export function Working({ className = '' }: { className?: string }) {
-  return <div className={`h-1.5 overflow-hidden rounded-full bg-line ${className}`}><div className="working h-full w-1/3 rounded-full bg-strong" /></div>
+  return <div className={`h-3 overflow-hidden rounded-full bg-tint ${className}`}><div className="working h-full w-1/3 rounded-full bg-strong" /></div>
 }
 export function ScoreBar({ score, marks = [], className = 'h-5' }: { score: number; marks?: number[]; className?: string }) {
   return (
@@ -67,12 +84,6 @@ export function ScoreBar({ score, marks = [], className = 'h-5' }: { score: numb
       {marks.map(m => <i key={m} className="pop absolute -inset-y-1.5 w-1 rounded bg-ink ring-2 ring-paper" style={{ left: `${m * 100}%`, animationDelay: '.3s' }} />)}
     </div>
   )
-}
-
-/** A part of an answer, with its number and a bar. For in a `dl`. */
-export function Scored({ name, score, marks }: { name: ReactNode; score: number; marks?: number[] }) {
-  const { num } = useI18n()
-  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4"><dt className="break-words">{name}</dt><dd className="num text-base font-semibold">{num(score, 2)}</dd><dd aria-hidden="true" className="col-span-full"><ScoreBar score={score} marks={marks} className="mt-1 h-2.5" /></dd></div>
 }
 
 export function Notice({ title, children, tone = 'bg-tint', action }: { title: string; children?: ReactNode; tone?: string; action?: ReactNode }) {
@@ -89,7 +100,6 @@ export const Cancel = () => { const { t } = useI18n(); return <Button variant="o
  */
 export function Dialog({ title, onClose, children, side, wide, full, changed }: { title: string; onClose: () => void; children: ReactNode; side?: boolean; wide?: boolean; /** Fills the window. */ full?: boolean; changed?: boolean }) {
   const ref = useModal(), id = useId(), { t } = useI18n(), [asking, setAsking] = useState(false), leave = () => (changed ? setAsking(true) : onClose())
-  useWork(!!changed && 'changes')
   // A second press of Escape closes a dialog whatever the page says, so it's opened again.
   const closed = () => { if (changed) { ref.current?.showModal(); setAsking(true) } else onClose() }
   return (
@@ -97,7 +107,7 @@ export function Dialog({ title, onClose, children, side, wide, full, changed }: 
       className={`overflow-y-auto bg-paper p-0 ${side ? 'aside mr-0 ml-auto h-dvh max-h-none w-full max-w-xl rounded-l-3xl' : `m-auto rounded-3xl ${full ? 'h-[calc(100dvh-2rem)] max-h-none w-[calc(100%-2rem)] max-w-none' : `max-h-[92dvh] w-[calc(100%-2rem)] ${wide ? 'max-w-5xl' : 'max-w-xl'}`}`}`}>
       <div className={`flex min-h-full flex-col ${asking ? 'asking' : ''} ${full ? 'h-full p-5' : 'p-6 sm:p-9'}`}>
         <div className={`flex items-start justify-between gap-4 ${full ? 'mb-3' : 'mb-6'}`}><h2 id={id} className="min-w-0 pt-1.5 say text-2xl leading-tight break-words">{title}</h2>
-          <button type="button" onClick={leave} aria-label={t('close')} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-tint"><X /></button></div>
+          <button type="button" onClick={leave} aria-label={t('close')} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-tint"><X /></button></div>
         <Leave value={leave}>{children}</Leave>
         {asking && <div role="alert" className="fade sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center gap-3 bg-marker px-6 py-5 sm:-mx-9 sm:-mb-9 sm:px-9"><p className="w-full text-lg font-semibold">{t('unsaved')}</p><Button autoFocus onClick={() => setAsking(false)}>{t('keepEditing')}</Button><Button variant="outline" onClick={onClose}>{t('discard')}</Button></div>}
       </div>
@@ -114,11 +124,11 @@ export function Ask({ title, children, yes, no, onYes, onClose, busy }: { title:
 
 export interface Column<T> { head: string; cell: (row: T) => ReactNode; className?: string }
 /** A table on wide screens, a stack of labelled cards on narrow ones. */
-export function DataTable<T>({ label, columns, rows, rowKey, busy, ask }: { label: string; ask?: string; columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string; busy?: boolean }) {
+export function DataTable<T>({ label, columns, rows, rowKey, busy }: { label: string; columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string; busy?: boolean }) {
   const { t } = useI18n()
   return (
-    <table aria-label={label} data-ask={ask} aria-busy={busy} className={`w-full border-collapse text-left transition-opacity max-lg:block ${busy ? 'opacity-50' : ''}`}>
-      <thead className="max-lg:hidden"><tr>{columns.map(c => <th key={c.head} scope="col" className="border-b border-edge py-3 pr-6 text-sm font-semibold text-quiet">{c.head || <span className="sr-only">{t('actions')}</span>}</th>)}</tr></thead>
+    <table aria-label={label} aria-busy={busy} className={`w-full border-collapse text-left transition-opacity max-lg:block ${busy ? 'opacity-50' : ''}`}>
+      <thead className="max-lg:hidden"><tr>{columns.map(c => <th key={c.head} scope="col" className="border-b-[1.5px] border-strong py-3 pr-6 text-sm font-semibold text-quiet">{c.head || <span className="sr-only">{t('actions')}</span>}</th>)}</tr></thead>
       <tbody className="max-lg:grid max-lg:gap-3">{rows.map(r => (
         <tr key={rowKey(r)} className="max-lg:grid max-lg:gap-1.5 max-lg:rounded-3xl max-lg:bg-tint max-lg:p-5 lg:hover:bg-tint lg:hover:shadow-[-.8rem_0_0_var(--tint),.8rem_0_0_var(--tint)]">
           {columns.map((c, i) => (
@@ -148,7 +158,7 @@ export function Toaster({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<{ text: string } | null>(null)
   const show = useCallback((text: string) => setMsg({ text }), [])
   useEffect(() => { if (msg) { const id = setTimeout(() => setMsg(null), 6000); return () => clearTimeout(id) } }, [msg])
-  return <ToastCtx value={show}>{children}<div role="status" className="toast pointer-events-none fixed inset-x-4 bottom-5 z-40 flex justify-center">{msg && <p key={msg.text} className="rise rounded-full bg-ink px-6 py-3.5 font-semibold text-ground shadow-xl">{msg.text}</p>}</div></ToastCtx>
+  return <ToastCtx value={show}>{children}<div role="status" className="pointer-events-none fixed inset-x-4 bottom-5 z-40 flex justify-center">{msg && <p key={msg.text} className="rise rounded-3xl bg-ink px-6 py-3.5 font-semibold text-ground shadow-xl">{msg.text}</p>}</div></ToastCtx>
 }
 
 /** Loads data, keeps the old rows visible while refreshing, and offers a retry when it fails. */

@@ -17,7 +17,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 
 export function CropPage({ service }: { service: Service }) {
   const { t } = useI18n(), job = useJob(service), check = useFileCheck(), { files, setFile, clear, load } = useSamples(service.id, job.reset)
-  const [box, setBox] = useState<Box>({ x: 0.15, y: 0.1, w: 0.7, h: 0.7 }), [ratio, setRatio] = useState<Ratio>('free'), [aspect, setAspect] = useState(1), [known, setKnown] = useState(''), [error, setError] = useState('')
+  const [box, setBox] = useState<Box>({ x: 0.15, y: 0.1, w: 0.7, h: 0.7 }), [ratio, setRatio] = useState<Ratio>('free'), [aspect, setAspect] = useState(1), [error, setError] = useState('')
   const frame = useRef<HTMLDivElement>(null), drag = useRef<{ mode: string; px: number; py: number; box: Box } | null>(null)
   const img = files.a, result = job.done?.result.kind === 'image' ? job.done.result : null
   const take = ([f]: File[]) => { const r = check(f, 'photo'); if (typeof r === 'string') setError(r); else { setError(''); setFile('a', r) } }
@@ -55,20 +55,20 @@ export function CropPage({ service }: { service: Service }) {
     e.preventDefault()
     setBox(b => (e.shiftKey ? resize(b, 'se', (value(ratio) ? d[0] + d[1] : d[0]) * 0.02, d[1] * 0.02) : move(b, d[0] * 0.01, d[1] * 0.01)))
   }
-  const visual = result ? <img src={result.url} alt={t('cropped')} className="max-h-[calc(84*var(--u))] max-w-full rounded-2xl bg-white object-contain" /> : img ? (
-    <div ref={frame} data-place="frame" className={`relative w-fit max-w-full touch-none select-none ${known === img.url ? 'fade' : 'invisible'}`} onPointerMove={onMove} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
-      <img src={img.url} alt={img.name} draggable={false} onLoad={e => { const a = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight; setAspect(a); setKnown(img.url); if (ratio !== 'free') fit(ratio, a) }} onError={() => setError(t('e_invalidFile'))} className="block max-h-[calc(84*var(--u))] max-w-full" />
+  const visual = result ? <img src={result.url} alt={t('cropped')} className="ml-auto max-h-[calc(94*var(--u))] max-w-full rounded-2xl bg-white object-contain" /> : img ? (
+    <div ref={frame} className="relative ml-auto w-fit max-w-full touch-none select-none" onPointerMove={onMove} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
+      <img src={img.url} alt={img.name} draggable={false} onLoad={e => { const a = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight; setAspect(a); if (ratio !== 'free') fit(ratio, a) }} onError={() => setError(t('e_invalidFile'))} className="block max-h-[calc(94*var(--u))] max-w-full" />
       <div className="absolute inset-0 overflow-hidden"><div className="absolute shadow-[0_0_0_9999px_color-mix(in_srgb,var(--rind)_72%,transparent)]" style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }} /></div>
-      <div role="application" aria-label={t('cropBox')} tabIndex={0} onKeyDown={key} onPointerDown={down('move')} className="absolute cursor-move border-2 border-white outline-offset-4 focus-visible:outline-white" style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }}>
-        {corners.map(c => <i key={c} onPointerDown={down(c)} className={`absolute flex size-11 items-center justify-center ${c.includes('n') ? '-top-5.5' : '-bottom-5.5'} ${c.includes('w') ? '-left-5.5' : '-right-5.5'} ${c === 'nw' || c === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize'}`}><b className="size-5 rounded-full border-3 border-[#2b5cff] bg-white" /></i>)}
+      <div role="application" aria-label={t('cropBox')} tabIndex={0} onKeyDown={key} onPointerDown={down('move')} className="absolute cursor-move border-3 border-white outline-offset-4 focus-visible:outline-white" style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }}>
+        {corners.map(c => <i key={c} onPointerDown={down(c)} className={`absolute flex size-11 items-center justify-center ${c.includes('n') ? '-top-5.5' : '-bottom-5.5'} ${c.includes('w') ? '-left-5.5' : '-right-5.5'} ${c === 'nw' || c === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize'}`}><b className="size-5 rounded-full border-3 border-rind bg-white" /></i>)}
       </div>
     </div>
-  ) : <DropArea kind="photo" onFiles={take} label={t('chooseImage')} className="slot" />
+  ) : <DropArea kind="photo" onFiles={take} label={t('chooseImage')} className="portrait slot bg-paper" />
   return (<>
-    <Bench service={service} job={job} roomy={!!img && known === img.url && aspect > 1.1} visual={<>{visual}{error && <p role="alert" className="mt-3 font-semibold text-danger">{error}</p>}</>} actions={
-      result ? <><Button big onClick={() => saveFile('crop.png', result.url)}><Download size={20} aria-hidden="true" />{t('download')}</Button><SendOn from={service.id} input={img} url={result.url} change="crop" /><Button big variant="light" onClick={job.reset}>{t('adjust')}</Button><Button data-place="again" variant="quiet" onClick={clear}>{t('startOver')}</Button></> : <>
-        <Button big data-ask="start-button" data-place="start" disabled={!img || !!error || job.running} onClick={() => job.run({ ...files, options: { box } })}>{job.failed ? t('retry') : t('runCrop')}</Button>
-        {img ? <FileLabel kind="photo" onFiles={take} label={t('replace')} className={buttonClass('light', true)}>{t('replace')}</FileLabel> : config.examples && <Button data-place="example" big variant="light" onClick={load}>{t('useSample')}</Button>}</>}>
+    <Bench service={service} job={job} visual={<>{visual}{error && <p role="alert" className="mt-3 font-semibold text-danger">{error}</p>}</>} actions={
+      result ? <><Button big onClick={() => saveFile('crop.png', result.url)}><Download size={20} aria-hidden="true" />{t('download')}</Button><SendOn from={service.id} input={img} url={result.url} change="crop" /><Button big variant="light" onClick={job.reset}>{t('adjust')}</Button><Button variant="quiet" onClick={clear}>{t('startOver')}</Button></> : <>
+        <Button big disabled={!img || !!error || job.running} onClick={() => job.run({ ...files, options: { box } })}>{job.failed ? t('retry') : t('runCrop')}</Button>
+        {img ? <FileLabel kind="photo" onFiles={take} label={t('replace')} className={buttonClass('light', true)}>{t('replace')}</FileLabel> : config.demo && <Button big variant="light" onClick={load}>{t('useSample')}</Button>}</>}>
       {img && !result && !job.running && <div><p className="mb-2 font-semibold">{t('cropRatio')}</p><Segmented label={t('cropRatio')} value={ratio} onChange={r => fit(r)} options={[['free', t('free')], ['1:1', t('square')], ['2:3', '2 × 3'], ['3:4', '3 × 4'], ['4:6', '4 × 6']]} /></div>}
     </Bench><DropSign on={over} /></>
   )

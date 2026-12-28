@@ -4,7 +4,7 @@ import { day } from '../../lib/dates'
 import type { AccessRequest, ActivityRecord, DocPage, ModelVersion, Person, Role, User } from '../types'
 
 type StoredVersion = Omit<ModelVersion, 'moves'>
-export interface Db { users: User[]; roles: Role[]; requests: AccessRequest[]; log: ActivityRecord[]; people: Person[]; models: { name: string; description: string; versions: StoredVersion[] }[]; off: ServiceId[]; /** Who turned the assistant on or off last. */ assistant?: { on: boolean; changedAt: string | null; changedBy: string | null }; /** Who turned on signing in by face. The demo keeps no photo. */ faces: Record<string, { passwordAt: string; tries: number }>; docs: DocPage[]; /** When someone got a role or a service, if it was after their account was made. */ given: Record<string, string>; /** What each person has been shown once. */ seen: Record<string, string[]>; next: number }
+export interface Db { users: User[]; roles: Role[]; requests: AccessRequest[]; log: ActivityRecord[]; people: Person[]; models: { name: string; description: string; versions: StoredVersion[] }[]; off: ServiceId[]; /** Who turned on signing in by face. The demo keeps no photo. */ faces: Record<string, { passwordAt: string; tries: number }>; docs: DocPage[]; /** When someone got a role or a service, if it was after their account was made. */ given: Record<string, string>; next: number }
 const DAY = 86_400_000
 /** Everyone the pretend company directory knows, including one person who isn't set up in Bishop. */
 export const directory: Record<string, string> = { 'dodi.r': 'Operations' }
@@ -50,6 +50,33 @@ export function seed(): Db {
     { name: 'signature-finder', description: '', versions: [v('1', 'new', 'First version.')] },
   ]
   const docs: DocPage[] = [
+    { id: 'd1', serviceId: null, version: 1, updatedAt: ago(12), updatedBy: 'Rina Kartikasari', title: { en: 'Your first day with Bishop', id: 'Hari pertama Anda dengan Bishop' }, body: {
+      en: `Bishop helps you check faces, voices, signatures and images. It gives you a reason to look closer. **The decision stays yours.**
+
+## Before your first check
+
+1. Open **All services** and see which ones you can use.
+2. If one is locked, ask for access and say what it’s for.
+3. Read the guide of the service you’ll use most.
+
+## Good habits
+
+- Only check files that belong to a case you’re working on.
+- Write down what you saw yourself, not just the score.
+- Ask a colleague to look when a result says **unclear**.`,
+      id: `Bishop membantu Anda memeriksa wajah, suara, tanda tangan, dan gambar. Hasilnya menjadi alasan untuk melihat lebih teliti. **Keputusan tetap di tangan Anda.**
+
+## Sebelum pemeriksaan pertama
+
+1. Buka **Semua layanan** dan lihat mana yang dapat Anda gunakan.
+2. Jika ada yang terkunci, minta akses dan jelaskan keperluannya.
+3. Baca panduan layanan yang paling sering akan Anda gunakan.
+
+## Kebiasaan baik
+
+- Periksa hanya berkas yang terkait dengan kasus Anda.
+- Catat apa yang Anda lihat sendiri, bukan hanya skornya.
+- Minta rekan ikut melihat bila hasilnya **belum jelas**.` } },
     { id: 'd2', serviceId: 'face-matching', version: 1, updatedAt: ago(4), updatedBy: 'Bayu Adiputra', title: { en: 'Which two photos to compare', id: 'Dua foto mana yang dibandingkan' }, body: {
       en: `Start with the newest photo you have, and compare it with the one on the ID card.
 
@@ -80,5 +107,5 @@ export function seed(): Db {
     if (roll === 6) return { ...run, outcome: 'rejected', code: 'invalidFile', seconds: 1 }
     return { ...run, outcome: 'success', code: 'ok', seconds: 1 + rand(9) }
   })
-  return { users, roles, requests, log, people, models, off: [], faces: {}, docs, given: { 'u1 voice-liveness': ago(5) }, seen: {}, next: 1000 }
+  return { users, roles, requests, log, people, models, off: [], faces: {}, docs, given: { 'u1 voice-liveness': ago(5) }, next: 1000 }
 }
