@@ -254,11 +254,13 @@ async def switch(service: str, body: Switch, request: Request, me: Me = Depends(
 # Activity log
 
 @router.get("/activity")
-async def list_activity(request: Request, search: str = "", area: str = "", outcome: str = "", since: Annotated[date | None, Query(alias="from")] = None, to: date | None = None, page: int = 1, pageSize: int = 12, me: Me = Depends(auditor)):
+async def list_activity(request: Request, search: str = "", area: str = "", outcome: str = "", since: Annotated[date | None, Query(alias="from")] = None, to: date | None = None, page: int = 1, pageSize: int = 12, after: int | None = None, me: Me = Depends(auditor)):
+    """`after` is an entry's id, and leaves out that one and everything above it. An export goes by it, because pages move along when someone does something in the meantime."""
     size, tz = min(max(1, pageSize), 500), request.app.state.settings.time_zone
     where = """WHERE position(lower(%(search)s) IN lower(COALESCE(display_name, '') || ' ' || username)) > 0 AND (%(area)s = '' OR area = %(area)s) AND (%(outcome)s = '' OR outcome = %(outcome)s)
-               AND (%(since)s::date IS NULL OR at >= %(since)s::date::timestamp AT TIME ZONE %(tz)s) AND (%(to)s::date IS NULL OR at < (%(to)s::date + 1)::timestamp AT TIME ZONE %(tz)s)"""
-    args = {"search": search.strip(), "area": area, "outcome": outcome, "since": since, "to": to, "tz": tz}
+               AND (%(since)s::date IS NULL OR at >= %(since)s::date::timestamp AT TIME ZONE %(tz)s) AND (%(to)s::date IS NULL OR at < (%(to)s::date + 1)::timestamp AT TIME ZONE %(tz)s)
+               AND (%(after)s::bigint IS NULL OR (at, id) < (SELECT at, id FROM activity_log WHERE id = %(after)s::bigint))"""
+    args = {"after": after, "search": search.strip(), "area": area, "outcome": outcome, "since": since, "to": to, "tz": tz}
     async with request.app.state.pool.connection() as conn:
         total = (await one(conn, f"SELECT count(*) AS n FROM activity_log {where}", args))["n"]
         page = clamp(page, total, size)

@@ -36,7 +36,9 @@ export function useImages(max: number, kind: Kind = 'photo', first?: Sample) {
       if (!isZip(f)) { images.push(f); continue }
       if (f.size > config.limits.zipMb * 1048576) { problems.push(`${f.name}: ${t('tooBig', { mb: config.limits.zipMb })}`); continue }
       const inside = await imagesInZip(f, max + 1).catch(() => null)
-      if (inside?.length) images.push(...inside); else problems.push(`${f.name}: ${t(inside ? 'zipEmpty' : 'e_invalidFile')}.`)
+      if (!inside) { problems.push(`${f.name}: ${t('e_invalidFile')}.`); continue }
+      images.push(...inside.images); problems.push(...inside.tooBig.map(n => `${n}: ${t('tooBig', { mb: config.limits.image.maxMb })}`))
+      if (!inside.images.length && !inside.tooBig.length) problems.push(`${f.name}: ${t('zipEmpty')}.`)
     }
     const good: Sample[] = []
     for (const f of images) { const r = check(f, kind); if (typeof r === 'string') problems.push(`${f.name}: ${r}`); else good.push(r) }
