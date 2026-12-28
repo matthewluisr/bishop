@@ -360,10 +360,11 @@ const sample: BishopApi = {
     db.docs = db.docs.filter(p => p !== old); log('deleteDoc', 'admin', { serviceId: old.serviceId, subject: old.title.en || old.title.id })
   },
   async setServiceOn(id, on) { await wait(200); current('manage-users'); db.off = on ? db.off.filter(x => x !== id) : [...new Set([...db.off, id])]; log(on ? 'switchOn' : 'switchOff', 'admin', { serviceId: id }) },
-  async listActivity({ search = '', area, outcome, from, to, page: n, pageSize = 12 }) {
+  async listActivity({ search = '', area, outcome, from, to, page: n, pageSize = 12, after }) {
     await wait(250); current('view-activity')
     const s = search.trim().toLowerCase()
-    return page(db.log.filter(l => `${l.displayName ?? ''} ${l.username}`.toLowerCase().includes(s) && (!area || l.area === area) && (!outcome || l.outcome === outcome) && (!from || dayOf(l.at) >= from) && (!to || dayOf(l.at) <= to)).sort((a, b) => b.at.localeCompare(a.at)), n, pageSize)
+    const all = db.log.filter(l => `${l.displayName ?? ''} ${l.username}`.toLowerCase().includes(s) && (!area || l.area === area) && (!outcome || l.outcome === outcome) && (!from || dayOf(l.at) >= from) && (!to || dayOf(l.at) <= to)).sort((a, b) => b.at.localeCompare(a.at))
+    return page(after ? all.slice(all.findIndex(l => l.id === after) + 1) : all, n, pageSize)
   },
 
   async usage({ days, service, department }) {
